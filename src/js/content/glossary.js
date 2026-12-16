@@ -1,4 +1,3 @@
-
 export const GLOS = [
     ['Korelasi', 'Seberapa sering dua harga bergerak searah, dari −1 (selalu berlawanan) sampai +1 (selalu searah). Di halaman ini dihitung dari naik-turun mingguan, bukan dari tingkat harganya.'],
     ['Selang 95%', 'Rentang tempat korelasi yang sebenarnya kemungkinan besar berada. Bila rentangnya melewati nol, datanya belum cukup untuk berkata ada hubungan.'],

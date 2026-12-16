@@ -3,16 +3,15 @@ import { AI_CAND_FMT, AI_CAND_SYSTEM, AI_FMT_SYSTEM, AI_FREE_SYSTEM, AI_NOTE_SYS
 import { aiBusy, aiErr, aiErrLine, aiFail, aiPaint, aiWaitStart, aiWaitStep, aiWaitStop } from './status.js';
 import { CFG } from '../config.js';
 import { BASE, THESIS0 } from '../content/coins.js';
+import { emit } from '../core/bus.js';
 import { setText } from '../core/dom.js';
 import { big, nf, usd } from '../core/format.js';
-import { S, coinOf } from '../core/state.js';
+import { S, coinOf, dataOf } from '../core/state.js';
 import { LS, lsSet } from '../core/storage.js';
 import { fin, isObj, low, str } from '../core/util.js';
 import { numsInSheet, numsMissing } from '../domain/numcheck.js';
 import { pathExists, readCoin } from '../domain/reading.js';
 import { assess } from '../domain/scoring.js';
-import { dataOf } from '../ui/components.js';
-import { renderAll } from '../ui/sections.js';
 
 // Langkah 2 untuk riset dan kandidat. Bila model perapi tidak dikenal kunci ini (404, tidak ditagih), dipakai model pilihan pengguna.
 export async function aiFormat(system, user, schema) {
@@ -81,7 +80,7 @@ export async function aiComment(sym) {
         S.ai[sym] = Object.assign({}, S.ai[sym], { kom: { ts: Date.now(), model: res.model, v, usd: res.usd, at: snapOf(assess(c, dataOf(sym, now))) }, komErr: null });
         lsSet(LS.ai, S.ai);
     } catch (e) { S.ai[sym] = Object.assign({}, S.ai[sym], { komErr: aiErr(e, S.aiRun.usd) }); }
-    S.busy.kom = ''; aiWaitStop(); renderAll(true);
+    S.busy.kom = ''; aiWaitStop(); emit('render', true);
     setText('live', S.ai[sym].komErr ? 'Komentar AI untuk ' + sym + ' gagal. ' + aiErrLine(S.ai[sym].komErr) : 'Komentar AI untuk ' + sym + ' selesai.');
 }
 
@@ -155,14 +154,14 @@ export async function aiResearch(sym) {
         if (r1.cut) throw aiFail('cut1');
         await aiTidyRun(sym);
     } catch (e) { S.ai[sym] = Object.assign({}, S.ai[sym], { err: aiErr(e, S.aiRun.usd) }); }
-    S.busy.ai = ''; aiWaitStop(); renderAll(true);
+    S.busy.ai = ''; aiWaitStop(); emit('render', true);
     setText('live', S.ai[sym].err ? 'Riset AI untuk ' + sym + ' gagal. ' + aiErrLine(S.ai[sym].err) : 'Riset AI untuk ' + sym + ' selesai.');
 }
 export async function aiTidy(sym) {
     if (aiBusy() || !S.ai[sym] || !S.ai[sym].note) return;
     S.busy.tidy = sym; aiWaitStart('Merapikan catatan menjadi isian'); S.ai[sym] = Object.assign({}, S.ai[sym], { err: null }); aiPaint();
     try { await aiTidyRun(sym); } catch (e) { S.ai[sym] = Object.assign({}, S.ai[sym], { err: aiErr(e, S.aiRun.usd) }); }
-    S.busy.tidy = ''; aiWaitStop(); renderAll(true);
+    S.busy.tidy = ''; aiWaitStop(); emit('render', true);
     setText('live', S.ai[sym].err ? 'Merapikan catatan ' + sym + ' gagal. ' + aiErrLine(S.ai[sym].err) : 'Catatan riset ' + sym + ' sudah dirapikan.');
 }
 export async function aiFree(sym, q) {
@@ -176,7 +175,7 @@ export async function aiFree(sym, q) {
         S.ai[sym] = Object.assign({}, S.ai[sym], { free: { q, raw: res.noted.replace(/\n{3,}/g, '\n\n').slice(0, 6000), ts: Date.now(), model: res.model, sources: res.sources.slice(0, 20), searched: res.searched, usd: res.usd, cut: res.cut }, qErr: null });
         lsSet(LS.ai, S.ai);
     } catch (e) { S.ai[sym] = Object.assign({}, S.ai[sym], { qErr: aiErr(e, S.aiRun.usd) }); }
-    S.busy.ai = ''; S.busy.q = false; aiWaitStop(); renderAll(true);
+    S.busy.ai = ''; S.busy.q = false; aiWaitStop(); emit('render', true);
 }
 export async function aiCandidates() {
     if (aiBusy()) return;
@@ -193,5 +192,5 @@ export async function aiCandidates() {
         if (!v) throw aiFail(r2.cut ? 'cut' : 'shape');
         S.cand.list = v.list; S.cand.note = v.note;
     } catch (e) { S.cand = Object.assign({}, S.cand, { err: aiErr(e, S.aiRun.usd) }); }
-    S.busy.cand = false; aiWaitStop(); renderAll();
+    S.busy.cand = false; aiWaitStop(); emit('render');
 }

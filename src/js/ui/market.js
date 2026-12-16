@@ -4,11 +4,11 @@ import { DAY } from '../config.js';
 import { FED_NOTE } from '../content/coins.js';
 import { $, esc, setHtml, setText } from '../core/dom.js';
 import { blnTh, curIdr, mny, mnyBig, mnyShort, nf, nfS, pct, tgl, umur } from '../core/format.js';
-import { S } from '../core/state.js';
+import { S, dataOf } from '../core/state.js';
 import { clamp, fin } from '../core/util.js';
 import { histKs, ratioKs, refKs, relOf, vsBtc } from '../domain/relative.js';
 import { ddOf, histStale } from '../domain/scoring.js';
-import { dataOf, meter, mini, spark } from './components.js';
+import { meter, mini, spark } from './components.js';
 
 export function renderStat() {
     const n = S.coins.filter((c) => S.mk[c.sym]).length, bad = Object.keys(S.src).filter((k) => S.src[k].st === 'gagal'), el = $('stat');

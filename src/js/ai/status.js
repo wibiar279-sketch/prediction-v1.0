@@ -1,11 +1,9 @@
 import { usdS } from './budget.js';
 import { CFG } from '../config.js';
+import { emit } from '../core/bus.js';
 import { nf } from '../core/format.js';
 import { S } from '../core/state.js';
 import { isObj, str } from '../core/util.js';
-import { renderDetail } from '../ui/detail.js';
-import { renderAiChip } from '../ui/market.js';
-import { renderCand } from '../ui/sections.js';
 
 // Keadaan AI untuk chip di kepala halaman: belum ada kunci / kunci terpasang (belum pernah dicoba) / siap (pernah berhasil) / ditolak
 export const aiState = () => (!S.key ? 'belum' : S.aiSt === 'tolak' ? 'tolak' : S.aiSt === 'siap' ? 'siap' : 'ada');
@@ -52,5 +50,5 @@ export function aiWaitStart(say) { S.aiRun = { usd: 0 }; S.aiWait = { t0: Date.n
 export function aiWaitStep(say) { if (S.aiWait) S.aiWait.step = say; aiWaitDraw(); }
 export function aiWaitStop() { clearInterval(aiWaitT); aiWaitT = 0; S.aiWait = null; }
 // Saat sebuah tindakan AI mulai: gambar ulang rincian koin, tombol kandidat, dan chip kepala halaman (semua tombol AI lain terkunci selama menunggu).
-export function aiPaint() { renderDetail(true); renderCand(); renderAiChip(); }
+export function aiPaint() { emit('render:detail', true); emit('render:cand'); emit('render:aichip'); }
 export function aiStop() { if (S.aiAbort) { S.aiAbort.why = 'batal'; S.aiAbort.abort(); } }

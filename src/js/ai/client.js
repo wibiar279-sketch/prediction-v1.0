@@ -1,10 +1,10 @@
 import { aiAvgAdd, aiBudAdd, aiBudOk, aiEstTxt } from './budget.js';
 import { aiErr, aiFail } from './status.js';
 import { CFG } from '../config.js';
+import { emit } from '../core/bus.js';
 import { safeUrl } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { isObj, str } from '../core/util.js';
-import { renderAll, renderSettings } from '../ui/sections.js';
 
 const aiHead = () => ({ 'x-api-key': S.key, 'anthropic-version': CFG.AI_VER, 'anthropic-dangerous-direct-browser-access': 'true' });
 async function aiPost(body, ac) {
@@ -77,9 +77,9 @@ export async function aiCall(system, user, opt) {
 // Tes sambungan: menanyakan daftar model (GET), tidak mengirim teks dan tidak memakai pencarian, jadi tidak ada token yang ditagih.
 export async function aiTest() {
     if (S.busy.test) return;
-    if (!S.key) { S.aiTestRes = { ok: false, x: aiErr(aiFail('nokey'), 0) }; renderSettings(); return; }
+    if (!S.key) { S.aiTestRes = { ok: false, x: aiErr(aiFail('nokey'), 0) }; emit('render:settings'); return; }
     const model = S.cfg.model || CFG.AI_MODEL, ac = new AbortController(), t = setTimeout(() => ac.abort(), 20000);
-    S.busy.test = true; S.aiTestRes = null; renderSettings();
+    S.busy.test = true; S.aiTestRes = null; emit('render:settings');
     try {
         const r = await fetch(CFG.AI_MODELS_URL + '/' + encodeURIComponent(model), { signal: ac.signal, headers: aiHead() });
         let j = null; try { j = await r.json(); } catch (e) { j = null; }
@@ -89,7 +89,7 @@ export async function aiTest() {
         if (e.status === 401) S.aiSt = 'tolak';
         S.aiTestRes = { ok: false, x: e.status ? aiErr(e, 0) : { a: e.name === 'AbortError' ? 'Tes terlalu lama dan dihentikan.' : 'Tes tidak bisa dijalankan dari browser ini (alamat daftar model tidak terjangkau).', u: 'Tidak ada biaya.', l: 'Ini belum berarti kuncinya salah. Cara lain mengetes: minta "Komentar AI" pada satu koin (' + aiEstTxt('komentar') + ').' } };
     }
-    clearTimeout(t); S.busy.test = false; renderAll();
+    clearTimeout(t); S.busy.test = false; emit('render');
 }
 export const jsonOf = (text) => { const m = String(text == null ? '' : text).match(/\{[\s\S]*\}/); if (!m) return null; try { const o = JSON.parse(m[0]); return isObj(o) ? o : null; } catch (e) { return null; } };
 export const strList = (a, n, len) => (Array.isArray(a) ? a : []).map((x) => str(x, len)).filter(Boolean).slice(0, n);

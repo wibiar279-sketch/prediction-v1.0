@@ -2,7 +2,7 @@ import { CFG, DAY, YEAR } from '../config.js';
 import { S } from '../core/state.js';
 import { LS, lsSet } from '../core/storage.js';
 import { fin, isObj } from '../core/util.js';
-import { pxAt } from '../domain/scoring.js';
+import { pxAt } from './scoring.js';
 
 // ---------- rapor ramalan: dinilai sendiri oleh halaman setelah jatuh tempo ----------
 export function fcGrade(now) {

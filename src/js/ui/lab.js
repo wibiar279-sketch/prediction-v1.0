@@ -1,10 +1,13 @@
-import { $, esc, setHtml } from '../core/dom.js';
+import { $, esc, setHtml, setText } from '../core/dom.js';
 import { blnTh, nf, nfS, tgl } from '../core/format.js';
 import { S } from '../core/state.js';
-import { cap1, fin } from '../core/util.js';
-import { histKs } from '../domain/relative.js';
+import { cap1, fin, str } from '../core/util.js';
+import { histKs, retMap } from '../domain/relative.js';
 import { WEEK } from '../domain/stats.js';
-import { LAB, labKey } from '../quantum/lab.js';
+import { labEnd, labForecast, labRho, labScore, labWalk } from '../quantum/lab.js';
+import { LAB } from '../quantum/params.js';
+import { qaoaRun } from '../quantum/qaoa.js';
+import { rowsNow } from './sections.js';
 
 const pr = (x, d) => (fin(x) ? nf(x * 100, d || 0) + '%' : '–');
 const bs = (x) => (fin(x) ? nf(x, 4) : '–');
@@ -65,4 +68,40 @@ export function renderLab() {
         + '<p class="small mute mt8">QAOA adalah pencari hampiran: ia menggeser peluang ke susunan yang bagus, tidak menjamin yang terbaik. Hitungan biasa menemukan jawaban pasti lebih cepat. QAOA baru menarik bila pilihannya ratusan koin, dan untuk ukuran itu belum ada bukti perangkat kuantum mengalahkan hitungan biasa. Keranjang ini tidak mengubah "Rencana beli"; skor i2 yang dipakai tetap pilihan rancangan yang belum diuji balik.</p>';
     h += '</div>';
     setHtml('lab', h);
+}
+// ====================================================================
+// LAB KUANTUM — pengendali dan tampilan. Jalan hanya saat tombolnya ditekan; hasilnya tidak disimpan dan tidak masuk skor.
+// ====================================================================
+const labKey = () => { const kb = histKs('BTC'); return kb ? S.coins.map((c) => { const ks = histKs(c.sym); return ks ? c.sym + ks.length : ''; }).join('') + ':' + labEnd(kb, Date.now()) : ''; };
+// Kandidat keranjang: koin yang lolos saringan (tanpa Bitcoin, karena Bitcoin patokannya), riwayat ≥ 104 minggu, urut menurut skor i2
+function labBasket(now, end) {
+    const cands = rowsNow(now).filter((x) => x.A.status === 'lolos' && x.c.sym !== 'BTC' && histKs(x.c.sym) && histKs(x.c.sym).length >= LAB.MIN), keep = [], rho = [];
+    for (let i = 0; i < cands.length && keep.length < LAB.NQ; i++) {
+        const ks = histKs(cands[i].c.sym), row = keep.map((k) => labRho(histKs(k.c.sym), ks, end));
+        if (row.some((v) => v == null)) continue;                         // korelasi yang tidak bisa dihitung tidak ditebak: koinnya dilewati
+        rho.forEach((r, j) => r.push(row[j])); rho.push(row.concat([0])); keep.push(cands[i]);
+    }
+    if (keep.length < LAB.K + 2) return { none: true, n: keep.length };
+    const q = qaoaRun(keep.map((x) => (x.A.surv.got + x.A.up.got) / 100), rho, LAB.K), nm = (a) => a.map((i) => keep[i].c.sym);
+    const avg = (a) => { let s = 0, n = 0; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { s += rho[a[i]][a[j]]; n++; } return n ? s / n : null; };
+    return { q, cand: keep.map((x) => x.c.sym), exact: nm(q.exact), got: nm(q.got), rhoExact: avg(q.exact), rhoAll: avg(keep.map((_, i) => i)) };
+}
+export async function labRun() {
+    if (S.lab.st === 'run') return;
+    const kb = histKs('BTC');
+    if (!kb) { S.lab = { st: 'err', msg: 'Riwayat harga Bitcoin belum tersedia, jadi lab belum bisa dijalankan.' }; renderLab(); return; }
+    const now = Date.now(), t0 = performance.now(), end = labEnd(kb, now), hist = {}, pause = () => new Promise((r) => setTimeout(r, 0));
+    S.coins.forEach((c) => { const ks = histKs(c.sym); if (ks) hist[c.sym] = ks; });
+    S.lab = { st: 'run', prog: 'menyiapkan data' }; renderLab(); setText('live', 'Lab kuantum sedang berjalan.');
+    try {
+        await new Promise((r) => setTimeout(r, 40));                       // beri waktu layar menggambar tanda "sedang berjalan"
+        const rows = await labWalk(hist, kb, end, (i, n) => { S.lab.prog = 'uji maju: tanggal ' + i + ' dari ' + n; renderLab(); return pause(); });
+        const tWalk = performance.now() - t0, rb = retMap(kb);
+        S.lab.prog = 'ramalan hari ini dan keranjang'; renderLab(); await pause();
+        const today = S.coins.filter((c) => c.sym !== 'BTC' && hist[c.sym]).map((c) => ({ sym: c.sym, name: c.name, f: labForecast(c.sym, retMap(hist[c.sym]), rb, end) })).filter((x) => x.f).sort((a, b) => b.f.exact - a.f.exact);
+        const bk = labBasket(now, end);
+        S.lab = { st: 'done', key: labKey(), end, n: Object.keys(hist).length, score: labScore(rows), base: rows.length >= LAB.BASE_MIN ? rows.reduce((s, r) => s + r.y, 0) / rows.length : null, today, bk, ms: performance.now() - t0, msWalk: tWalk };
+        setText('live', 'Lab kuantum selesai.');
+    } catch (e) { S.lab = { st: 'err', msg: 'Lab berhenti karena galat hitung: ' + str(e && e.message, 120) }; }
+    renderLab();
 }

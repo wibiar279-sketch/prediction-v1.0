@@ -1,11 +1,11 @@
 import { CFG, DAY } from '../config.js';
+import { emit } from '../core/bus.js';
 import { umur } from '../core/format.js';
 import { errTxt, getJson } from '../core/net.js';
 import { S, srcSet } from '../core/state.js';
 import { LS, lsGet, lsSet } from '../core/storage.js';
 import { fin, isObj, pool } from '../core/util.js';
 import { histOf } from '../domain/scoring.js';
-import { renderSoon } from '../ui/components.js';
 
 // ---------- RIWAYAT HARGA (i2 v1.1): disimpan di browser, ditampilkan dulu, lalu disegarkan dengan permintaan kecil ----------
 //  v1.0 mengambil 1.000 candle mingguan untuk tiap koin setiap kali halaman dibuka (±1,6 MB). Sekarang:
@@ -80,7 +80,7 @@ async function loadHistOne(c, full) {
 export async function loadHistAll(full) {
     srcSet('riwayat', 'muat');
     let ok = 0, bad = 0;
-    await pool(S.coins, 8, async (c) => { if (await loadHistOne(c, full)) ok++; else bad++; renderSoon(); });      // 8 bersamaan: tiap panggilan berbobot 2 dari batas 6.000 per menit di Binance
+    await pool(S.coins, 8, async (c) => { if (await loadHistOne(c, full)) ok++; else bad++; emit('render:soon'); });      // 8 bersamaan: tiap panggilan berbobot 2 dari batas 6.000 per menit di Binance
     const kept = S.coins.filter((c) => HRAW[c.sym]).length;
     srcSet('riwayat', ok ? 'ok' : 'gagal', ok ? 'Binance • ' + ok + ' koin' + (bad ? ', ' + bad + ' gagal' : '') : 'Binance tidak terjangkau' + (kept ? ' • yang tampil dari simpanan' : ''));
 }

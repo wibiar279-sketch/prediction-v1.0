@@ -17,3 +17,9 @@ export const S = {
 };
 export const coinOf = (sym) => S.coins.find((c) => c.sym === sym);
 export function srcSet(k, st, note) { S.src[k] = { st, note: note || '', ts: Date.now() }; }
+export const fxRate = () => (S.cfg.fx > 0 ? S.cfg.fx : S.fx ? S.fx.r : null);
+// ====================================================================
+// TAMPILAN — bahasa rupa yang sama dengan Crypto Pulse (d15). Semua teks dari data luar (nama, jawaban AI, alamat sumber)
+// melewati esc() sebelum masuk ke halaman. Grafik digambar di kanvas; warna dibaca dari tema yang aktif.
+// ====================================================================
+export const dataOf = (sym, now) => ({ mk: S.mk[sym] || null, hist: S.hist[sym] || null, fees: S.fees[sym] || null, stab: S.stab[sym] || null, gh: S.gh[sym] || null, man: S.man[sym] || null, btc: S.hist.BTC || null, now });

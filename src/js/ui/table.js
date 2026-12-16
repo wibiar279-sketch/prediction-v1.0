@@ -1,10 +1,10 @@
 import { esc, setHtml } from '../core/dom.js';
 import { mny, mnyShort, nf, pct } from '../core/format.js';
-import { S } from '../core/state.js';
+import { S, dataOf } from '../core/state.js';
 import { fin } from '../core/util.js';
 import { relOf, vsBtc } from '../domain/relative.js';
 import { ddOf } from '../domain/scoring.js';
-import { chipOf, dataOf, ratio } from './components.js';
+import { chipOf, ratio } from './components.js';
 
 const scoreCell = (t, cls) => t.max ? '<span style="white-space:nowrap"><span class="num b">' + nf(t.got) + '</span><span class="num mute">/' + nf(t.max) + '</span></span><div class="bar" aria-hidden="true"><span class="' + cls + '" style="width:' + Math.round(ratio(t) * 100) + '%"></span></div>' : '<span class="mute">–</span>';
 export function renderTable(now, rows) {

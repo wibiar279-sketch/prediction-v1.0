@@ -1,5 +1,5 @@
-import { fcGrade } from '../ai/forecasts.js';
 import { CFG } from '../config.js';
+import { emit } from '../core/bus.js';
 import { umur } from '../core/format.js';
 import { S, srcSet } from '../core/state.js';
 import { LS, lsGet, lsSet } from '../core/storage.js';
@@ -8,9 +8,7 @@ import { TRE, loadFees, loadFx, loadStable, loadTreasury } from './fundamentals.
 import { histCacheRead, histCacheWrite, loadHistAll } from './history.js';
 import { loadFed, loadGold, loadSpot, loadTvl } from './macro.js';
 import { loadMarkets } from './markets.js';
-import { renderSoon } from '../ui/components.js';
-import { renderStat } from '../ui/market.js';
-import { renderAll } from '../ui/sections.js';
+import { fcGrade } from '../domain/scorecard.js';
 
 // Tembolok: data pasar, fee, stablecoin, suku bunga The Fed, emas/perak sekarang, TVL, kurs, dan hasil GitHub. Riwayat harga disimpan terpisah (lihat histCacheWrite).
 export function cacheWrite() { lsSet(LS.cache, { ts: S.loadedAt || Date.now(), mk: S.mk, fees: S.fees, stab: S.stab, stabAll: S.stabAll, fx: S.fx, gh: S.gh, tre: S.tre, tvl: S.tvl, ref: { stab: S.ref.stab, fed: S.ref.fed, spot: S.ref.spot } }); }
@@ -33,12 +31,12 @@ export async function loadAll(force) {
     S.busy.load = true;
     const st = force ? '' : cacheRead(), hs = force ? '' : histCacheRead();
     S.stale = st === 'stale' || (hs === 'stale' && st !== 'fresh') ? { ts: (st ? S.loadedAt : S.histTs) || Date.now() } : null;      // umur yang ditulis di layar = umur simpanan yang sedang tampil
-    if (st || hs) renderAll(); else renderStat();                // ada simpanan: seluruh halaman tampil sekarang juga, jaringan menyusul
+    if (st || hs) emit('render'); else emit('render:stat');                // ada simpanan: seluruh halaman tampil sekarang juga, jaringan menyusul
     const jobs = [];
     if (hs !== 'fresh') jobs.push(loadHistAll(!!force), loadGold(!!force));
     if (st !== 'fresh' || !S.ref.fed) jobs.push(loadFed());
     if (st !== 'fresh') jobs.push(loadMarkets().then(loadTreasury), loadFees(), loadStable(), loadFx(), loadTvl(), loadSpot());      // kas perusahaan diminta SETELAH data pasar: sumbernya sama, jangan dibanjiri
-    await Promise.all(jobs.map((p) => p.then(renderSoon, renderSoon)));
+    await Promise.all(jobs.map((p) => { const soon = () => emit('render:soon'); return p.then(soon, soon); }));
     const okPasar = !!(S.src.pasar && S.src.pasar.st === 'ok');
     if (st !== 'fresh' && (okPasar || !S.loadedAt)) S.loadedAt = Date.now();      // gagal diperbarui: umur data tetap umur simpanannya, tidak dianggap baru
     S.busy.load = false;
@@ -46,6 +44,6 @@ export async function loadAll(force) {
     if (hs !== 'fresh') histCacheWrite();
     if (okPasar) S.stale = null;
     fcGrade(Date.now());
-    renderAll();
+    emit('render');
     if (S.again) { S.again = false; loadAll(true); }
 }

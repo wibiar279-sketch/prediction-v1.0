@@ -14,7 +14,8 @@ import { mkFromCp } from './data/markets.js';
 import { corrOf, downWeeks, relPerf, vsBtc } from './domain/relative.js';
 import { assess, floatOf, growthMath, histOf, llamaSum, planCalc, pxAt, stabTrend } from './domain/scoring.js';
 import { WEEK, Z95, bhPass, erfc, fisher, normCdf, pearson } from './domain/stats.js';
-import { LAB, labBins, labScore, labSims } from './quantum/lab.js';
+import { labBins, labScore, labSims } from './quantum/lab.js';
+import { LAB } from './quantum/params.js';
 import { qaeRun } from './quantum/qae.js';
 import { qaoaRun } from './quantum/qaoa.js';
 import { rngOf } from './quantum/rng.js';
@@ -134,7 +135,7 @@ const PROBES = [
 ];
 export async function runSelfTest() {
     const pure = selfTestPure(), okN = pure.filter((r) => r.ok).length, row = (ok, t) => '<div><span class="' + (ok ? 'up' : 'dn') + '">' + (ok ? '✓' : '✕') + '</span> ' + esc(t) + '</div>';
-    let html = '<p class="b">' + okN + ' dari ' + pure.length + ' uji hitungan lulus</p>' + pure.map((r) => row(r.ok, r.name)).join('') + '<p class="b mt8">Jangkauan sumber data dari jaringan Anda</p>';
+    const html = '<p class="b">' + okN + ' dari ' + pure.length + ' uji hitungan lulus</p>' + pure.map((r) => row(r.ok, r.name)).join('') + '<p class="b mt8">Jangkauan sumber data dari jaringan Anda</p>';
     setHtml('test', html + '<p class="mute">Memeriksa…</p>');
     const res = await Promise.all(PROBES.map((p) => getJson(p[1], 12000).then(() => ({ ok: true, t: p[0] }), (e) => ({ ok: false, t: p[0] + ': ' + errTxt(e) }))));
     setHtml('test', html + res.map((r) => row(r.ok, r.t)).join('') + '<p class="mute mt4">AI tidak diuji di sini. Untuk mengetes kunci AI tanpa biaya, buka tombol AI di kanan atas lalu tekan "Tes sambungan".</p>');

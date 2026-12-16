@@ -1,4 +1,5 @@
 import { CFG, DAY } from '../config.js';
+import { emit } from '../core/bus.js';
 import { errTxt, getJson } from '../core/net.js';
 import { S, coinOf, srcSet } from '../core/state.js';
 import { LS, lsGet, lsSet } from '../core/storage.js';
@@ -7,8 +8,6 @@ import { cacheWrite } from './load.js';
 import { weeklyOf } from './macro.js';
 import { pos } from './markets.js';
 import { llamaSum, stabTrend } from '../domain/scoring.js';
-import { renderDetail } from '../ui/detail.js';
-import { renderAll } from '../ui/sections.js';
 
 export async function loadFees() {
     srcSet('fee', 'muat');
@@ -75,17 +74,16 @@ export async function loadTreasury() {
     if (ok) lsSet(LS.tre, keep);
     srcSet('kas', ok ? 'ok' : 'gagal', ok ? 'CoinGecko • kas perusahaan ' + ok + ' dari ' + TRE.length + ' koin' : 'CoinGecko ' + why + (S.cgKey ? '' : ' (alamat ini mungkin butuh kunci demo CoinGecko)'));
 }
-export const fxRate = () => (S.cfg.fx > 0 ? S.cfg.fx : S.fx ? S.fx.r : null);
 // Aktivitas pengembang: hanya atas klik (GitHub membatasi 60 permintaan per jam tanpa akun)
 export async function loadGh(sym) {
     const c = coinOf(sym);
     if (!c || !c.gh || S.busy['gh' + sym]) return;
-    S.busy['gh' + sym] = true; renderDetail(true);
+    S.busy['gh' + sym] = true; emit('render:detail', true);
     try {
         const since = new Date(Date.now() - 90 * DAY).toISOString();
         const d = await getJson(`${CFG.GH}/repos/${c.gh}/commits?since=${encodeURIComponent(since)}&per_page=100`, 15000, { headers: { Accept: 'application/vnd.github+json' } });
         if (!Array.isArray(d)) throw new Error('kosong');
         S.gh[sym] = { n: d.length, ts: Date.now() };
     } catch (e) { S.gh[sym] = { err: e.status === 403 || e.status === 429 ? 'batas 60 permintaan per jam GitHub tercapai, coba lagi nanti' : errTxt(e), ts: Date.now() }; }
-    S.busy['gh' + sym] = false; cacheWrite(); renderAll(true);
+    S.busy['gh' + sym] = false; cacheWrite(); emit('render', true);
 }

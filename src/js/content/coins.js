@@ -1,4 +1,3 @@
-
 // Angka dasar dari riset 3 Des 2026. Ditampilkan apa adanya beserta sumbernya; halaman ini tidak menghitungnya sendiri.
 export const BASE = [
     'Dari 1.539 koin yang pernah masuk 100 besar, 71,9% sudah mati; separuhnya mati dalam ±2 tahun 4 bulan (CryptoRank, Agu 2026).',

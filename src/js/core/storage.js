@@ -1,4 +1,3 @@
-
 // ---------- penyimpanan di browser (selalu dibaca dengan hati-hati: isi bisa rusak atau diubah) ----------
 export function lsGet(key, fb) { try { const v = JSON.parse(localStorage.getItem(key) || 'null'); return v == null ? fb : v; } catch (e) { return fb; } }
 export function lsSet(key, v) { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch (e) { return false; } }

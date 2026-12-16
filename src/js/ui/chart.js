@@ -1,8 +1,7 @@
 import { $, cssVar, esc, setText } from '../core/dom.js';
 import { BLN, blnTh, curIdr, mny, mnyAxis, nfS, pct, tgl } from '../core/format.js';
-import { S } from '../core/state.js';
+import { S, fxRate } from '../core/state.js';
 import { clamp, fin } from '../core/util.js';
-import { fxRate } from '../data/fundamentals.js';
 import { histKs, refKs, rollCorr } from '../domain/relative.js';
 import { ddSeries } from '../domain/scoring.js';
 import { wkOf } from '../domain/stats.js';

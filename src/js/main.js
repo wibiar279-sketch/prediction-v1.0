@@ -5,22 +5,25 @@ import { aiCandidates, aiComment, aiFree, aiResearch, aiTidy } from './ai/resear
 import { aiStop } from './ai/status.js';
 import { APP_VER, TAB_KEYS, THEMES } from './config.js';
 import { THESIS0 } from './content/coins.js';
+import { on } from './core/bus.js';
 import { $, setText } from './core/dom.js';
-import { S } from './core/state.js';
+import { S, dataOf, fxRate } from './core/state.js';
 import { LS, lsGet, lsSet } from './core/storage.js';
 import { clamp, low, numOr, str } from './core/util.js';
-import { fxRate, loadGh, loadTreasury } from './data/fundamentals.js';
+import { loadGh, loadTreasury } from './data/fundamentals.js';
 import { loadAll } from './data/load.js';
 import { loadDepth } from './data/macro.js';
 import { assess } from './domain/scoring.js';
-import { labRun } from './quantum/lab.js';
 import { runSelfTest } from './selftest.js';
 import { addCoin, cleanMan, closeSet, loadState, openSet, qOf, refocus, saveCfg, saveKey, saveThSoon, select } from './ui/actions.js';
 import { chartHoverReset, drawChart } from './ui/chart.js';
-import { dataOf } from './ui/components.js';
+import { renderSoon } from './ui/components.js';
+import { renderArus } from './ui/correlation.js';
 import { renderDetail } from './ui/detail.js';
+import { labRun, renderLab } from './ui/lab.js';
 import { drawMap, mapAt, mapHover, mapTip, setMapHover } from './ui/map.js';
-import { lastRows, renderAll, renderCand, renderLists, renderPlan, renderStart, renderStatic } from './ui/sections.js';
+import { renderAiChip, renderStat } from './ui/market.js';
+import { lastRows, renderAll, renderCand, renderLists, renderPlan, renderSettings, renderStart, renderStatic } from './ui/sections.js';
 
 $('tbl').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-sym]'); if (!tr) return; const sym = tr.getAttribute('data-sym'), viaBtn = !!e.target.closest('.symb'); select(sym); if (viaBtn) refocus('#tbl .symb[data-sym="' + sym + '"]'); });
 $('flt').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { S.filter = b.getAttribute('data-f'); renderLists(); } });
@@ -158,7 +161,13 @@ function navMark() {
 }
 window.addEventListener('scroll', () => { if (!navT) navT = setTimeout(navMark, 120); }, { passive: true });
 
+// Lapisan data, AI, dan kuantum hanya mengumumkan peristiwa; di sinilah peristiwa itu disambungkan ke tampilan.
+function wireBus() {
+    on('render', renderAll); on('render:soon', renderSoon); on('render:detail', renderDetail); on('render:stat', renderStat);
+    on('render:lab', renderLab); on('render:settings', renderSettings); on('render:arus', renderArus); on('render:aichip', renderAiChip); on('render:cand', renderCand);
+}
 function init() {
+    wireBus();
     aiBudLoad(); loadState();
     $('ai-keep').checked = !!lsGet(LS.key, '');
     renderStatic(); renderAll(); navMark();

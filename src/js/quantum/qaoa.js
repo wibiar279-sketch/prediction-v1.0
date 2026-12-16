@@ -1,4 +1,4 @@
-import { LAB } from './lab.js';
+import { LAB } from './params.js';
 import { hashStr, rngOf } from './rng.js';
 
 // ---------- QAOA: memilih K koin dari n kandidat ----------
@@ -35,7 +35,7 @@ function qaoaState(C, par, re, im) {
 // Pencari parameter (Nelder–Mead, tanpa turunan), deterministik
 function nelderMead(fn, x0, stp, maxEval) {
     const n = x0.length, pts = [x0.slice()]; for (let i = 0; i < n; i++) { const x = x0.slice(); x[i] += stp; pts.push(x); }
-    let vals = pts.map(fn), ev = n + 1;
+    const vals = pts.map(fn); let ev = n + 1;
     const comb = (a, b, t) => a.map((v, i) => v + t * (b[i] - v));
     while (ev < maxEval) {
         const ord = vals.map((v, i) => i).sort((a, b) => vals[a] - vals[b]), P = ord.map((i) => pts[i]), V = ord.map((i) => vals[i]);

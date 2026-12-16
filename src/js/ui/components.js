@@ -2,15 +2,9 @@ import { NOTE_HEADS } from '../ai/prompts.js';
 import { aiWaitTxt, okErr } from '../ai/status.js';
 import { esc, hostOf, safeUrl } from '../core/dom.js';
 import { nf } from '../core/format.js';
-import { S } from '../core/state.js';
 import { clamp, str } from '../core/util.js';
 import { renderAll } from './sections.js';
 
-// ====================================================================
-// TAMPILAN — bahasa rupa yang sama dengan Crypto Pulse (d15). Semua teks dari data luar (nama, jawaban AI, alamat sumber)
-// melewati esc() sebelum masuk ke halaman. Grafik digambar di kanvas; warna dibaca dari tema yang aktif.
-// ====================================================================
-export const dataOf = (sym, now) => ({ mk: S.mk[sym] || null, hist: S.hist[sym] || null, fees: S.fees[sym] || null, stab: S.stab[sym] || null, gh: S.gh[sym] || null, man: S.man[sym] || null, btc: S.hist.BTC || null, now });
 export const EV = { kuat: 'bukti kuat', sedang: 'bukti sedang', lemah: 'bukti lemah', opini: 'pendapat' };
 export const chipOf = (A) => A.status === 'gugur' ? '<span class="chip no">✕ Gugur</span>' : A.status === 'data' ? '<span class="chip wait">Data kurang</span>' : '<span class="chip ok">✓ Lolos</span>';
 export const link = (u, t) => { const s = safeUrl(u); return s ? '<a href="' + esc(s) + '" target="_blank" rel="noopener noreferrer">' + esc(t || hostOf(s)) + '</a>' : esc(t || ''); };

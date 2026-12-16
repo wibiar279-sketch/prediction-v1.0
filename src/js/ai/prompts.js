@@ -1,10 +1,9 @@
 import { CFG } from '../config.js';
 import { BASE, THESIS0 } from '../content/coins.js';
 import { hostOf } from '../core/dom.js';
-import { S, coinOf } from '../core/state.js';
+import { S, coinOf, dataOf } from '../core/state.js';
 import { fin, str } from '../core/util.js';
 import { assess, ddOf, floatOf } from '../domain/scoring.js';
-import { dataOf } from '../ui/components.js';
 
 // ---------- data yang dikirim ke AI untuk satu koin ----------
 const pc = (x, d) => (fin(x) ? +(x * 100).toFixed(d == null ? 0 : d) : null);          // pecahan → persen; null tetap null (bukan 0)

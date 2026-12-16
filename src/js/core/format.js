@@ -1,7 +1,6 @@
 import { DAY } from '../config.js';
-import { S } from './state.js';
+import { S, fxRate } from './state.js';
 import { fin } from './util.js';
-import { fxRate } from '../data/fundamentals.js';
 
 // ---------- angka dan tanggal: satu cara tulis untuk seluruh halaman (titik ribuan, koma desimal) ----------
 export const nf = (v, d = 0) => fin(v) ? v.toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d }) : '–';

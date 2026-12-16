@@ -3,13 +3,12 @@ import { AI_RULES, FMT_RULES, srcList, srcPick } from './prompts.js';
 import { aiFormat } from './research.js';
 import { aiBusy, aiErr, aiErrLine, aiFail, aiPaint, aiWaitStart, aiWaitStep, aiWaitStop } from './status.js';
 import { CFG, DAY } from '../config.js';
+import { emit } from '../core/bus.js';
 import { hostOf, setText } from '../core/dom.js';
 import { nf, tgl, usd } from '../core/format.js';
 import { S } from '../core/state.js';
 import { LS, lsSet } from '../core/storage.js';
 import { fin, isObj, str } from '../core/util.js';
-import { renderArus } from '../ui/correlation.js';
-import { renderAll } from '../ui/sections.js';
 
 // ====================================================================
 // FAKTA MAKRO LEWAT AI (i2) — untuk hal yang TIDAK punya sumber gratis yang bisa dibaca browser: keputusan dan jadwal rapat The Fed,
@@ -75,7 +74,7 @@ export const okMakro = (m) => isObj(m) && fin(m.ts) && (!m.v || (isObj(m.v) && A
 export async function aiMakro() {
     if (aiBusy()) return;
     const prev = S.makro;
-    S.busy.makro = true; aiWaitStart('Langkah 1 dari 2: AI mencari fakta terbaru di web'); S.makro = Object.assign({}, prev, { err: null }); aiPaint(); renderArus();
+    S.busy.makro = true; aiWaitStart('Langkah 1 dari 2: AI mencari fakta terbaru di web'); S.makro = Object.assign({}, prev, { err: null }); aiPaint(); emit('render:arus');
     try {
         const now = Date.now(), r1 = await aiCall(AI_MAKRO_SYSTEM, 'Tanggal hari ini: ' + new Date(now).toISOString().slice(0, 10) + '. Cari butir-butir itu sekarang.', { search: true, uses: 4, max: CFG.AI_TOK.makro, effort: CFG.AI_EFFORT, kind: 'makro' });
         if (r1.refused) throw aiFail('refused');
@@ -89,6 +88,6 @@ export async function aiMakro() {
         if (!v) throw aiFail(r2.cut ? 'cut' : 'shape');
         S.makro.v = v; S.makro.vTs = now; lsSet(LS.makro, S.makro);
     } catch (e) { S.makro = Object.assign({}, S.makro, { err: aiErr(e, S.aiRun.usd) }); }
-    S.busy.makro = false; aiWaitStop(); renderAll();
+    S.busy.makro = false; aiWaitStop(); emit('render');
     setText('live', S.makro.err ? 'Fakta makro lewat AI gagal. ' + aiErrLine(S.makro.err) : 'Fakta makro lewat AI selesai: ' + S.makro.v.ok.length + ' diterima, ' + S.makro.v.tolak.length + ' ditolak.');
 }

@@ -1,4 +1,3 @@
-
 // ---------- jaringan ----------
 export async function getJson(url, ms, opt) {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms || 15000);

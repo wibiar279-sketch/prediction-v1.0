@@ -1,4 +1,3 @@
-
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const fin = (x) => typeof x === 'number' && Number.isFinite(x);
 export const numOr = (x) => { const n = typeof x === 'string' && x.trim() === '' ? NaN : Number(x); return Number.isFinite(n) ? n : null; };

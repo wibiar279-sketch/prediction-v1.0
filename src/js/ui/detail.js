@@ -5,14 +5,13 @@ import { CFG, DAY } from '../config.js';
 import { ACCR_TXT, ETF_ASOF, THESIS0 } from '../content/coins.js';
 import { $, esc, setHtml } from '../core/dom.js';
 import { blnTh, curIdr, kali, mny, mnyBig, nf, pct, rp, tgl, usd } from '../core/format.js';
-import { S, coinOf } from '../core/state.js';
+import { S, coinOf, dataOf, fxRate } from '../core/state.js';
 import { cap1, clamp, fin } from '../core/util.js';
-import { fxRate } from '../data/fundamentals.js';
 import { readCoin } from '../domain/reading.js';
 import { relOf, vsBtc } from '../domain/relative.js';
 import { assess, ddOf, floatOf, growthMath, histStale } from '../domain/scoring.js';
 import { chartGeo, chartHoverReset, chartMove, drawChart } from './chart.js';
-import { EV, chipOf, dataOf, errBox, keyBox, link, meter, noteHtml, ratio, srcLinks, waitBox } from './components.js';
+import { EV, chipOf, errBox, keyBox, link, meter, noteHtml, ratio, srcLinks, waitBox } from './components.js';
 import { btcBlock, danaBlock } from './correlation.js';
 import { vbChip } from './market.js';
 

@@ -1,4 +1,5 @@
 import { CFG } from '../config.js';
+import { emit } from '../core/bus.js';
 import { tgl } from '../core/format.js';
 import { errTxt, getJson } from '../core/net.js';
 import { S, coinOf, srcSet } from '../core/state.js';
@@ -6,7 +7,6 @@ import { fin, low, str } from '../core/util.js';
 import { HRAW, histMerge } from './history.js';
 import { pos } from './markets.js';
 import { WEEK, wkOf } from '../domain/stats.js';
-import { renderDetail } from '../ui/detail.js';
 
 // ====================================================================
 // DATA MAKRO DAN DANA (i2) — semuanya ditarik otomatis, tanpa kunci, langsung dari browser.
@@ -99,5 +99,5 @@ export async function loadDepth(sym) {
         catch (e) { why = errTxt(e); if (e.status === 400) break; }
     }
     if (why) S.depth[sym] = { err: why, ts: Date.now() };
-    S.busy.depth = ''; renderDetail(true);
+    S.busy.depth = ''; emit('render:detail', true);
 }
