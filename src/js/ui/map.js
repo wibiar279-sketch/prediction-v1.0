@@ -26,8 +26,8 @@ export function drawMap(rows) {
     mapPts.forEach((p) => {
         const selP = p.sym === S.sel, hov = p.sym === mapHover;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        if (p.st === 'gugur') { ctx.fillStyle = 'rgba(255,255,255,0.75)'; ctx.fill(); ctx.strokeStyle = dn; ctx.lineWidth = 1.8; ctx.stroke(); }
-        else { ctx.globalAlpha = selP || hov ? 0.95 : 0.6; ctx.fillStyle = acc; ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.2; ctx.stroke(); }
+        if (p.st === 'gugur') { ctx.fillStyle = cssVar('--canvas'); ctx.fill(); ctx.strokeStyle = dn; ctx.lineWidth = 1.8; ctx.stroke(); }
+        else { ctx.globalAlpha = selP || hov ? 0.95 : 0.6; ctx.fillStyle = acc; ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = cssVar('--canvas'); ctx.lineWidth = 2; ctx.stroke(); }
         if (selP || hov) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 3.5, 0, Math.PI * 2); ctx.strokeStyle = ink; ctx.lineWidth = 1.6; ctx.stroke(); }
     });
     ctx.font = "600 12px 'Plus Jakarta Sans', sans-serif"; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';

@@ -1,2 +1,145 @@
-# prediction-v1.0
-Analyzer for future Prediction v1.0
+# i2 — meja kripto jangka panjang
+
+Alat bantu berpikir untuk investor perorangan yang berniat memegang koin 5–10 tahun, dengan Bitcoin sebagai patokan.
+Hasil akhirnya **satu berkas HTML mandiri** (`dist/index.html`): tanpa server, tanpa skrip dari luar, bisa dibuka langsung dari disk.
+
+> Bukan nasihat keuangan dan bukan jaminan untung. Kripto bisa turun 75% atau lebih, dan sebagian besar koin akhirnya mati.
+
+## Cara pakai
+
+Buka `dist/index.html` di browser. Selesai. Semua saringan, skor, grafik, meja risiko, korelasi, dan lab kuantum berjalan
+tanpa AI dan tanpa kunci apa pun. AI bersifat opsional: tempel kunci Claude API milik Anda di Pengaturan (ikon roda gigi).
+
+Untuk dipasang di GitHub Pages: arahkan Pages ke folder `dist/`.
+
+## Isi halaman, dan apa yang diramalkan tiap bagian
+
+Tiap bagian menjawab satu pertanyaan, dan tiap ramalan diuji terhadap masa lalu **di layar**. Bila ujinya gagal, halaman menulisnya.
+
+| Bagian | Pertanyaan yang dijawab | Yang melihat ke depan | Cara diuji |
+|---|---|---|---|
+| Ringkasan pasar | Sedang di fase apa pasar ini? | Jarak Bitcoin dari puncak dibanding dasar siklus lalu | Tafsiran pola, ditandai bukan ramalan |
+| Saringan + dua skor | Koin mana yang layak diperiksa? | Daya tahan dan ruang naik (sengaja tidak dijumlah) | Bobot = pilihan rancangan, belum diuji balik (ditulis terang) |
+| Rincian koin | Ada alasan memegang ini alih-alih Bitcoin? | Putusan aturan + kaitan dengan Bitcoin | Aturan tetap; AI hanya boleh setuju atau lebih hati-hati |
+| Grafik multi-rentang | Seberapa liar koin ini bergerak? | Kerucut ramalan (pita 50% dan 90%) pada 1 detik – 1 minggu | Uji maju: cakupan pita vs hasil nyata, dibanding pita "gejolak tetap" |
+| Rencana beli | Berapa rupiah per bulan per koin? | – | Hitungan langsung |
+| Meja risiko | Kalau rencana ini saya jalankan, seberapa sakit jatuhnya? | VaR/CVaR, uji tekanan 6 krisis nyata, kipas 3 tahun | Dari sejarah; arah dinolkan; batasan ditulis di tempat |
+| Korelasi | Apa yang benar-benar berkaitan? | – | Selang 95% (Fisher z), koreksi Benjamini–Hochberg |
+| Makro & dana besar | Suasana apa yang melatari? | – (daya ramalnya kecil, ditulis terang) | Tidak masuk skor |
+| Lab kuantum | Apakah logika kuantum menambah sesuatu? | Peluang mengalahkan Bitcoin 52 minggu; VaR sebulan | Uji maju skor Brier vs angka dasar; aturan menang-kalah ditulis di muka |
+| Rapor ramalan AI | Apakah peluang dari AI lebih baik dari menebak? | Tiga peluang per riset | Dinilai otomatis setelah 12 bulan (skor Brier) |
+
+### Lab kuantum: simulasi, bukan komputer kuantum
+
+Browser tidak punya qubit. Yang dijalankan adalah tiruan vektor keadaan di prosesor biasa:
+
+- **Estimasi amplitudo** (tanpa estimasi fase, Suzuki dkk. 2020) untuk peluang sebuah koin mengalahkan Bitcoin.
+- **QAOA** (keadaan awal Dicke + pencampur XY) untuk memilih keranjang, diadu dengan hitung-semua.
+- **VaR portofolio** lewat estimasi amplitudo + bagi dua (gagasan Woerner & Egger 2019), diadu dengan hitungan pasti dan
+  undian Monte Carlo berjumlah panggilan sama, plus percobaan skala galat (teori: −1 lawan −0,5 pada skala log-log).
+
+Tidak ada angka lab yang masuk saringan, skor, putusan, meja risiko, atau AI. Kalimat hasilnya mengikuti angka terukur.
+
+## Struktur repo
+
+```
+src/
+  index.html          kerangka halaman (tempat {{CSP}}, {{CSS}}, {{JS}} diisi saat build)
+  styles/             tokens → base → layout → components → charts → sections
+  fonts/              Plus Jakarta Sans, DM Mono (ditanam sebagai base64 saat build)
+  js/
+    config.js         semua ambang, alamat, dan tarif di satu tempat
+    content/          daftar koin, tesis awal, glosarium, catatan bertanggal
+    core/             bus peristiwa, DOM, format angka, jaringan, RNG berbenih, state, penyimpanan
+    domain/           saringan + skor, statistik, kaitan dengan Bitcoin, kerucut ramalan, rapor ramalan
+    risk/             hitungan portofolio: sumbangan risiko, VaR/CVaR, uji tekanan, kipas
+    quantum/          QAE, QAOA, lab uji maju, VaR kuantum
+    data/             pemuat: pasar, riwayat mingguan, candle multi-rentang + WebSocket, fundamental, makro
+    ai/               klien Claude (streaming SSE), anggaran, prompt, riset dua langkah, fakta makro
+    ui/               tiap bagian halaman + grafik kanvas
+    main.js           penyambung peristiwa dan titik mulai
+    selftest.js       47 uji hitungan yang bisa dijalankan dari halaman ("Uji diri")
+tests/                uji unit (node:test) untuk ramalan, risiko, kuantum, AI/SSE, inti
+tools/                check-layers (penjaga arsitektur), smoke (Chromium + jaringan tiruan), mock-network
+build.mjs             esbuild → satu berkas; menghitung hash CSP
+dist/index.html       hasil build (ikut di-commit supaya bisa langsung dibuka)
+```
+
+### Aturan lapisan
+
+`config/content (0) → core (1) → domain/quantum/risk (2) → data (3) → ai (4) → ui (5) → main (6)`
+
+Sebuah modul hanya boleh mengimpor dari lapisannya sendiri atau lapisan di bawahnya. Lapisan bawah memberi tahu lapisan
+atas lewat peristiwa di `core/bus.js` (`emit('render')` dan sejenisnya), bukan dengan memanggil UI. `npm run layers`
+menggagalkan build bila aturan ini dilanggar. Modul di `domain/`, `risk/`, dan `quantum/` murni: tanpa DOM, tanpa
+jaringan, acaknya berbenih, jadi bisa diuji dan hasilnya bisa diulang.
+
+## Mengembangkan
+
+```bash
+npm install
+```
+
+```bash
+npm run check
+```
+
+```bash
+npm run smoke
+```
+
+| Perintah | Isi |
+|---|---|
+| `npm run build` | `dist/index.html` (diperkecil) |
+| `npm run dev` | build tanpa diperkecil, untuk membaca galat |
+| `npm test` | uji unit |
+| `npm run lint` | ESLint |
+| `npm run layers` | penjaga aturan lapisan |
+| `npm run check` | lint + lapisan + uji + build |
+| `npm run smoke` | buka hasil build di Chromium dengan jaringan tiruan (butuh Playwright); tambah `-- --mobile` untuk lebar ponsel |
+
+CI (`.github/workflows/ci.yml`) menjalankan semuanya dan menolak bila `dist/index.html` tidak sama dengan hasil build dari `src/`.
+
+## Sumber data
+
+Semua gratis dan tanpa kunci, dipanggil langsung dari browser:
+CoinGecko dan CoinPaprika (pasar), Binance (candle; cermin `data-api.binance.vision` dicoba dulu; WebSocket untuk candle
+langsung dengan cadangan tanya-ulang berkala), DefiLlama (fee, TVL, stablecoin), NY Fed (suku bunga), gold-api.com,
+open.er-api.com (kurs), GitHub (aktivitas pengembang, atas klik).
+
+## Keamanan
+
+- **CSP ketat** ditanam saat build: skrip hanya yang hash-nya cocok, sambungan hanya ke alamat di daftar `CONNECT`
+  (`build.mjs`). Menambah sumber data berarti menambah satu baris di sana.
+- **Kunci API tidak pernah ada di kode atau repo.** Kunci Claude ditempel pengguna dan disimpan di `sessionStorage`
+  (atau `localStorage` bila dipilih), lalu dikirim hanya ke `api.anthropic.com`.
+- Semua teks dari jaringan dan dari AI di-escape sebelum masuk DOM. Jawaban AI melewati penjaga: sumber diambil kode dari
+  hasil pencarian (bukan dari tulisan AI), angka yang tidak ada di lembar data ditandai, fakta tanpa sumber dipisah.
+- Dana investasi, keranjang, dan catatan hanya disimpan di browser; tidak dikirim ke mana pun, termasuk ke AI.
+
+Catatan jujur: memanggil API dari browser berarti kunci terlihat oleh siapa pun yang memegang perangkat itu. Ini wajar
+untuk alat pribadi satu-pengguna; untuk dibagikan ke orang lain, taruh kunci di server perantara.
+
+## AI (opsional)
+
+- Model: `claude-sonnet-5-5` (mode Teliti) atau `claude-haiku-5-5` (mode Hemat; juga dipakai untuk langkah merapikan).
+- Jawaban dialirkan (SSE), jadi permintaan panjang tidak putus oleh batas waktu dan kemajuan terlihat di layar.
+- Pencarian web memakai versi alat terbaru, mundur ke versi lama bila API menolaknya.
+- **Model cadangan sisi-server diaktifkan** (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`) untuk mode
+  Teliti: bila pengaman menolak sebuah permintaan, Anthropic mengalihkannya ke model lain. Biaya dihitung menurut model
+  yang benar-benar melayani. Untuk mematikannya, kosongkan `AI_FALLBACK_BETA` di `src/js/config.js`.
+- Batas belanja bulanan dijaga di browser; tiap tombol menampilkan taksiran biayanya sebelum ditekan.
+
+## Batasan yang perlu diketahui
+
+- Tidak ada metode yang terbukti menemukan pemenang besar sebelum naik. Bukti ilmiah yang ada berlaku untuk hitungan
+  minggu sampai bulan, bukan 5–10 tahun.
+- Sejarah kripto pendek dan daftar hanya berisi koin yang selamat: angka risiko cenderung **terlalu optimistis**.
+- Kerucut dan kipas meramal **lebar** gerakan, bukan arah. Arah sengaja dinolkan.
+- Grafik detik–jam ada untuk memahami gejolak dan memilih waktu mencicil, bukan untuk keluar-masuk.
+- Indeks minggu memakai pembulatan waktu UTC; candle mingguan Binance dibuka Senin. Selisihnya konsisten antar koin dan
+  tidak memengaruhi korelasi, tetapi tanggal uji tekanan dibaca dalam ketelitian satu minggu.
+
+## Lisensi
+
+MIT — lihat `LICENSE`.

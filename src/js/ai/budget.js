@@ -30,7 +30,7 @@ import { fin, isObj } from '../core/util.js';
 // ====================================================================
 export const aiBud = { month: '', usd: 0, calls: 0, avg: {} };
 const monthKey = (t) => { const d = new Date(t); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); };
-const famOf = (model) => { const m = /^claude-([a-z]+)/.exec(String(model || '')); return m ? m[1] : ''; };
+export const famOf = (model) => { const m = /^claude-([a-z]+)/.exec(String(model || '')); return m ? m[1] : ''; };
 export const usdS = (x) => (fin(x) ? 'US$' + nf(x, x > 0 && x < 0.095 ? 3 : 2) : '–');
 export function aiBudLoad() {
     const b = lsGet(LS.bud, null), now = monthKey(Date.now());
@@ -43,7 +43,8 @@ export function aiCostOf(model, usage) {
     const p = CFG.PRICE[famOf(model)];
     if (!p || !isObj(usage)) return null;
     const n = (x) => Number(x) || 0, st = usage.server_tool_use;
-    return (n(usage.input_tokens) + n(usage.cache_creation_input_tokens) + n(usage.cache_read_input_tokens)) * p[0] / 1e6 + n(usage.output_tokens) * p[1] / 1e6 + n(st && st.web_search_requests) * CFG.SEARCH_USD;
+    // Token simpanan (cache): menulis 1,25× tarif masuk, membaca 0,1×. Halaman ini tidak memakai cache, tetapi hitungannya tetap benar bila API melaporkannya.
+    return (n(usage.input_tokens) + 1.25 * n(usage.cache_creation_input_tokens) + 0.1 * n(usage.cache_read_input_tokens)) * p[0] / 1e6 + n(usage.output_tokens) * p[1] / 1e6 + n(st && st.web_search_requests) * CFG.SEARCH_USD;
 }
 export function aiBudAdd(model, usage) {
     if (aiBud.month !== monthKey(Date.now())) { aiBud.month = monthKey(Date.now()); aiBud.usd = 0; aiBud.calls = 0; }

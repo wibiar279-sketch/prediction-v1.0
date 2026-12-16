@@ -1,31 +1,24 @@
 // ====================================================================
-// i1 — penyaring koin untuk dipegang 5–10 tahun
+// i2 — meja kerja investor kripto jangka panjang (5–10 tahun), patokannya Bitcoin.
 //
-//  Urutan berpikir halaman ini (dari riset 3 Des 2026):
-//   1. SARINGAN  : tanda bahaya yang menggugurkan koin, apa pun skornya.
-//   2. DAYA TAHAN: bukti bahwa koin ini masih akan ada (umur, likuiditas, pemakaian berbayar, akses resmi).
-//   3. RUANG NAIK: bila bertahan, seberapa besar ruang naiknya (nilai mengalir ke token, valuasi, pertumbuhan).
-//   4. AI (hanya saat diklik): mencari berita, memisahkan fakta / analisis / rumor, memberi peluang, menulis syarat gugur.
+//  Urutan berpikir halaman ini:
+//   1. SARINGAN   : tanda bahaya yang menggugurkan koin, apa pun skornya.
+//   2. DAYA TAHAN : bukti bahwa koin ini masih akan ada (umur, likuiditas, pemakaian berbayar, akses resmi).
+//   3. RUANG NAIK : bila bertahan, seberapa besar ruang naiknya (nilai mengalir ke token, valuasi, pertumbuhan).
+//   4. RISIKO     : portofolio dilihat sebagai satu kesatuan (meja risiko): sumbangan risiko, VaR, uji tekanan, kipas ke depan.
+//   5. KE DEPAN   : tiap ramalan (kerucut harga, kipas portofolio, lab kuantum, peluang AI) diuji maju dan dinilai di layar.
 //  Dua skor sengaja tidak dijumlah. Kriteria yang datanya tidak tersedia tidak diberi nilai (bukan dianggap nol).
 //  Semua ambang dan bobot adalah pilihan rancangan dari riset, BUKAN hasil uji balik.
-//
-//  v1.1 (15 Des 2026) — KECEPATAN, PRESISI, DAN LAB KUANTUM. Saringan, dua skor, putusan aturan, dan semua ambang TIDAK berubah.
-//   • Kecepatan: riwayat harga dan data pasar disimpan di browser; halaman tampil dulu dari simpanan lalu disegarkan. Riwayat disegarkan
-//     dengan 12 candle terakhir per koin (dulu 1.000), disambung hanya bila candle yang sudah tutup sama persis. Antrean riwayat 4 → 8,
-//     stablecoin 2 → 4. Hitungan sendiri hanya ±50 milidetik: yang lama selalu jaringan dan AI, bukan hitungan.
-//   • Presisi: nilai-p memakai erfc presisi penuh (dulu galat sampai 1,5e-7); kuantil 95% tidak lagi dibulatkan ke 1,96.
-//   • Perbaikan: korelasi per koin dihitung ulang bila harga penutupan terakhir berubah (dulu tetap memakai hitungan lama selama
-//     jumlah candle sama, sehingga "Muat ulang" dalam minggu yang sama tidak memperbarui korelasi).
-//   • Perbaikan: bila CoinGecko gagal saat "Muat ulang", cadangan CoinPaprika sekarang tetap dicoba (dulu dilewati karena data lama
-//     masih ada di memori), dan data yang gagal diperbarui tidak lagi diberi cap waktu "baru saja".
-//   • Lab kuantum: SIMULASI estimasi amplitudo dan QAOA, diadu dengan tebakan angka dasar lewat uji maju. Tidak masuk skor.
+//  Riwayat perubahan: lihat CHANGELOG.md.
 // ====================================================================
-export const APP_VER = 'i2 v1.1';
-export const THEMES = ['anggur', 'langit', 'mawar'];
+export const APP_VER = 'i2 v2.0';
+export const THEMES = ['gelap', 'terang'];
 export const TAB_KEYS = ['btc', 'analisa', 'skor', 'dana', 'catatan', 'ai'];
 export const DAY = 86400000, YEAR = 365.25 * DAY;
 export const CFG = {
     BINANCE: ['https://data-api.binance.vision', 'https://api.binance.com'],     // cermin dulu: tetap jalan di jaringan yang memblokir binance.com
+    BINANCE_WS: ['wss://data-stream.binance.vision', 'wss://stream.binance.com:9443'],   // aliran candle langsung; bila keduanya gagal, halaman bertanya ulang lewat REST
+    KL_LIMIT: 1000, KL_MAX: 1500,                                               // candle yang diambil per rentang, dan paling banyak yang disimpan di memori
     CG: 'https://api.coingecko.com/api/v3',
     CP: 'https://api.coinpaprika.com/v1',
     LLAMA: 'https://api.llama.fi',
@@ -37,13 +30,15 @@ export const CFG = {
     AI_URL: 'https://api.anthropic.com/v1/messages', AI_MODELS_URL: 'https://api.anthropic.com/v1/models', AI_VER: '2023-06-01', AI_MODEL: 'claude-sonnet-5-5',
     AI_MODES: [['claude-sonnet-5-5', 'Teliti', 'Sonnet 5.5: lebih cermat, lebih mahal'], ['claude-haiku-5-5', 'Hemat', 'Haiku 5.5: kira-kira seperlima biayanya, lebih dangkal']],
     AI_FMT_MODEL: 'claude-haiku-5-5',                                            // langkah 2 riset (merapikan catatan menjadi isian) cukup dengan model termurah
-    AI_SEARCH: ['web_search_20250305', 'web_search_20260318'],     // dicoba berurutan bila jenis alat ditolak API
+    AI_SEARCH: ['web_search_20260318', 'web_search_20250305'],     // yang terbaru dulu (menyaring hasil sebelum dibaca model); yang lama hanya bila API menolak
+    AI_FALLBACK_BETA: 'server-side-fallback-2026-07-01',           // model cadangan di sisi server bila permintaan ditolak pengaman (bukan untuk Haiku)
     AI_SEARCH_USES: 3,
     // Batas panjang jawaban. v2.3 memakai 4.000 dan riset selalu terpotong: model sekarang "berpikir" dulu, dan token berpikir ikut dihitung
     // ke batas ini (dokumentasi Claude Sonnet 5.5). Batas hanyalah plafon: yang ditagih tetap token yang benar-benar dipakai.
     AI_TOK: { riset: 16000, rapi: 6000, komentar: 8000, tanya: 8000, kandidat: 16000, makro: 12000 },
+    AI_EFFORT_FMT: 'low',                                                       // merapikan catatan menjadi isian: pekerjaan menyalin, tidak perlu berpikir panjang
     AI_EFFORT: 'medium',                                                        // untuk panggilan dengan pencarian web; bila API menolak isian ini, diulang tanpa isian (tidak ditagih)
-    AI_TIMEOUT: 240000,
+    AI_TIMEOUT: 300000, AI_IDLE: 90000,                                          // batas total, dan batas diam (aliran tanpa data sama sekali)
     PRICE: { fable: [8, 40], opus: [4, 20], sonnet: [2, 10], haiku: [0.1, 0.5] },     // US$ per juta token masuk/keluar (halaman harga Anthropic, 3 Des 2026)
     SEARCH_USD: 0.01, BUDGET_USD: 3,
     // Taksiran biaya per tombol sebelum ada riwayat sendiri. Riset Teliti: dua panggilan nyata pengguna di v2.3 ±US$0,25 masing-masing (5 pencarian);

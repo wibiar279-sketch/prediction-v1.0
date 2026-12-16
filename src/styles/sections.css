@@ -1,0 +1,16 @@
+/* BAGIAN — gaya yang hanya dipakai satu bagian halaman. */
+/* keadaan pasar */
+.market { display: grid; gap: 10px; grid-template-columns: 1fr 1fr; }
+@media (min-width: 1040px) { .market { grid-template-columns: 2.2fr 1fr 1fr 1fr 1fr; } }
+.market .lead { grid-column: 1 / -1; display: flex; align-items: center; gap: 16px; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 16px; box-shadow: var(--shadow); }
+@media (min-width: 1040px) { .market .lead { grid-column: auto; } }
+.market .stat { background: var(--card); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 14px; min-width: 0; display: flex; flex-direction: column; justify-content: center; }
+.stat .k { font-size: 12px; color: var(--mute); font-weight: 600; } .stat .v { font-family: var(--mono); font-size: 18px; font-weight: 500; margin-top: 2px; line-height: 1.25; } .stat .s { font-size: 12px; color: var(--ink2); margin-top: 4px; }
+.market .stat.c-acc { border-top: 2px solid var(--accent); } .market .stat.c-warn { border-top: 2px solid var(--warn); } .market .stat.c-info { border-top: 2px solid var(--info); } .market .stat.c-up { border-top: 2px solid var(--up); } .market .stat.c-dn { border-top: 2px solid var(--dn); }
+/* kartu kandidat */
+.picks { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(214px, 1fr); gap: 10px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; scrollbar-width: thin; }
+.pick { scroll-snap-align: start; text-align: left; border-radius: var(--r-card); padding: 12px 14px; border: 1px solid var(--line); background: var(--card); color: var(--ink); transition: border-color 0.15s ease; min-width: 0; }
+.pick:hover { border-color: var(--axis); } .pick.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-bg); }
+.pick .name { font-size: 17px; font-weight: 700; line-height: 1.1; }
+/* mulai dari sini */
+.start { border-color: var(--accent-line); background: var(--card); }

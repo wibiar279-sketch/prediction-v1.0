@@ -20,9 +20,11 @@ import { chartHoverReset, drawChart } from './ui/chart.js';
 import { renderSoon } from './ui/components.js';
 import { renderArus } from './ui/correlation.js';
 import { renderDetail } from './ui/detail.js';
-import { labRun, renderLab } from './ui/lab.js';
+import { drawLab, labRun, renderLab } from './ui/lab.js';
 import { drawMap, mapAt, mapHover, mapTip, setMapHover } from './ui/map.js';
 import { renderAiChip, renderStat } from './ui/market.js';
+import { pcDraw, pcWire } from './ui/prochart.js';
+import { drawRisk } from './ui/risk.js';
 import { lastRows, renderAll, renderCand, renderLists, renderPlan, renderSettings, renderStart, renderStatic } from './ui/sections.js';
 
 $('tbl').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-sym]'); if (!tr) return; const sym = tr.getAttribute('data-sym'), viaBtn = !!e.target.closest('.symb'); select(sym); if (viaBtn) refocus('#tbl .symb[data-sym="' + sym + '"]'); });
@@ -142,12 +144,13 @@ $('data-export').addEventListener('click', () => {
     const data = { aplikasi: APP_VER, dibuat: new Date().toISOString(), isian: S.man, tesis: S.th, risetAI: S.ai, ramalan: S.fc, keranjang: S.bkt, rencana: S.cfg.plan, koinTambahan: S.coins.filter((c) => c.custom), faktaMakroAI: S.makro };
     const a = document.createElement('a'), d = new Date();
     a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
-    a.download = 'i1-catatan-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.json';
+    a.download = 'i2-catatan-' + d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0') + '.json';
     document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 });
 $('test-go').addEventListener('click', () => runSelfTest());
 let rsT = 0;
-window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { drawMap(lastRows); if (S.tab === 'btc') drawChart(S.sel); }, 150); });
+const redraw = () => { drawMap(lastRows); if (S.tab === 'btc') drawChart(S.sel); pcDraw(); drawRisk(); drawLab(); };
+window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(redraw, 150); });
 
 // Navigasi bagian: tandai bagian yang sedang dilihat (jangkar terakhir yang sudah lewat tepi atas layar)
 let navT = 0;
@@ -170,7 +173,9 @@ function init() {
     wireBus();
     aiBudLoad(); loadState();
     $('ai-keep').checked = !!lsGet(LS.key, '');
+    pcWire();
     renderStatic(); renderAll(); navMark();
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(redraw).catch(() => { /* huruf bawaan dipakai */ });      // kanvas digambar ulang setelah huruf siap
     loadAll(false);
 }
 init();

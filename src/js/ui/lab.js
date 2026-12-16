@@ -1,12 +1,17 @@
-import { $, esc, setHtml, setText } from '../core/dom.js';
+import { $, cssVar, esc, setHtml, setText } from '../core/dom.js';
 import { blnTh, nf, nfS, tgl } from '../core/format.js';
+import { hashStr } from '../core/rng.js';
 import { S } from '../core/state.js';
 import { cap1, fin, str } from '../core/util.js';
 import { histKs, retMap } from '../domain/relative.js';
 import { WEEK } from '../domain/stats.js';
 import { labEnd, labForecast, labRho, labScore, labWalk } from '../quantum/lab.js';
-import { LAB } from '../quantum/params.js';
+import { LAB, QVAR } from '../quantum/params.js';
 import { qaoaRun } from '../quantum/qaoa.js';
+import { lossBins, mcVar, qaeScaling, qaeVar, varExactBin } from '../quantum/qvar.js';
+import { horizonSamples } from '../risk/portfolio.js';
+import { plotXY } from './plot.js';
+import { riskNow } from './risk.js';
 import { rowsNow } from './sections.js';
 
 const pr = (x, d) => (fin(x) ? nf(x * 100, d || 0) + '%' : '–');
@@ -29,6 +34,7 @@ export function renderLab() {
             + '<li><b>Pembanding.</b> Angka dasar: seberapa sering koin mana pun mengalahkan Bitcoin pada ramalan yang sudah jatuh tempo.</li>'
             + '<li><b>Uji maju.</b> Tiap ' + LAB.STEP + ' minggu sepanjang riwayat, ramalan dibuat hanya dari data sebelum tanggal itu, lalu dinilai ' + LAB.H + ' minggu kemudian dengan skor Brier.</li>'
             + '<li><b>Putusan.</b> Lab menang hanya bila skor Brier-nya lebih baik sedikitnya ' + nf(LAB.MARGIN, 2) + ' dari angka dasar dan lebih baik di kedua paruh masa uji. Selain itu: seri atau kalah.</li>'
+            + '<li><b>VaR rencana.</b> Rugi sebulan terburuk 1-dari-20 atas seluruh rencana beli dicari dengan estimasi amplitudo, lalu skala galatnya diadu dengan undian biasa.</li>'
             + '<li><b>Keranjang.</b> QAOA (tiruan) memilih ' + LAB.K + ' dari paling banyak ' + LAB.NQ + ' koin yang lolos saringan, lalu jawabannya dibandingkan dengan hitung-semua.</li></ol></details>';
         setHtml('lab', h); return;
     }
@@ -67,7 +73,27 @@ export function renderLab() {
         + '<div class="tile"><div class="k">QAOA tiruan: ' + b.q.n + ' qubit, ' + b.q.p + ' lapis, ' + nf(b.q.shots) + ' pengukuran</div><div class="v num">' + esc(b.got.join(' • ')) + '</div><div class="s">' + (b.q.same ? '<b class="up">Sama dengan jawaban pasti.</b>' : '<b class="dn">Berbeda:</b> peringkat ke-' + nf(b.q.rank) + ' dari ' + nf(b.q.nFeas) + ' susunan.') + ' ' + esc(cap1(msTxt(b.q.msQ))) + ' untuk ' + nf(b.q.evals) + ' kali menjalankan sirkuit. Peluang satu pengukuran jatuh di sepersepuluh susunan terbaik: ' + pr(b.q.pTop) + ' (memilih acak: ' + pr(b.q.uTop) + '); tepat di jawaban terbaik: ' + pr(b.q.pOpt, 1) + ' (acak: ' + pr(b.q.pUniform, 1) + ').</div></div></div>'
         + '<p class="small mute mt8">QAOA adalah pencari hampiran: ia menggeser peluang ke susunan yang bagus, tidak menjamin yang terbaik. Hitungan biasa menemukan jawaban pasti lebih cepat. QAOA baru menarik bila pilihannya ratusan koin, dan untuk ukuran itu belum ada bukti perangkat kuantum mengalahkan hitungan biasa. Keranjang ini tidak mengubah "Rencana beli"; skor i2 yang dipakai tetap pilihan rancangan yang belum diuji balik.</p>';
     h += '</div>';
-    setHtml('lab', h);
+    // 5. VaR portofolio
+    const Q = L.qv;
+    h += '<div class="pn mt12"><p class="b">Rugi sebulan terburuk 1-dari-20 atas seluruh rencana, dicari dengan estimasi amplitudo (tiruan) <span class="chip wait" style="vertical-align:middle">soal mengukur ekor, bukan meramal arah</span></p>';
+    if (!Q) h += '<p class="small ink2 mt8">Butuh rencana beli yang riwayat bersamanya cukup (lihat Meja risiko). Isi keranjang atau porsi inti dulu, lalu jalankan ulang lab.</p>';
+    else {
+        const steeper = fin(Q.sc.slopeQ) && fin(Q.sc.slopeM) && Q.sc.slopeQ < Q.sc.slopeM - 0.15, same = Q.q.k === Q.kx, off = Math.abs(Q.q.k - Q.kx), mOff = Math.abs(Q.mc.k - Q.kx), rp_ = (x) => (Q.money ? ' <span class="small ink2">Rp' + nf(x * Q.money.spent / 1e6, 1) + ' jt</span>' : '');
+        h += '<p class="small ink2 mt8">Soalnya: sebaran imbal hasil ' + QVAR.H + ' minggu rencana Anda (' + esc(Q.pos.map((x) => x.sym).join(', ')) + '; ' + nf(QVAR.NS) + ' jalur acak-ulang tanpa arah) dimuat ke ' + (1 << LAB.QB) + ' kotak. Dicari batas rugi yang hanya dilampaui ' + pr(QVAR.ALPHA) + ' kejadian (VaR ' + pr(1 - QVAR.ALPHA) + '). Estimasi amplitudo menaksir "peluang rugi melebihi x"; batasnya dicari dengan membagi dua.</p>'
+            + '<div class="tiles mt8" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr))">'
+            + '<div class="tile"><div class="k">Hitungan biasa (jawaban pasti)</div><div class="v num">−' + pr(Q.exact, 1) + rp_(Q.exact) + '</div><div class="s">Menjumlah ' + (1 << LAB.QB) + ' kotak: seketika, tanpa galat. Lebar satu kotak ' + nf(Q.w * 100, 1) + ' poin persen.</div></div>'
+            + '<div class="tile"><div class="k">Estimasi amplitudo: ' + (LAB.QB + 1) + ' qubit, ' + nf(Q.q.steps) + ' langkah bagi dua</div><div class="v num">−' + pr(Q.q.var, 1) + rp_(Q.q.var) + '</div><div class="s">' + (same ? '<b class="up">Sama dengan jawaban pasti.</b>' : '<b class="dn">Meleset ' + nf(off) + ' kotak.</b>') + ' ' + nf(Q.q.queries) + ' panggilan, ' + esc(msTxt(Q.msQ)) + '.</div></div>'
+            + '<div class="tile"><div class="k">Undian biasa, jumlah panggilan sama</div><div class="v num">−' + pr(Q.mc.var, 1) + rp_(Q.mc.var) + '</div><div class="s">' + (mOff ? 'Meleset ' + nf(mOff) + ' kotak.' : 'Juga sama dengan jawaban pasti.') + ' Satu kali undi; hasilnya berubah-ubah tiap benih.</div></div></div>'
+            + '<p class="b small mt12">Yang sebenarnya dijanjikan teori: galat turun lebih cepat</p><p class="small ink2 mt4">Galat taksiran "peluang rugi melebihi batas" (akar rata-rata kuadrat dari ' + QVAR.REPS + ' ulangan, ' + QVAR.SC_SHOTS + ' tembakan per putaran) terhadap jumlah panggilan. Kedua sumbu logaritmik: garis yang lebih curam = galat turun lebih cepat.</p>'
+            + '<div class="row wrapf mt8" style="gap:12px"><span class="lg"><i class="dot" style="background:var(--s1)"></i>estimasi amplitudo (kemiringan ' + nfS(Q.sc.slopeQ, 2) + '; teori −1)</span><span class="lg"><i class="dot" style="background:var(--s2)"></i>undian biasa (kemiringan ' + nfS(Q.sc.slopeM, 2) + '; teori −0,5)</span></div>'
+            + '<div class="chart-box mt8"><canvas id="qv-chart" class="chart" role="img" aria-label="Galat taksiran terhadap jumlah panggilan untuk estimasi amplitudo dan undian biasa; angkanya ada di tabel di bawah"></canvas><div class="tip" aria-hidden="true"></div></div>'
+            + '<p class="small mute mt4">Sumbu mendatar: jumlah panggilan. Sumbu tegak: galat dalam poin persen.</p>'
+            + '<details class="mt8"><summary>Angka grafik dalam tabel</summary><div style="overflow-x:auto"><table class="plain-table small mt8"><thead><tr><th scope="col" class="r">Panggilan</th><th scope="col" class="r">Putaran Grover terdalam</th><th scope="col" class="r">Galat estimasi amplitudo</th><th scope="col" class="r">Galat undian biasa</th><th scope="col" class="r">Undian biasa menurut rumus</th></tr></thead><tbody>'
+            + Q.sc.rows.map((r) => '<tr><td class="r num">' + nf(r.queries) + '</td><td class="r num">' + nf(r.depth) + '</td><td class="r num">' + nf(r.qae * 100, 3) + '</td><td class="r num">' + nf(r.mc * 100, 3) + '</td><td class="r num mute">' + nf(r.mcTheory * 100, 3) + '</td></tr>').join('') + '</tbody></table></div></details>'
+            + '<p class="small mute mt8"><b>Bacaan jujurnya:</b> ' + (steeper ? 'pada tiruan tanpa derau ini, galat estimasi amplitudo memang turun lebih curam (' + nfS(Q.sc.slopeQ, 2) + ' lawan ' + nfS(Q.sc.slopeM, 2) + '), walau belum securam teorinya karena tembakan per putaran terbatas.' : 'pada percobaan ini galat estimasi amplitudo <b>tidak</b> terlihat turun lebih curam (' + nfS(Q.sc.slopeQ, 2) + ' lawan ' + nfS(Q.sc.slopeM, 2) + '); janji teorinya tidak muncul pada ukuran sekecil ini.') + ' Apa pun hasilnya, itu belum keunggulan nyata: (1) jawaban pastinya di sini gratis; (2) memuat sebaran ke qubit sungguhan butuh sirkuit yang mahal; (3) perangkat hari ini terlalu berderau untuk ' + nf(LAB.MS[LAB.MS.length - 1]) + ' putaran Grover berturut-turut. Bagian ini mengajarkan cara kerjanya dan <b>tidak mengubah</b> angka di Meja risiko.</p>';
+    }
+    h += '</div>';
+    setHtml('lab', h); drawLab();
 }
 // ====================================================================
 // LAB KUANTUM — pengendali dan tampilan. Jalan hanya saat tombolnya ditekan; hasilnya tidak disimpan dan tidak masuk skor.
@@ -86,6 +112,21 @@ function labBasket(now, end) {
     const avg = (a) => { let s = 0, n = 0; for (let i = 0; i < a.length; i++) for (let j = i + 1; j < a.length; j++) { s += rho[a[i]][a[j]]; n++; } return n ? s / n : null; };
     return { q, cand: keep.map((x) => x.c.sym), exact: nm(q.exact), got: nm(q.got), rhoExact: avg(q.exact), rhoAll: avg(keep.map((_, i) => i)) };
 }
+// VaR sebulan atas rencana beli: sebaran rugi → 64 kotak → estimasi amplitudo + bagi dua; diadu dengan hitungan pasti dan undian biasa
+function labQvar(now) {
+    const K = riskNow(now); if (!K || K.st !== 'ok') return null;
+    const w = K.pos.map((x) => x.w), seed = hashStr('qvar:' + K.key), smp = horizonSamples(K.PR.R, w, QVAR.H, QVAR.NS, seed), bins = lossBins(smp, LAB.QB), kx = varExactBin(bins, QVAR.ALPHA);
+    const t0 = performance.now(), q = qaeVar(bins, QVAR.ALPHA, seed, QVAR.SHOTS, LAB.MS), msQ = performance.now() - t0, mc = mcVar(bins, QVAR.ALPHA, q.queries, (seed ^ 0x9E3779B9) >>> 0);
+    return { exact: bins.edge(kx), kx, w: bins.w, q, mc, sc: qaeScaling(bins, kx, seed, QVAR.SC_SHOTS, QVAR.REPS), msQ, pos: K.pos, n: K.PR.n, money: K.money };
+}
+export function drawLab() {
+    const cv = $('qv-chart'), V = S.lab && S.lab.qv; if (!cv || !V) return;
+    const rows = V.sc.rows, pp = (v) => nf(v * 100, v < 0.001 ? 3 : v < 0.01 ? 2 : 1);
+    plotXY(cv, { H: 250, xs: rows.map((r) => r.queries), logX: true, logY: true, padL: 52, padR: 134, yFmt: pp,
+        series: [{ name: 'Undian biasa', color: cssVar('--s2'), ys: rows.map((r) => r.mc), points: true }, { name: 'Estimasi amplitudo', color: cssVar('--s1'), ys: rows.map((r) => r.qae), points: true }],
+        xTicks: rows.filter((_, i) => i % 2 === 0).map((r) => ({ x: r.queries, text: nf(r.queries) })),
+        tip: (i) => '<b>' + nf(rows[i].queries) + ' panggilan</b> (sampai ' + nf(rows[i].depth) + ' putaran Grover)<br>estimasi amplitudo: galat <span class="num">' + pp(rows[i].qae) + '</span> poin persen<br>undian biasa: galat <span class="num">' + pp(rows[i].mc) + '</span> poin persen' });
+}
 export async function labRun() {
     if (S.lab.st === 'run') return;
     const kb = histKs('BTC');
@@ -100,7 +141,9 @@ export async function labRun() {
         S.lab.prog = 'ramalan hari ini dan keranjang'; renderLab(); await pause();
         const today = S.coins.filter((c) => c.sym !== 'BTC' && hist[c.sym]).map((c) => ({ sym: c.sym, name: c.name, f: labForecast(c.sym, retMap(hist[c.sym]), rb, end) })).filter((x) => x.f).sort((a, b) => b.f.exact - a.f.exact);
         const bk = labBasket(now, end);
-        S.lab = { st: 'done', key: labKey(), end, n: Object.keys(hist).length, score: labScore(rows), base: rows.length >= LAB.BASE_MIN ? rows.reduce((s, r) => s + r.y, 0) / rows.length : null, today, bk, ms: performance.now() - t0, msWalk: tWalk };
+        S.lab.prog = 'VaR portofolio'; renderLab(); await pause();
+        const qv = labQvar(now);
+        S.lab = { st: 'done', key: labKey(), end, qv, n: Object.keys(hist).length, score: labScore(rows), base: rows.length >= LAB.BASE_MIN ? rows.reduce((s, r) => s + r.y, 0) / rows.length : null, today, bk, ms: performance.now() - t0, msWalk: tWalk };
         setText('live', 'Lab kuantum selesai.');
     } catch (e) { S.lab = { st: 'err', msg: 'Lab berhenti karena galat hitung: ' + str(e && e.message, 120) }; }
     renderLab();

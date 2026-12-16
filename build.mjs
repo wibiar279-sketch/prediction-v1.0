@@ -12,7 +12,8 @@ const src = (...p) => path.join(ROOT, 'src', ...p);
 export const STYLES = ['tokens.css', 'base.css', 'layout.css', 'components.css', 'charts.css', 'sections.css'];
 export const FONTS = [
     { family: 'Plus Jakarta Sans', weight: '200 800', file: 'PlusJakartaSans.woff2' },
-    { family: 'DM Mono', weight: '400 500', file: 'DMMono.woff2' },
+    { family: 'DM Mono', weight: '400', file: 'DMMono-400.woff2' },
+    { family: 'DM Mono', weight: '500', file: 'DMMono-500.woff2' },
 ];
 // Satu-satunya alamat yang boleh dihubungi halaman. Menambah sumber data = menambah baris di sini.
 export const CONNECT = [

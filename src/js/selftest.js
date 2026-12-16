@@ -7,6 +7,7 @@ import { CFG, DAY } from './config.js';
 import { esc, safeUrl, setHtml } from './core/dom.js';
 import { big, pct, rp, usd } from './core/format.js';
 import { errTxt, getJson } from './core/net.js';
+import { rngOf } from './core/rng.js';
 import { fin, pickKeys } from './core/util.js';
 import { histFrom, histMerge, histPack, histUnpack } from './data/history.js';
 import { depthOf, fedParse } from './data/macro.js';
@@ -18,14 +19,13 @@ import { labBins, labScore, labSims } from './quantum/lab.js';
 import { LAB } from './quantum/params.js';
 import { qaeRun } from './quantum/qae.js';
 import { qaoaRun } from './quantum/qaoa.js';
-import { rngOf } from './quantum/rng.js';
 import { cleanMan } from './ui/actions.js';
 import { link } from './ui/components.js';
 
 // ====================================================================
 // UJI DIRI — hitungan diperiksa dengan data buatan; sumber data diperiksa dari jaringan pengguna sendiri.
 // ====================================================================
-function selfTestPure() {
+export function selfTestPure() {
     const out = [], t = (name, ok) => out.push({ name, ok: !!ok }), now = Date.UTC(2026, 11, 3), W = 7 * DAY;
     const mkS = (vals, end) => histOf(vals.map((v, i) => ({ t: end - (vals.length - 1 - i) * W, h: v, l: v, c: v })));
     t('Tulisan angka: persen nol tanpa tanda, minus sungguhan, koma desimal', pct(-0.00001, 1) === '0,0%' && pct(-0.123, 1) === '−12,3%' && pct(0.5, 0) === '+50%');

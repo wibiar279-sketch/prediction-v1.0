@@ -15,13 +15,13 @@ import { assess } from '../domain/scoring.js';
 
 // Langkah 2 untuk riset dan kandidat. Bila model perapi tidak dikenal kunci ini (404, tidak ditagih), dipakai model pilihan pengguna.
 export async function aiFormat(system, user, schema) {
-    const o = { max: CFG.AI_TOK.rapi, schema, kind: 'rapi' };
+    const o = { max: CFG.AI_TOK.rapi, schema, kind: 'rapi', effort: CFG.AI_EFFORT_FMT };
     if (!S.noFmt) { try { return await aiCall(system, user, Object.assign({ model: CFG.AI_FMT_MODEL }, o)); } catch (e) { if (e.status !== 404) throw e; S.noFmt = true; } }
     return aiCall(system, user, o);
 }
 
 // ---------- KOMENTAR AI (tanpa pencarian web): AI membaca data dan bacaan aturan halaman ini, lalu mengomentarinya ----------
-//  Penjaga (sama dengan "Analisis AI" dan tim AI di Crypto Pulse d15):
+//  Penjaga:
 //   • AI hanya boleh SETUJU atau LEBIH_HATI_HATI terhadap putusan aturan; pilihan "lebih berani" tidak ada.
 //   • Tiap poin wajib menyebut "rujukan": jalur kunci di JSON yang dikirim. Poin tanpa satu pun rujukan yang benar-benar ada → dibuang oleh kode.
 //   • Tidak ada pencarian web, jadi AI tidak bisa membawa "berita": semua harus berasal dari data yang dikirim.

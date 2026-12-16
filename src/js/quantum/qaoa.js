@@ -1,5 +1,5 @@
+import { hashStr, rngOf } from '../core/rng.js';
 import { LAB } from './params.js';
-import { hashStr, rngOf } from './rng.js';
 
 // ---------- QAOA: memilih K koin dari n kandidat ----------
 //  Yang dikecilkan: f(z) = λ · rata-rata korelasi antar koin terpilih − rata-rata skor i2 koin terpilih, hanya untuk susunan berisi tepat K koin.

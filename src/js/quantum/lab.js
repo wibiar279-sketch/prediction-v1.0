@@ -1,9 +1,9 @@
+import { hashStr, rngOf } from '../core/rng.js';
 import { clamp, fin } from '../core/util.js';
 import { lastWk, pairsOf, pxWk, retMap } from '../domain/relative.js';
 import { CORR_MIN, WEEK, pearson, wkOf } from '../domain/stats.js';
 import { LAB } from './params.js';
 import { qaeRun } from './qae.js';
-import { hashStr, rngOf } from './rng.js';
 
 // Selisih imbal hasil log mingguan (koin − Bitcoin) pada `look` minggu yang berakhir di minggu `end`
 function labDiffs(rc, rb, end, look) {

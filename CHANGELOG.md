@@ -1,0 +1,41 @@
+# Riwayat perubahan
+
+## 2.0 — 16 Des 2026
+
+### Struktur
+- Satu berkas 3.385 baris dipecah menjadi modul ES berlapis (`src/js/…`) dan dirakit kembali oleh `build.mjs` menjadi
+  satu berkas mandiri `dist/index.html` dengan hash CSP yang dihitung saat build.
+- Lapisan data, AI, dan kuantum tidak lagi memanggil UI; mereka mengumumkan peristiwa lewat `core/bus.js`.
+- Ditambah: ESLint, uji unit (`node:test`), penjaga lapisan, uji asap Chromium dengan jaringan tiruan, dan CI.
+
+### Baru
+- **Grafik multi-rentang**: candle 1 detik – 1 minggu, pembaruan langsung lewat WebSocket (cadangan: tanya ulang
+  berkala), volume, rata-rata 20/50, skala log, geser dan perbesar, garis silang, tabel data.
+- **Kerucut ramalan** (simulasi historis tersaring, gejolak EWMA) dengan **uji maju** yang hasilnya ditulis di samping
+  grafik: cakupan pita 90% dan 50%, dibanding pita gejolak-tetap, plus uji "apakah arah bisa ditebak".
+- **Meja risiko**: sumbangan risiko per koin, beta dan porsi gerak yang dijelaskan Bitcoin, VaR/CVaR dari sejarah,
+  penurunan terdalam, uji tekanan pada enam krisis nyata dan tiga guncangan andaian, kipas tiga tahun.
+- **Lab kuantum**: VaR portofolio lewat estimasi amplitudo + bagi dua, diadu dengan hitungan pasti dan Monte Carlo,
+  dan percobaan skala galat. Kalimat hasilnya mengikuti kemiringan yang terukur.
+- Tampilan gelap dan terang dengan token warna; palet deret grafik diuji untuk buta warna pada kedua permukaan.
+
+### Diperbaiki
+- Klien AI: jawaban dialirkan (SSE) dengan batas waktu total dan batas diam; alat pencarian web versi terbaru dengan
+  mundur otomatis; model cadangan sisi-server untuk penolakan pengaman; biaya dihitung menurut model yang benar-benar
+  melayani dan token cache dihargai benar; `effort` rendah untuk langkah merapikan.
+- Warna tidak lagi ditulis tangan di JS (palet donat 17 warna, biru/jingga korelasi, putih di kanvas): semuanya token.
+- Ruas rencana beli diwarnai menurut peran (Bitcoin, Ethereum, satelit), bukan menurut urutan.
+- Daftar pantau digulung di tempat dengan kepala tabel menempel; rincian koin ikut terlihat saat daftar digulir.
+
+### Dihapus
+- Huruf hias Fredoka (±37 KB), tiga tema warna lama, latar bergradasi dan bercak dekoratif.
+- Gaya CSS yang tidak dipakai (`.flow`, `.news`, lingkar skor lama, `--ma1/--ma2`).
+- Nama dan rujukan lama di komentar dan teks ("i1", nama berkas pra-modul).
+
+### Tetap
+- Kunci penyimpanan di browser tidak berubah: isian, tesis, riset AI, ramalan, keranjang, dan rencana dari versi 1.x
+  terbaca apa adanya.
+- Saringan, dua skor, putusan aturan, korelasi, dan lab uji maju menghitung angka yang sama (47 uji diri tetap lulus).
+
+## 1.1 dan sebelumnya
+Versi satu-berkas. Catatan rancangannya tersimpan sebagai komentar di modul yang bersangkutan.

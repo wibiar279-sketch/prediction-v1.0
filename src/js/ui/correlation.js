@@ -2,7 +2,7 @@ import { aiEstNote, aiEstShort, aiEstTxt, usdS } from '../ai/budget.js';
 import { aiBusy } from '../ai/status.js';
 import { CFG } from '../config.js';
 import { ETF_ASOF, ETF_FLOW, FED_NOTE } from '../content/coins.js';
-import { $, esc, setHtml } from '../core/dom.js';
+import { $, cssVar, esc, setHtml } from '../core/dom.js';
 import { blnTh, mnyBig, nf, nfS, pct, tgl, umur, usd } from '../core/format.js';
 import { S, coinOf } from '../core/state.js';
 import { fin } from '../core/util.js';
@@ -12,10 +12,11 @@ import { bhPass, median } from '../domain/stats.js';
 import { errBox, keyBox, link, noteHtml, waitBox } from './components.js';
 import { treLine } from './detail.js';
 import { btcGold, fedNow, vbChip } from './market.js';
+import { hexA } from './plot.js';
 
 // ====================================================================
 // TAMPILAN i2: kaitan dengan Bitcoin per koin, bagian Korelasi, bagian Makro & dana besar, tab Dukungan dana.
-//  Semua angka di sini dihitung dari data yang ditarik otomatis (04c-corr.js, 03b-macro.js). Yang dikutip dari riset orang lain
+//  Semua angka di sini dihitung dari data yang ditarik otomatis (domain/relative.js, data/macro.js). Yang dikutip dari riset orang lain
 //  diberi nama sumber dan tautannya, dan dibedakan dari hitungan halaman ini.
 // ====================================================================
 const ciTxt = (c) => (c ? nfS(c.lo, 2) + ' sampai ' + nfS(c.hi, 2) : '');
@@ -24,7 +25,7 @@ const xTxt = (v) => (fin(v) ? nf(v, 2) + '×' : '–');
 //  Garis putus-putus = selang 95%-nya memotong nol (tidak bisa dibedakan dari nol).
 function corrCell(c, tag) {
     if (!c) return '<' + (tag || 'td') + ' class="r mute">–</' + (tag || 'td') + '>';
-    const a = Math.min(0.6, Math.abs(c.r) * 0.6), bg = c.r >= 0 ? 'rgba(0,114,178,' + a.toFixed(2) + ')' : 'rgba(213,94,0,' + a.toFixed(2) + ')';
+    const a = Math.min(0.6, Math.abs(c.r) * 0.6), bg = hexA(cssVar(c.r >= 0 ? '--div-pos' : '--div-neg'), a);
     return '<' + (tag || 'td') + ' class="r num cc' + (c.zero ? ' z' : '') + '" style="background:' + bg + '" title="korelasi ' + nfS(c.r, 2) + ', selang 95% ' + ciTxt(c) + ', ' + c.n + ' minggu' + (c.zero ? ': tidak bisa dibedakan dari nol' : '') + '">' + (c.r < 0 ? '−' : '') + nf(Math.abs(c.r), 2) + '</' + (tag || 'td') + '>';
 }
 const relCell = (v) => '<td class="r num ' + (fin(v) ? (v >= 1 ? 'up b' : 'dn') : 'mute') + '">' + xTxt(v) + '</td>';
@@ -107,7 +108,7 @@ export function renderKor() {
             + '<p class="s">Empat tahun terakhir, imbal hasil mingguan. Jeda (0, 1, 4, 13 minggu) ditetapkan sebelum melihat data. "Nyata" = lolos koreksi uji-banyak DAN arahnya sama di paruh pertama dan kedua.</p><p class="s mute">Untuk arus ETF tidak ada sumber gratis; riset (Lim; Fabus dkk., pracetak SSRN) menemukan hubungannya dua arah dan daya ramalnya kecil: arus terutama mengikuti harga.</p>' : '<p class="s">Riwayat stablecoin (DefiLlama) belum tersedia.</p>') + '</div></div>';
     // tabel per koin, diurutkan menurut beta
     const sorted = rows.slice().sort((a, b) => (b.rel.b104 ? b.rel.b104.beta : -9) - (a.rel.b104 ? a.rel.b104.beta : -9));
-    h += '<h3 class="mt16">Tiap koin terhadap Bitcoin dan emas</h3><p class="small mute mt4">Diurutkan dari yang paling memperbesar gerak Bitcoin (beta tertinggi). <span class="cc" style="background:rgba(0,114,178,.45);padding:1px 6px;border-radius:5px">biru</span> searah, <span class="cc" style="background:rgba(213,94,0,.45);padding:1px 6px;border-radius:5px">jingga</span> berlawanan, <span class="cc z" style="padding:1px 6px;border-radius:5px">garis putus</span> = tidak bisa dibedakan dari nol. Sentuh sel untuk selang dan jumlah minggunya.</p>'
+    h += '<h3 class="mt16">Tiap koin terhadap Bitcoin dan emas</h3><p class="small mute mt4">Diurutkan dari yang paling memperbesar gerak Bitcoin (beta tertinggi). <span class="cc" style="background:color-mix(in srgb, var(--div-pos) 45%, transparent);padding:1px 6px;border-radius:5px">biru</span> searah, <span class="cc" style="background:color-mix(in srgb, var(--div-neg) 45%, transparent);padding:1px 6px;border-radius:5px">jingga</span> berlawanan, <span class="cc z" style="padding:1px 6px;border-radius:5px">garis putus</span> = tidak bisa dibedakan dari nol. Sentuh sel untuk selang dan jumlah minggunya.</p>'
         + '<div class="mt8" style="overflow-x:auto"><table class="plain-table small kor"><thead><tr><th scope="col">Koin</th><th scope="col" class="r">Beta (2 th)</th><th scope="col" class="r" title="Porsi naik-turun mingguan yang mengikuti Bitcoin (kuadrat korelasi, 2 tahun)">Ikut BTC</th><th scope="col" class="r">ρ BTC 52 mgg</th><th scope="col" class="r">ρ BTC 3 th</th><th scope="col" class="r">Saat BTC jatuh</th><th scope="col" class="r">vs BTC 1 th</th><th scope="col" class="r">3 th</th><th scope="col" class="r">5 th</th><th scope="col" class="r">ρ emas 52 mgg</th></tr></thead><tbody>'
         + sorted.map((x) => { const r = x.rel, b = r.b104, dn = r.down, rr = r.rel || []; return '<tr><th scope="row"><button type="button" class="symb" data-sym="' + esc(x.c.sym) + '">' + esc(x.c.sym) + '</button></th><td class="r num b">' + (b ? nfS(b.beta, 2) : '<span class="mute">–</span>') + '</td><td class="r num">' + (b ? nf(b.r2 * 100, 0) + '%' : '<span class="mute">–</span>') + '</td>' + corrCell(r.c52) + corrCell(r.c156) + '<td class="r num ' + (dn && dn.coin < dn.btc ? 'dn' : '') + '">' + (dn ? pct(dn.coin, 0) + ' <span class="mute">(BTC ' + pct(dn.btc, 0) + ')</span>' : '<span class="mute">–</span>') + '</td>' + relCell(rr[0]) + relCell(rr[1]) + relCell(rr[2]) + corrCell(r.gold52) + '</tr>'; }).join('')
         + '</tbody></table></div>';
@@ -119,7 +120,7 @@ export function renderKor() {
         + '<li><b>"Musim altcoin pasti datang."</b> Dominasi Bitcoin dan indeks altseason dihitung dari harga yang sudah terjadi; tidak ditemukan bukti bahwa keduanya meramal. Lihat kolom "vs BTC" di tabel.</li>'
         + '<li><b>"Arus ETF menggerakkan harga."</b> Hubungannya dua arah, dan setelah jam perdagangannya diselaraskan daya ramalnya kecil (' + link('https://papers.ssrn.com/sol3/papers.cfm?abstract_id=7545019', 'Fabus dkk., pracetak') + ').</li>'
         + '<li><b>"Sudah masuk 100 besar berarti aman."</b> CryptoRank (Agu 2026): 71,9% dari 1.539 koin yang pernah masuk 100 besar kini praktis mati (' + link('https://bitcoinworld.co.in/cryptorank-71-9-percent-top-100-cryptocurrencies-defunct/', 'laporan') + ').</li>'
-        + '<li><b>Dibuang dari i1 karena alat jangka pendek:</b> indeks takut–serakah, RSI dan rata-rata bergerak, tekanan beli–jual bulanan, berita harian, dan uji balik satu tahun (terlalu pendek untuk pegangan 5–10 tahun).</li></ul></details>'
+        + '<li><b>Sengaja tidak dipakai karena alat jangka pendek:</b> indeks takut–serakah, RSI dan rata-rata bergerak, tekanan beli–jual bulanan, berita harian, dan uji balik satu tahun (terlalu pendek untuk pegangan 5–10 tahun).</li></ul></details>'
         + '<details class="mt8"><summary><b>Cara menghitung</b></summary><p class="small ink2 mt8">Semua korelasi dari imbal hasil log mingguan (bukan tingkat harga), candle mingguan Binance. Jendela 52 minggu dan 156 minggu; di bawah 52 pasang tidak ada angka. Selang 95% memakai transformasi Fisher z. Beta = kemiringan garis regresi imbal hasil koin terhadap Bitcoin (104 minggu); "ikut BTC" = kuadrat korelasinya. Label "nyata" memakai koreksi Benjamini–Hochberg (tingkat temuan palsu 10%). Korelasi bukan sebab-akibat dan berubah menurut masa; lihat garis bergulirnya di tab "Kaitan BTC" tiap koin. Emas = PAXG/USDT di Binance; stablecoin = total suplai DefiLlama; The Fed = batas atas target dari NY Fed. Terakhir dihitung ' + tgl(now) + '.</p></details>';
     setHtml('kor', h);
 }

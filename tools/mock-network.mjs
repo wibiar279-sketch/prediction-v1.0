@@ -77,5 +77,25 @@ export async function mockNetwork(page, { ai = null, fail = [] } = {}) {
         if (u.host === 'api.anthropic.com') { if (ai) return ai(route, req, u); return json(route, { type: 'error', error: { type: 'authentication_error', message: 'invalid x-api-key' } }, 401); }
         return route.abort('blockedbyclient');
     });
+    // WebSocket candle Binance: candle berjalan diperbarui 4× per detik (harga bergoyang kecil), supaya jalur "langsung" ikut teruji
+    if (page.routeWebSocket) await page.routeWebSocket(/binance/, (ws) => {
+        const m = /\/ws\/([a-z0-9]+)usdt@kline_(\w+)/.exec(ws.url()); if (!m) { ws.close(); return; }
+        const sym = m[1].toUpperCase(), tf = m[2], step = STEP[tf] || DAY; let i = 0;
+        const timer = setInterval(() => { const last = klines(sym, tf, 1)[0], c = +last[4] * (1 + Math.sin(i++ / 3) * 0.0015);
+            try { ws.send(JSON.stringify({ e: 'kline', s: sym + 'USDT', k: { t: last[0], T: last[0] + step - 1, i: tf, o: last[1], h: String(Math.max(+last[2], c)), l: String(Math.min(+last[3], c)), c: c.toPrecision(8), v: last[5], x: false } })); } catch { clearInterval(timer); } }, 250);
+        ws.onClose(() => clearInterval(timer));
+    });
     return seen;
+}
+// Jawaban Anthropic tiruan sebagai aliran SSE (bentuk peristiwanya sama dengan Messages API), untuk menguji jalur streaming di browser.
+export function aiSse(text, model = 'claude-haiku-5-5') {
+    return (route, req) => {
+        if (req.method() === 'GET') return json(route, { id: model, display_name: 'Model tiruan', type: 'model' });
+        const ev = (type, data) => 'event: ' + type + '\ndata: ' + JSON.stringify(Object.assign({ type }, data)) + '\n\n', parts = text.match(/[\s\S]{1,40}/g) || [''];
+        const body = ev('message_start', { message: { id: 'msg_tiruan', type: 'message', role: 'assistant', model, content: [], stop_reason: null, usage: { input_tokens: 1200, output_tokens: 1 } } })
+            + ev('content_block_start', { index: 0, content_block: { type: 'text', text: '' } }) + ev('ping', {})
+            + parts.map((t) => ev('content_block_delta', { index: 0, delta: { type: 'text_delta', text: t } })).join('')
+            + ev('content_block_stop', { index: 0 }) + ev('message_delta', { delta: { stop_reason: 'end_turn', stop_sequence: null }, usage: { output_tokens: 180 } }) + ev('message_stop', {});
+        return route.fulfill({ status: 200, contentType: 'text/event-stream', headers: { 'access-control-allow-origin': '*' }, body });
+    };
 }

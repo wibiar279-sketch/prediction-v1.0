@@ -5,8 +5,10 @@ import { $, safeUrl } from '../core/dom.js';
 import { S, coinOf } from '../core/state.js';
 import { LS, lsGet, lsSet } from '../core/storage.js';
 import { fin, isObj, low, pickKeys, str } from '../core/util.js';
+import { TF } from '../data/klines.js';
 import { loadAll } from '../data/load.js';
 import { renderDetail } from './detail.js';
+import { pcSync } from './prochart.js';
 import { renderAll, renderLists, renderSettings } from './sections.js';
 
 // ====================================================================
@@ -54,6 +56,7 @@ export function loadState() {
         if (['1y', '3y', 'all'].indexOf(cfg.range) >= 0) S.cfg.range = cfg.range;
         if (typeof cfg.log === 'boolean') S.cfg.log = cfg.log;
         if (['btc', 'kor', 'dd'].indexOf(cfg.sub) >= 0) S.cfg.sub = cfg.sub;
+        if (isObj(cfg.pc)) { if (TF.some((f) => f.k === cfg.pc.tf)) S.cfg.pc.tf = cfg.pc.tf; if (cfg.pc.tipe === 'candle' || cfg.pc.tipe === 'garis') S.cfg.pc.tipe = cfg.pc.tipe; ['ema', 'log', 'cone'].forEach((k) => { if (typeof cfg.pc[k] === 'boolean') S.cfg.pc[k] = cfg.pc[k]; }); }
         if (isObj(cfg.plan)) ['dana', 'kripto', 'inti', 'bulan'].forEach((k) => { if (fin(cfg.plan[k]) && cfg.plan[k] >= 0) S.cfg.plan[k] = cfg.plan[k]; });
     }
     const bkt = lsGet(LS.bkt, []);
@@ -87,7 +90,7 @@ export function saveThSoon() { clearTimeout(thT); thT = setTimeout(() => lsSet(L
 const calm = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 export function select(sym) {
     if (!coinOf(sym)) return;
-    S.sel = sym; renderLists(); renderDetail(true);
+    S.sel = sym; renderLists(); renderDetail(true); pcSync();
     if (window.innerWidth < 1000) { try { $('det').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' }); } catch (e) { /* peramban lama */ } }
 }
 // Setelah bagian halaman digambar ulang, kembalikan fokus papan ketik ke kendali yang baru saja dipakai (kalau tidak, pemakai papan ketik kehilangan tempat).

@@ -5,6 +5,7 @@ import { clamp, fin } from '../core/util.js';
 import { histKs, refKs, rollCorr } from '../domain/relative.js';
 import { ddSeries } from '../domain/scoring.js';
 import { wkOf } from '../domain/stats.js';
+import { onColor } from './plot.js';
 
 // ---------- grafik harga: garis harga + garis harga sekarang, lalu panel bawah (dibanding Bitcoin / korelasi bergulir / jarak dari puncak) ----------
 export let chartGeo = null, chartHover = -1;
@@ -16,7 +17,7 @@ function chartView(sym) {
     return { t, c, i0, n: c.length - i0 };
 }
 const axDate = (t) => { const d = new Date(t); return BLN[d.getUTCMonth()] + " '" + String(d.getUTCFullYear()).slice(2); };
-function prepCanvas(cv, H) {
+export function prepCanvas(cv, H) {
     const W = cv.clientWidth || 600, dpr = Math.min(2, window.devicePixelRatio || 1), ctx = cv.getContext('2d');
     if (!ctx) return null;
     cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
@@ -44,14 +45,14 @@ export function drawChart(sym) {
     // garis putus-putus harga sekarang + labelnya
     ctx.setLineDash([5, 4]); ctx.strokeStyle = acc; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(pl, y(last)); ctx.lineTo(W - pr, y(last)); ctx.stroke(); ctx.setLineDash([]);
     ctx.fillStyle = acc; const ly = clamp(y(last), pt + 10, H - pb - 10); ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(W - pr + 2, ly - 10, pr - 4, 20, 6); else ctx.rect(W - pr + 2, ly - 10, pr - 4, 20); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = "500 12px 'DM Mono', monospace"; ctx.fillText(mnyAxis(curIdr() ? last / fxRate() : last), W - pr + 7, ly);
+    ctx.fillStyle = onColor(acc); ctx.font = "500 12px 'DM Mono', monospace"; ctx.fillText(mnyAxis(curIdr() ? last / fxRate() : last), W - pr + 7, ly);
     // titik puncak di rentang ini
     let pk = v.i0; for (let i = v.i0; i < v.c.length; i++) if (v.c[i] > v.c[pk]) pk = i;
-    ctx.beginPath(); ctx.arc(x(pk), y(v.c[pk]), 3.5, 0, Math.PI * 2); ctx.fillStyle = '#fff'; ctx.fill(); ctx.strokeStyle = acc; ctx.lineWidth = 2; ctx.stroke();
+    ctx.beginPath(); ctx.arc(x(pk), y(v.c[pk]), 3.5, 0, Math.PI * 2); ctx.fillStyle = cssVar('--canvas'); ctx.fill(); ctx.strokeStyle = acc; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = mute; ctx.font = "12px 'DM Mono', monospace"; ctx.textBaseline = 'alphabetic';
     const nt = W < 460 ? 2 : 4;                                 // layar sempit: tiga label tanggal saja supaya tidak bertumpuk
     for (let k = 0; k <= nt; k++) { const i = v.i0 + Math.round((v.n - 1) * k / nt); ctx.textAlign = k === 0 ? 'left' : k === nt ? 'right' : 'center'; ctx.fillText(axDate(v.t[i]), clamp(x(i), pl, W - pr), H - 6); }
-    if (chartHover >= v.i0 && chartHover < v.c.length) { const hx = x(chartHover); ctx.strokeStyle = mute; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(hx, pt); ctx.lineTo(hx, H - pb); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(hx, y(v.c[chartHover]), 4, 0, Math.PI * 2); ctx.fillStyle = acc; ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.5; ctx.stroke(); }
+    if (chartHover >= v.i0 && chartHover < v.c.length) { const hx = x(chartHover); ctx.strokeStyle = mute; ctx.lineWidth = 1; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(hx, pt); ctx.lineTo(hx, H - pb); ctx.stroke(); ctx.setLineDash([]); ctx.beginPath(); ctx.arc(hx, y(v.c[chartHover]), 4, 0, Math.PI * 2); ctx.fillStyle = acc; ctx.fill(); ctx.strokeStyle = cssVar('--canvas'); ctx.lineWidth = 2; ctx.stroke(); }
     const pkAll = v.c.slice(v.i0).reduce((m, q) => Math.max(m, q), 0), loAll = v.c.slice(v.i0).reduce((m, q) => Math.min(m, q), Infinity), un = (q) => (curIdr() ? q / fxRate() : q);
     setText('chart-range', 'Sejak ' + blnTh(v.t[v.i0]) + ' • tertinggi ' + mny(un(pkAll)) + ' • terendah ' + mny(un(loAll)) + ' • sekarang ' + pct(last / pkAll - 1, 0) + ' dari tertinggi di rentang ini • candle mingguan Binance' + (log ? ' • skala logaritma (jarak tegak yang sama = kelipatan yang sama)' : ''));
     drawSub(sym, v);

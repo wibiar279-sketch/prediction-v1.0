@@ -8,7 +8,7 @@ import { S, srcSet } from '../core/state.js';
 //   Riwayat harga: Binance, candle mingguan (sampai ±19 tahun dalam satu panggilan per koin).
 //   Fee          : DefiLlama (fee dan pendapatan 30 hari dan 12 bulan).
 //   Stablecoin   : DefiLlama (per jaringan dan seluruh pasar).
-//   Lainnya      : open.er-api.com (kurs rupiah), GitHub (aktivitas pengembang, atas klik). Makro dan emas: lihat 03b-macro.js.
+//   Lainnya      : open.er-api.com (kurs rupiah), GitHub (aktivitas pengembang, atas klik). Makro dan emas: lihat data/macro.js.
 // ====================================================================
 export const pos = (x) => { const n = Number(x); return Number.isFinite(n) && n > 0 ? n : null; };
 function mkFromCg(x) {

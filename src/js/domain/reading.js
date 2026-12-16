@@ -7,7 +7,7 @@ import { floatOf } from './scoring.js';
 // ====================================================================
 // BACAAN — putusan dan komentar per koin yang dibuat dari ATURAN TETAP, tanpa AI. Semua fungsi murni (bisa diuji).
 //
-//  Meniru yang bagus di Crypto Pulse d15 ("Sekarang harus bagaimana", "Kenapa skornya segitu"):
+//  Dua pertanyaan yang dijawab ("Sekarang harus bagaimana", "Kenapa skornya segitu"):
 //  satu kalimat putusan → yang menguatkan → yang melemahkan → apa yang belum dinilai → bacaan grafik →
 //  apa yang mengubah putusan → langkah berikut.
 //
