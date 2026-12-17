@@ -116,6 +116,14 @@ Bitcoin 64% di bawah puncaknya.
   di baris kriteria itu (v2.3.1).
 - Ini potret satu hari di tengah pasar turun yang dalam; bukan bukti bahwa kriteria baru meramal lebih baik.
 
+### Kriteria fee (v2.3.2)
+
+Data nyata yang sama memperlihatkan fee US$6 ribu setahun mendapat 8 dari 15 poin karena sedang naik. Sejak v2.3.2
+poin arah tidak boleh melebihi poin besaran. Akibatnya pada 17 Des 2026: Daya tahan turun di 21 koin, tiga koin (AVAX,
+DOT, SUI) pindah dari "tahan banting" ke "lemah di keduanya", sehingga kelompok itu menjadi 5 dan "lemah" menjadi 12.
+Perubahan ini tidak bersandar pada uji mundur: klaim `fee` menguji besaran saja (data kurang) dan klaim `tumbuh`
+menguji arah saja (belum terbukti); cara menggabungkannya menjadi poin tidak pernah diuji.
+
 ## Batas, ditulis terang
 
 - **Bukan uji 5–10 tahun.** Data hanya cukup untuk 1–3 tahun; halaman ini menuju jangka yang lebih panjang.

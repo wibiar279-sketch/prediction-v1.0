@@ -59,7 +59,7 @@ src/
     ai/               klien Claude (streaming SSE), anggaran, prompt, riset dua langkah, fakta makro
     ui/               tiap bagian halaman + grafik kanvas
     main.js           penyambung peristiwa dan titik mulai
-    selftest.js       52 uji hitungan yang bisa dijalankan dari halaman ("Uji diri")
+    selftest.js       53 uji hitungan yang bisa dijalankan dari halaman ("Uji diri")
 tests/                uji unit (node:test) untuk ramalan, risiko, kuantum, AI/SSE, inti
 tools/                check-layers (penjaga arsitektur), smoke (Chromium + jaringan tiruan), mock-network,
                       backtest/ (uji mundur skor; hasilnya ditanam lewat src/js/content/backtest.js)

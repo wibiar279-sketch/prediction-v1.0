@@ -63,6 +63,8 @@ export function selfTestPure() {
     t('Fee DefiLlama: baris induk dan anak-anaknya tidak dihitung dua kali', dup && dup.y1 === 1000 && dup.n === 2);
     const od = llamaSum([{ name: 'Ondo Yield Assets', parentProtocol: 'parent#ondo-finance', total30d: 7, total1y: 70 }, { name: 'OP Mainnet', category: 'Chain', protocolType: 'chain', total30d: 1, total1y: 9 }], { type: 'aplikasi', ll: ['ondo finance'] });
     t('Fee DefiLlama: nama dicocokkan tanpa spasi dan tanda hubung', od && od.y1 === 70 && llamaSum([{ name: 'OP Mainnet', category: 'Chain', protocolType: 'chain', total30d: 1, total1y: 9 }], { type: 'rantai', ll: ['op mainnet'] }).y1 === 9);
+    const feeOf = (f30, f1y) => assess(good, D({ fees: { f30, f1y, r30: 0, r1y: 1, fEst: false, names: ['x'] } })).surv.items.find((x) => x.k === 'fee');
+    t('Fee kecil yang sedang naik tidak mendapat poin arah penuh: arah dibatasi poin besaran', feeOf(2000, 6000).pts === 2 && /masih kecil/.test(feeOf(2000, 6000).val) && feeOf(40e6, 400e6).pts === 15 && !/masih kecil/.test(feeOf(40e6, 400e6).val) && feeOf(1e6, 10e6).pts === 4 && feeOf(5e6, 200e6).pts === 6 + 1);
     const Z = assess(good, D({ fees: { f30: 7e6, f1y: 70e6, r30: 0, r1y: 0, fEst: false, rEst: false, names: ['x'] } })).up.items.find((x) => x.k === 'val');
     t('Pendapatan protokol nol tidak diganti fee: nilainya nol dan ditulis terang', Z.pts === 0 && /pendapatan protokol setahun nol/.test(Z.val));
     const old = mkS(vals, now - 60 * DAY), O = assess(good, D({ hist: old }));

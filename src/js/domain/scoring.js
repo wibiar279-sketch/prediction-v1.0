@@ -116,9 +116,13 @@ function scoreOf(c, d) {
     if (!fe || !fin(fe.f1y)) surv.push(it('fee', 'Ada yang membayar untuk memakainya (fee)', 15, null, c.type === 'uang' && !fe ? 'tidak dinilai untuk alat bayar tanpa data fee' : 'tidak tersedia', 'sedang', ''));
     else {
         const ratio = !fe.fEst && fe.f1y > 0 && fin(fe.f30) ? fe.f30 * 12 / fe.f1y : null;
-        surv.push(it('fee', 'Ada yang membayar untuk memakainya (fee)', fe.fEst ? 8 : 15, step(fe.f1y, [[3e8, 8], [1e8, 6], [3e7, 4], [5e6, 2], [1, 1]], 0) + (ratio == null ? 0 : step(ratio, [[1, 7], [0.7, 5], [0.4, 3]], 1)),
-            'fee 12 bulan ' + big(fe.f1y) + (fe.fEst ? ' (taksiran dari 30 hari terakhir)' : '') + (ratio == null ? '' : '; laju 30 hari terakhir ' + (ratio >= 1 ? 'di atas' : 'di bawah') + ' rata-rata setahun (' + nf(ratio * 100, 0) + '%)'), 'sedang',
-            'Pemakaian berbayar yang bertahan adalah ciri yang paling membedakan pemenang dari yang mati (analisis riset).'));
+        // Besaran (0–8) dan arah (0–7). Sejak v2.3.2 poin arah paling banyak sebesar poin besaran: fee yang naik dari hampir nol
+        // belum berarti ada yang membayar. Sebelumnya fee US$6 ribu setahun yang sedang naik mendapat 8 dari 15.
+        const lv = step(fe.f1y, [[3e8, 8], [1e8, 6], [3e7, 4], [5e6, 2], [1, 1]], 0), trRaw = ratio == null ? 0 : step(ratio, [[1, 7], [0.7, 5], [0.4, 3]], 1), tr = Math.min(trRaw, lv);
+        surv.push(it('fee', 'Ada yang membayar untuk memakainya (fee)', fe.fEst ? 8 : 15, lv + tr,
+            'fee 12 bulan ' + big(fe.f1y) + (fe.fEst ? ' (taksiran dari 30 hari terakhir)' : '') + (ratio == null ? '' : '; laju 30 hari terakhir ' + (ratio >= 1 ? 'di atas' : 'di bawah') + ' rata-rata setahun (' + nf(ratio * 100, 0) + '%)')
+            + (tr < trRaw ? '; arah hanya dihitung ' + tr + ' dari ' + trRaw + ' poin karena feenya masih kecil' : ''), 'sedang',
+            'Pemakaian berbayar yang bertahan adalah ciri yang paling membedakan pemenang dari yang mati (analisis riset). Poin = besaran fee (sampai 8) + arahnya (sampai 7, tidak boleh melebihi poin besaran).'));
     }
     // 4. pengembang (atas klik)
     const gh = d.gh;

@@ -1,5 +1,21 @@
 # Riwayat perubahan
 
+## 2.3.2 — 17 Des 2026
+
+### Diubah (skor "Daya tahan", kriteria fee)
+- Kriteria fee tetap 15 poin = besaran fee setahun (sampai 8) + arahnya (sampai 7), tetapi **poin arah kini tidak boleh
+  melebihi poin besaran**. Sebelumnya fee yang sedang naik dari hampir nol mendapat poin arah penuh: Polkadot dengan
+  fee US$6 ribu setahun mendapat 8 dari 15. Baris kriterianya menulis bila poin arah dibatasi.
+- Pada data 17 Des 2026: Daya tahan turun di 21 dari 31 koin (1 sampai 6 poin), tidak naik di satu pun. Tiga koin
+  pindah dari "tahan banting" ke "lemah di keduanya": AVAX, DOT, SUI. Ruang naik tidak berubah.
+
+### Yang perlu diingat
+- Ini perbaikan nalar, **bukan** hasil uji mundur. Uji mundur menguji besaran fee dan arah fee secara terpisah dan
+  belum bisa memastikan keduanya; gabungan keduanya menjadi poin tidak pernah diuji, sebelum maupun sesudah perubahan ini.
+- Koin alat bayar yang punya data fee (XRP, DOGE, LTC, BCH) ikut turun, padahal fee murah adalah tujuan rancangannya.
+  Koin alat bayar tanpa data fee (KAS) tidak dinilai di kriteria ini. Ketidakseragaman itu sudah ada sebelumnya dan
+  belum diputuskan.
+
 ## 2.3.1 — 17 Des 2026
 
 Halaman untuk pertama kalinya dijalankan dengan data nyata (bukan data tiruan uji asap). Tiga cacat terlihat dan diperbaiki.
