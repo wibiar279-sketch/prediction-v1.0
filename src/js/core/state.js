@@ -12,7 +12,7 @@ export const S = {
     cfg: { model: CFG.AI_MODEL, cap: CFG.BUDGET_USD, fx: null, cur: 'idr', theme: 'gelap', range: 'all', log: true, sub: 'btc', seen: false,
         pc: { tf: '1h', tipe: 'candle', ema: true, log: false, cone: true },      // v2.0: pilihan grafik multi-rentang
         plan: Object.assign({ dana: 0 }, CFG.PLAN) },
-    key: '', cgKey: '', busy: {}, cand: null, loadedAt: 0, again: false, tab: 'btc', noSchema: {}, noEffort: {}, noFallback: {}, noStream: false, noFmt: false, aiSt: '', aiRun: { usd: 0 }, aiWait: null, aiAbort: null, aiTestRes: null, tre: {},
+    key: '', cgKey: '', busy: {}, cand: null, loadedAt: 0, again: false, tab: 'nilai', noSchema: {}, noEffort: {}, noFallback: {}, noStream: false, noFmt: false, aiSt: '', aiRun: { usd: 0 }, aiWait: null, aiAbort: null, aiTestRes: null, tre: {},
     stale: null,                                           // v1.1: { ts } selama layar masih memakai simpanan lama yang sedang diperbarui
     histTs: 0,                                             // v1.1: waktu simpanan riwayat harga yang sedang dipakai
     lab: { st: 'idle' },                                   // v1.1: keadaan Lab kuantum (tidak disimpan)

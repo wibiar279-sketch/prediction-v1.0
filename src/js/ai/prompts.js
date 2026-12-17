@@ -4,6 +4,7 @@ import { hostOf } from '../core/dom.js';
 import { S, coinOf, dataOf } from '../core/state.js';
 import { fin, str } from '../core/util.js';
 import { assess, ddOf, floatOf } from '../domain/scoring.js';
+import { VC_ST, valueCase } from '../domain/valuecase.js';
 
 // ---------- data yang dikirim ke AI untuk satu koin ----------
 const pc = (x, d) => (fin(x) ? +(x * 100).toFixed(d == null ? 0 : d) : null);          // pecahan → persen; null tetap null (bukan 0)
@@ -14,7 +15,7 @@ export function marketSheet(now) {
 }
 export function coinSheet(sym, now) {
     const c = coinOf(sym), d = dataOf(sym, now), A = assess(c, d), mk = d.mk, h = d.hist && !d.hist.none && !d.hist.err ? d.hist : null, fe = d.fees && !d.fees.none ? d.fees : null, th = S.th[sym] || THESIS0[sym] || {};
-    const items = (t) => t.items.map((x) => ({ kriteria: x.label, nilai: x.val, poin: x.pts, maks: x.max, buktiIlmiah: x.ev }));
+    const items = (t) => t.items.map((x) => ({ kriteria: x.label, nilai: x.val, poin: x.pts, maks: x.max, buktiIlmiah: x.ev })), VC = valueCase(c, d, A);
     return {
         koin: { simbol: c.sym, nama: c.name, jenis: c.type, bidang: c.sek || null },
         pasar: mk ? { hargaUsd: mk.price, nilaiPasarUsd: mk.cap ? Math.round(mk.cap) : null, peringkat: mk.rank, nilaiBilaSemuaBeredarUsd: mk.fdv ? Math.round(mk.fdv) : null, volumeSehariUsd: mk.vol ? Math.round(mk.vol) : null, persenBeredar: pc(floatOf(mk)), punyaBatasSuplai: !!mk.max, dariPuncakPersen: pc(ddOf(d)), sumber: mk.src } : null,
@@ -23,6 +24,7 @@ export function coinSheet(sym, now) {
         stablecoinDiJaringan: d.stab && !d.stab.none ? { usd: Math.round(d.stab.now), ubahSetahunPersen: pc(d.stab.yoy) } : null,
         saringan: { hasil: A.status, tandaBahaya: A.flags.map((f) => (f.lv === 'g' ? 'MENGGUGURKAN: ' : 'peringatan: ') + f.t) },
         dayaTahan: { poin: A.surv.got, dari: A.surv.max, rincian: items(A.surv) }, ruangNaik: { poin: A.up.got, dari: A.up.max, rincian: items(A.up) },
+        rantaiNilai: { putusan: VC.v.title, mataRantai: VC.links.map((l) => ({ tanya: l.q, status: VC_ST[l.st], bukti: l.bukti })) },
         catatanPengguna: { alasanNaik: str(th.bull, 400) || null, alasanGagal: str(th.bear, 400) || null, syaratGugur: str(th.kill, 400) || null },
         keadaanPasar: marketSheet(now), angkaDasar: BASE
     };

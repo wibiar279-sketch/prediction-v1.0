@@ -72,6 +72,20 @@ const tabs = await page.locator('#det [role=tab]').count();
 for (let i = 0; i < tabs; i++) { await page.locator('#det [role=tab]').nth(i).click(); await page.waitForTimeout(150); if (await page.locator('#kom-go').isVisible()) break; }
 if (await page.locator('#kom-go').isVisible()) { await page.locator('#kom-go').click(); await page.waitForFunction(() => /Jawaban tiruan lewat aliran|gagal|ditolak/i.test(document.querySelector('#det').textContent), null, { timeout: 20000 }).catch(() => null); await want('#det', /Jawaban tiruan lewat aliran/, 'Komentar AI lewat aliran SSE tidak sampai ke layar'); }
 else fails.push('Tombol Komentar AI tidak ditemukan');
+// rantai nilai: tab pertama, terisi, dan tombol salinnya mengisi catatan tesis yang kosong
+await page.locator('#tab-nilai').click(); await page.waitForTimeout(150);
+for (const re of [/Mata rantainya, satu per satu/, /Alasan nilainya bisa naik/, /Yang harus terjadi supaya naik/, /Tanda alasannya patah/]) await want('#pane-nilai', re, 'Rantai nilai tidak lengkap ' + re);
+if ((await page.locator('#pane-nilai .chain > li').count()) < 3) fails.push('Rantai nilai kurang dari 3 mata rantai');
+await snap('#det', 'rantai-nilai');
+{ // koin tanpa tesis awal: tombol salin harus mengisi catatan, lalu kembali ke koin semula
+    const prev = await page.locator('#tbl tr.coin.sel').getAttribute('data-sym').catch(() => null), row = page.locator('#tbl button.symb[data-sym="AAVE"]');
+    if (await row.count()) {
+        await row.click(); await page.waitForTimeout(250); await page.locator('#tab-nilai').click(); await page.waitForTimeout(150);
+        if (await page.locator('#vc-copy').isEnabled()) { await page.locator('#vc-copy').click(); await page.waitForTimeout(200); if (!(await page.locator('#t-kill').inputValue()).length && !(await page.locator('#t-bull').inputValue()).length) fails.push('Salin ke catatan tesis tidak mengisi apa pun'); }
+        else fails.push('Tombol salin rantai nilai mati pada koin tanpa catatan');
+        if (prev) { await page.locator('#tbl button.symb[data-sym="' + prev + '"]').click(); await page.waitForTimeout(250); }
+    }
+}
 // tiap tab rincian harus bisa dibuka tanpa galat
 for (let i = 0; i < tabs; i++) { await page.locator('#det [role=tab]').nth(i).click(); await page.waitForTimeout(150); }
 

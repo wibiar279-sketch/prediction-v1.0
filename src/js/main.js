@@ -7,13 +7,14 @@ import { APP_VER, TAB_KEYS, THEMES } from './config.js';
 import { THESIS0 } from './content/coins.js';
 import { on } from './core/bus.js';
 import { $, setText } from './core/dom.js';
-import { S, dataOf, fxRate } from './core/state.js';
+import { S, coinOf, dataOf, fxRate } from './core/state.js';
 import { LS, lsGet, lsSet } from './core/storage.js';
 import { clamp, low, numOr, str } from './core/util.js';
 import { loadGh, loadTreasury } from './data/fundamentals.js';
 import { loadAll } from './data/load.js';
 import { loadDepth } from './data/macro.js';
 import { assess } from './domain/scoring.js';
+import { valueCase } from './domain/valuecase.js';
 import { runSelfTest } from './selftest.js';
 import { addCoin, cleanMan, closeSet, loadState, openSet, qOf, refocus, saveCfg, saveKey, saveThSoon, select } from './ui/actions.js';
 import { chartHoverReset, drawChart } from './ui/chart.js';
@@ -76,6 +77,11 @@ $('det').addEventListener('click', (e) => {
     else if (b.id === 'ai-tidy') aiTidy(sym);
     else if (b.id === 'kom-go') aiComment(sym);
     else if (b.id === 'vd-open') { S.tab = 'analisa'; renderDetail(true); }
+    else if (b.id === 'vc-copy') {                                   // isi kolom catatan tesis yang masih kosong dari rantai nilai; tulisan pengguna tidak ditimpa
+        const now = Date.now(), c = coinOf(sym), d = dataOf(sym, now), dr = valueCase(c, d, assess(c, d)).draf, cur = S.th[sym] || Object.assign({ bull: '', bear: '', kill: '', rev: 0 }, THESIS0[sym] || {});
+        ['bull', 'bear', 'kill'].forEach((k) => { if (!cur[k] && dr[k]) cur[k] = dr[k]; });
+        S.th[sym] = cur; lsSet(LS.th, S.th); S.tab = 'catatan'; renderDetail(true); refocus('#tab-catatan');
+    }
     else if (b.id === 'ai-ask') { const q = $('ai-q'); if (q) aiFree(sym, q.value); }
     else if (b.id === 'ai-kill' && a && a.v) { const cur = S.th[sym] || Object.assign({ bull: '', bear: '', kill: '', rev: 0 }, THESIS0[sym] || {}); cur.kill = str((cur.kill ? cur.kill + ' ' : '') + a.v.kill.join('; '), 600); S.th[sym] = cur; lsSet(LS.th, S.th); renderDetail(true); }
     else if (b.id === 'ai-apply' && a && a.v) {

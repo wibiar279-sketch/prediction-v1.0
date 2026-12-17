@@ -1,5 +1,18 @@
 # Riwayat perubahan
 
+## 2.1 — 17 Des 2026
+
+### Baru
+- **Rantai nilai** (tab pertama di rincian koin, "Kenapa naik?"): tiap koin dibaca sebagai rantai sebab-akibat dari
+  pemakaian berbayar sampai harga, dengan status per mata rantai, alasan nilainya bisa naik, yang menahannya, syarat
+  yang harus terjadi, dan tanda alasannya patah. Koin jenis uang memakai rantai tersendiri (kelangkaan dan pemegang).
+  Sebelumnya kolom "Kenapa bisa naik" hanya terisi untuk 5 dari 31 koin.
+- Tombol "Salin ke catatan tesis" mengisi kolom catatan yang masih kosong dari rantai nilai, tanpa menimpa tulisan.
+- Lembar data yang dikirim ke AI kini memuat rantai nilai, jadi komentar dan riset AI bisa merujuknya.
+
+### Diperbaiki
+- Grafik garis di layar sempit: label ujung diganti baris legenda dan label sumbu x tidak lagi bertabrakan.
+
 ## 2.0 — 16 Des 2026
 
 ### Struktur

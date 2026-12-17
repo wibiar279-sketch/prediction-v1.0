@@ -14,6 +14,7 @@ import { depthOf, fedParse } from './data/macro.js';
 import { mkFromCp } from './data/markets.js';
 import { corrOf, downWeeks, relPerf, vsBtc } from './domain/relative.js';
 import { assess, floatOf, growthMath, histOf, llamaSum, planCalc, pxAt, stabTrend } from './domain/scoring.js';
+import { valueCase } from './domain/valuecase.js';
 import { WEEK, Z95, bhPass, erfc, fisher, normCdf, pearson } from './domain/stats.js';
 import { labBins, labScore, labSims } from './quantum/lab.js';
 import { LAB } from './quantum/params.js';
@@ -38,6 +39,10 @@ export function selfTestPure() {
     const mk = { price: 20, cap: 8e9, rank: 20, fdv: 9e9, vol: 3e8, circ: 9e8, total: 1e9, max: 1e9, ath: 100 };
     const D = (o) => Object.assign({ mk, hist: h, fees: { f30: 20e6, f1y: 200e6, r30: 8e6, r1y: 90e6, fEst: false, names: ['AAA'] }, stab: { now: 5e9, yoy: 0.3 }, gh: { n: 40 }, man: { pakd: 'ada', unlock: 4 }, btc: mkS(vals.map((v) => v * 2), now), now }, o || {});
     const A = assess(good, D());
+    const vcOf = (cc, dd) => valueCase(cc, dd, assess(cc, dd)), vcG = valueCase(good, D(), A), vc0 = vcOf(Object.assign({}, good, { accr: 0 }), D());
+    t('Rantai nilai: koin sehat punya alasan naik dan tanda patah; tidak ada mata rantai putus', vcG.links.length === 5 && vcG.alasan.length >= 4 && vcG.patah.length >= 4 && vcG.v.k !== 'putus' && vcG.v.k !== 'buta');
+    t('Rantai nilai: pendapatan yang tidak sampai ke pemegang memutus seluruh alasan', vc0.v.k === 'putus' && vc0.links.find((l) => l.k === 'sampai').st === 'putus' && vc0.syarat.length >= 1);
+    t('Rantai nilai: data yang kosong tidak dianggap tersambung', vcOf(good, D({ fees: { none: true }, stab: null })).v.k === 'buta');
     t('Koin sehat lolos saringan dan semua kriteria dinilai', A.status === 'lolos' && A.surv.max === 50 && A.up.max === 50 && A.surv.got > 30 && A.surv.got <= 50 && A.up.got <= 50);
     t('Saringan: umur di bawah 2 tahun menggugurkan', assess(Object.assign({}, good, { since: 2026 }), D({ hist: mkS(vals.slice(-40), now) })).status === 'gugur');
     t('Saringan: beredar di bawah 30% menggugurkan', assess(good, D({ mk: Object.assign({}, mk, { circ: 2e8 }) })).status === 'gugur');

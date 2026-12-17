@@ -10,6 +10,7 @@ import { cap1, clamp, fin } from '../core/util.js';
 import { readCoin } from '../domain/reading.js';
 import { relOf, vsBtc } from '../domain/relative.js';
 import { assess, ddOf, floatOf, growthMath, histStale } from '../domain/scoring.js';
+import { VC_ST, valueCase } from '../domain/valuecase.js';
 import { chartGeo, chartHoverReset, chartMove, drawChart } from './chart.js';
 import { EV, chipOf, errBox, keyBox, link, meter, noteHtml, ratio, srcLinks, waitBox } from './components.js';
 import { btcBlock, danaBlock } from './correlation.js';
@@ -100,6 +101,22 @@ function readBlock(c, A, R) {
         + '<p class="small mute mt12">Semua kalimat di bagian ini disusun dari aturan tetap, tanpa AI. Garis batas 25 poin sama dengan garis tengah Peta koin: pilihan rancangan, belum diuji balik.</p>'
         + komBlock(c.sym, A);
 }
+// ---------- tab "Kenapa naik?": rantai nilai (domain/valuecase.js) ----------
+const VC_CHIP = { kuat: 'ok', sedang: 'acc', lemah: 'wrn', putus: 'no', kosong: 'wait' }, VC_MARK = { kuat: '✓', sedang: '◐', lemah: '!', putus: '✕', kosong: '?' }, VC_ICON = { utuh: '✓', setengah: '◐', lemah: '!', putus: '✕', buta: '?' };
+function nilaiBlock(c, VC, th) {
+    const ul = (a, none) => (a.length ? '<ul class="plain">' + a.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '<p class="small mute mt8">' + none + '</p>');
+    const canFill = !th.bull || !th.bear || !th.kill;
+    return '<p class="small ink2 mt12">' + esc(VC.mesin) + '</p>'
+        + '<div class="verdict v-' + VC.v.tone + ' mt12"><span class="vi" aria-hidden="true">' + VC_ICON[VC.v.k] + '</span><span class="grow"><span class="vt" style="display:block">' + esc(VC.v.title) + '</span><span class="small ink2" style="display:block;margin-top:3px">' + esc(VC.v.text) + '</span></span></div>'
+        + '<h3 class="mt16">Mata rantainya, satu per satu</h3><ol class="chain">' + VC.links.map((l) => '<li class="c-' + l.st + '"><div class="row between wrapf" style="gap:6px"><span class="b">' + esc(l.q) + '</span><span class="chip ' + VC_CHIP[l.st] + '"><span aria-hidden="true">' + VC_MARK[l.st] + '</span> ' + VC_ST[l.st] + '</span></div><div class="small ink2 mt4">' + esc(l.bukti) + '</div><div class="small mute">bukti ' + (l.ev === 'lemah' ? 'lemah' : 'sedang') + '</div></li>').join('') + '</ol>'
+        + '<div class="grid2 even mt12" style="gap:10px"><div class="pn p-up"><h3 class="up">Alasan nilainya bisa naik</h3>' + ul(VC.alasan, 'Belum ada mata rantai yang tersambung menurut data hari ini.') + '</div>'
+        + '<div class="pn p-dn"><h3 class="dn">Yang menahannya</h3>' + ul(VC.lawan, 'Tidak ada mata rantai yang lemah atau putus' + (VC.nKosong ? ', tetapi ' + nf(VC.nKosong) + ' belum diketahui.' : '.')) + '</div></div>'
+        + '<div class="grid2 even mt12" style="gap:10px"><div><p class="small b up">Yang harus terjadi supaya naik</p>' + ul(VC.syarat, 'Tidak ada yang tertunda: jaga supaya mata rantai yang ada tidak patah.') + '</div>'
+        + '<div><p class="small b dn">Tanda alasannya patah</p>' + ul(VC.patah, 'Belum ada mata rantai tersambung yang bisa patah.') + '</div></div>'
+        + (th.bull ? '<div class="pn mt12"><p class="small b">' + (S.th[c.sym] ? 'Alasan menurut catatan Anda' : 'Alasan menurut riset awal (3 Des 2026), belum Anda tinjau') + '</p><p class="small ink2 mt4">' + esc(th.bull) + '</p></div>' : '')
+        + '<div class="row wrapf mt12" style="gap:8px"><button type="button" id="vc-copy" class="btn"' + (canFill ? '' : ' disabled') + '>Salin ke catatan tesis</button><span class="small mute">' + (canFill ? 'Hanya mengisi kolom yang masih kosong; tulisan Anda tidak ditimpa.' : 'Ketiga kolom catatan tesis sudah terisi.') + '</span></div>'
+        + '<p class="small mute mt12">Disusun dari data yang sama dengan Skor, dengan aturan tetap, tanpa AI. Menjawab <b>lewat jalan apa</b> nilainya bisa naik dan apakah jalan itu tersambung; <b>bukan</b> ramalan bahwa harganya akan naik. Berita, pesaing, dan peraturan tidak terlihat di sini: itu tugas Riset AI. Ambang tiap mata rantai adalah pilihan rancangan, belum diuji balik.</p>';
+}
 // ---------- kas perusahaan (dipakai bagian Makro dan tab Dukungan dana) ----------
 export function treLine(sym) {
     const x = S.tre[sym];
@@ -123,10 +140,10 @@ export function renderDetail(force) {
         + '<div class="tile ' + (ddOf(d) != null && ddOf(d) <= -0.5 ? 'c-dn' : 'c-warn') + '"><div class="k">Dari puncak</div><div class="v num ' + (ddOf(d) != null && ddOf(d) <= -0.5 ? 'dn' : '') + '">' + (ddOf(d) != null ? pct(ddOf(d), 0) : '–') + '</div><div class="s">' + (mk && mk.ath ? 'puncak ' + mny(mk.ath) + (mk.athT ? ' (' + blnTh(mk.athT) + ')' : '') : '') + '</div></div>'
         + '<div class="tile c-up"><div class="k">Sudah beredar</div><div class="v num">' + (floatOf(mk) != null ? nf(floatOf(mk) * 100, 0) + '%' : '–') + '</div><div class="s">' + (mk && mk.fdv && mk.cap ? 'bila semua beredar: ' + mnyBig(mk.fdv) : '') + '</div></div></div>';
     const nG = A.flags.filter((f) => f.lv === 'g').length, nA = A.flags.length - nG, hasAi = !!(S.ai[c.sym] && S.ai[c.sym].v), hasKom = !!(S.ai[c.sym] && S.ai[c.sym].kom), pane = (k) => '<div id="pane-' + k + '" role="tabpanel" aria-labelledby="tab-' + k + '" tabindex="0" data-pane="' + k + '"' + (S.tab === k ? '' : ' hidden') + '>';
-    const R = readCoin(c, d, A, { th, hasAi, inBkt: inB, now });
+    const R = readCoin(c, d, A, { th, hasAi, inBkt: inB, now }), VC = valueCase(c, d, A);
     html += '<button type="button" id="vd-open" class="verdict v-' + R.v.tone + ' mt12" title="Buka analisa lengkap"><span class="vi" aria-hidden="true">' + V_ICON[R.v.k] + '</span><span class="grow"><span class="small mute b" style="display:block">Putusan aturan ' + vbChip(vsBtc(relOf(c.sym))) + '</span><span class="vt" style="display:block">' + esc(R.v.title) + '</span><span class="small ink2" style="display:block;margin-top:3px">' + esc(R.v.text) + '</span></span></button>';
-    html += '<div class="seg mt12" id="det-tabs" role="tablist" aria-label="Bagian rincian" style="display:flex">' + [['btc', 'Kaitan BTC'], ['analisa', 'Analisa' + (hasKom ? ' <span class="up">✓</span>' : '')], ['skor', 'Skor' + (nG ? ' <span class="dn">✕' + nG + '</span>' : nA ? ' <span class="warn">' + nA + '</span>' : '')], ['dana', 'Dukungan dana'], ['catatan', 'Catatan'], ['ai', '<span class="ai">✦</span> Riset AI' + (hasAi ? ' <span class="up">✓</span>' : '')]]
-        .map((t) => '<button type="button" role="tab" id="tab-' + t[0] + '" aria-controls="pane-' + t[0] + '" data-t="' + t[0] + '"' + (S.tab === t[0] ? ' class="on" aria-selected="true" tabindex="0"' : ' aria-selected="false" tabindex="-1"') + ' style="flex:1 1 auto">' + t[1] + '</button>').join('') + '</div>' + pane('btc');
+    html += '<div class="seg mt12" id="det-tabs" role="tablist" aria-label="Bagian rincian" style="display:flex">' + [['nilai', 'Kenapa naik? <span class="' + ({ utuh: 'up', setengah: 'accent', lemah: 'warn', putus: 'dn', buta: 'mute' })[VC.v.k] + '" aria-hidden="true">' + VC_ICON[VC.v.k] + '</span>'], ['btc', 'Kaitan BTC'], ['analisa', 'Analisa' + (hasKom ? ' <span class="up">✓</span>' : '')], ['skor', 'Skor' + (nG ? ' <span class="dn">✕' + nG + '</span>' : nA ? ' <span class="warn">' + nA + '</span>' : '')], ['dana', 'Dukungan dana'], ['catatan', 'Catatan'], ['ai', '<span class="ai">✦</span> Riset AI' + (hasAi ? ' <span class="up">✓</span>' : '')]]
+        .map((t) => '<button type="button" role="tab" id="tab-' + t[0] + '" aria-controls="pane-' + t[0] + '" data-t="' + t[0] + '"' + (S.tab === t[0] ? ' class="on" aria-selected="true" tabindex="0"' : ' aria-selected="false" tabindex="-1"') + ' style="flex:1 1 auto">' + t[1] + '</button>').join('') + '</div>' + pane('nilai') + nilaiBlock(c, VC, th) + '</div>' + pane('btc');
     if (h) {
         html += '<div class="row between wrapf mt12" style="gap:8px"><div class="seg" id="ch-range" role="group" aria-label="Rentang grafik">' + segBtn('data-r', '1y', '1 tahun', S.cfg.range === '1y') + segBtn('data-r', '3y', '3 tahun', S.cfg.range === '3y') + segBtn('data-r', 'all', 'Semua', S.cfg.range === 'all') + '</div>'
             + '<div class="row wrapf" style="gap:10px"><span class="lg"><i style="background:var(--accent)"></i> harga mingguan</span><button type="button" id="ch-log" class="btn' + (S.cfg.log ? ' on' : '') + '" aria-pressed="' + (S.cfg.log ? 'true' : 'false') + '" title="Skala logaritma: kenaikan 2× selalu sama tingginya, di harga berapa pun">Skala log</button></div></div>'

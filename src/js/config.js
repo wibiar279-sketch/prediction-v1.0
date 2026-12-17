@@ -11,9 +11,9 @@
 //  Semua ambang dan bobot adalah pilihan rancangan dari riset, BUKAN hasil uji balik.
 //  Riwayat perubahan: lihat CHANGELOG.md.
 // ====================================================================
-export const APP_VER = 'i2 v2.0';
+export const APP_VER = 'i2 v2.1';
 export const THEMES = ['gelap', 'terang'];
-export const TAB_KEYS = ['btc', 'analisa', 'skor', 'dana', 'catatan', 'ai'];
+export const TAB_KEYS = ['nilai', 'btc', 'analisa', 'skor', 'dana', 'catatan', 'ai'];
 export const DAY = 86400000, YEAR = 365.25 * DAY;
 export const CFG = {
     BINANCE: ['https://data-api.binance.vision', 'https://api.binance.com'],     // cermin dulu: tetap jalan di jaringan yang memblokir binance.com

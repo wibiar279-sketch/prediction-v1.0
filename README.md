@@ -21,6 +21,7 @@ Tiap bagian menjawab satu pertanyaan, dan tiap ramalan diuji terhadap masa lalu 
 | Ringkasan pasar | Sedang di fase apa pasar ini? | Jarak Bitcoin dari puncak dibanding dasar siklus lalu | Tafsiran pola, ditandai bukan ramalan |
 | Saringan + dua skor | Koin mana yang layak diperiksa? | Daya tahan dan ruang naik (sengaja tidak dijumlah) | Bobot = pilihan rancangan, belum diuji balik (ditulis terang) |
 | Rincian koin | Ada alasan memegang ini alih-alih Bitcoin? | Putusan aturan + kaitan dengan Bitcoin | Aturan tetap; AI hanya boleh setuju atau lebih hati-hati |
+| Rantai nilai (tab "Kenapa naik?") | Lewat jalan apa nilai koin ini bisa naik, dan jalan itu tersambung atau tidak? | Syarat yang harus terjadi supaya naik + tanda alasannya patah | Aturan tetap dari data yang sama dengan skor; putusan ikut mata rantai terlemah; ambang belum diuji balik |
 | Grafik multi-rentang | Seberapa liar koin ini bergerak? | Kerucut ramalan (pita 50% dan 90%) pada 1 detik – 1 minggu | Uji maju: cakupan pita vs hasil nyata, dibanding pita "gejolak tetap" |
 | Rencana beli | Berapa rupiah per bulan per koin? | – | Hitungan langsung |
 | Meja risiko | Kalau rencana ini saya jalankan, seberapa sakit jatuhnya? | VaR/CVaR, uji tekanan 6 krisis nyata, kipas 3 tahun | Dari sejarah; arah dinolkan; batasan ditulis di tempat |
@@ -51,7 +52,7 @@ src/
     config.js         semua ambang, alamat, dan tarif di satu tempat
     content/          daftar koin, tesis awal, glosarium, catatan bertanggal
     core/             bus peristiwa, DOM, format angka, jaringan, RNG berbenih, state, penyimpanan
-    domain/           saringan + skor, statistik, kaitan dengan Bitcoin, kerucut ramalan, rapor ramalan
+    domain/           saringan + skor, rantai nilai, statistik, kaitan dengan Bitcoin, kerucut ramalan, rapor ramalan
     risk/             hitungan portofolio: sumbangan risiko, VaR/CVaR, uji tekanan, kipas
     quantum/          QAE, QAOA, lab uji maju, VaR kuantum
     data/             pemuat: pasar, riwayat mingguan, candle multi-rentang + WebSocket, fundamental, makro
