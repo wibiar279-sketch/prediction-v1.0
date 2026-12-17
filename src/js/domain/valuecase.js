@@ -12,7 +12,7 @@ import { floatOf } from './scoring.js';
 //
 // Semua status disusun dari data yang sama dengan Skor, dengan aturan tetap. Tidak ada pendapat dan tidak ada AI.
 // Yang dijawab: "lewat jalan apa nilainya bisa naik, dan jalan itu tersambung atau tidak". BUKAN "harganya akan naik".
-// Ambang tiap mata rantai adalah pilihan rancangan dan belum diuji balik.
+// Ambang tiap mata rantai adalah pilihan rancangan. Uji mundurnya (tools/backtest/fees.mjs) belum membuktikan maupun membantahnya.
 // ====================================================================
 export const VC_ST = { kuat: 'tersambung', sedang: 'setengah', lemah: 'lemah', putus: 'putus', kosong: 'belum diketahui' };
 const MESIN = {

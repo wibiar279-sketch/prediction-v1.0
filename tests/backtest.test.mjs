@@ -68,10 +68,30 @@ test('panel: tiap baris punya ciri dari masa lalu dan hasil dari masa depan, Bit
 test('hasil yang ditanam di halaman taat aturan putusan', async () => {
     const { BACKTEST: B } = await import('../src/js/content/backtest.js');
     assert.ok(B.uji.length >= 6 && B.meta.koin > 300);
-    for (const u of B.uji) {
+    for (const u of B.uji.concat(B.fee ? B.fee.uji : [])) {
         const lo = u.sign > 0 ? u.lo : -u.hi, hi = u.sign > 0 ? u.hi : -u.lo;      // searah klaim
         if (u.putusan === 'didukung') assert.ok(lo > 0 && u.searah / u.tanggal >= 0.75 && u.tahun >= 3, u.k);
         if (u.putusan === 'terbantah') assert.ok(hi < 0 && u.tahun >= 3, u.k);
     }
     for (const h of [52, 104, 156]) { const d = B.dasar[h]; assert.ok(d.menang > 0 && d.menang < 0.5 && d.mati >= 0 && d.matiLo <= d.mati && d.mati <= d.matiHi); }
+});
+
+test('fee: ciri hanya memakai hari sebelum tanggal, dan fee setahun butuh riwayat hampir setahun', async () => {
+    const { feeFeaturesAt, tokenSeries } = await import('../tools/backtest/fees.mjs');
+    const DAY = 864e5, T = Date.UTC(2023, 0, 1), days = (n, v, end) => Array.from({ length: n }, (_, i) => [end - (n - i) * DAY, v]);
+    const tok = { fees: days(400, 1e6, T).concat(days(200, 9e9, T + 200 * DAY)), rev: days(400, 0, T) };          // lonjakan besar SETELAH T tidak boleh terbaca
+    const f = feeFeaturesAt(tok, T, null);
+    assert.ok(Math.abs(f.fee365 - 365e6) < 1 && Math.abs(f.tren - 30 * 12 / 365) < 1e-9);
+    assert.equal(f.lvPakai, 2); assert.equal(f.lvTumbuh, 1); assert.equal(f.revNol, 1); assert.equal(f.rantaiMin, 0);
+    assert.deepEqual(feeFeaturesAt({ fees: days(100, 1e6, T), rev: null }, T, null), {});                     // riwayat 100 hari: belum dinilai
+    const st = feeFeaturesAt(null, T, [[T - 400 * DAY, 1e8], [T - 10 * DAY, 1.5e8], [T + 5 * DAY, 9e9]]);
+    assert.ok(Math.abs(st.stabYoy - 0.5) < 1e-9 && st.lvStab === 2);
+    // Pemetaan: versi dalam satu keluarga dijumlah; kode yang sama milik keluarga lain tidak ikut; kode rantai hanya memakai fee jaringannya.
+    const m = tokenSeries({
+        protocols: [{ slug: 'a-v2', symbol: 'AAA', parent: 'parent#a' }, { slug: 'a-v3', symbol: 'AAA', parent: 'parent#a' }, { slug: 'tiruan', symbol: 'AAA', parent: null }, { slug: 'dex-di-eth', symbol: 'ETH', parent: null }],
+        overview: [{ slug: 'a-v2', protocolType: 'protocol', parent: 'parent#a', totalAllTime: 5 }, { slug: 'a-v3', protocolType: 'protocol', parent: 'parent#a', totalAllTime: 5 }, { slug: 'tiruan', protocolType: 'protocol', totalAllTime: 1 }, { slug: 'dex-di-eth', protocolType: 'protocol', totalAllTime: 99 }, { slug: 'ethereum', name: 'Ethereum', protocolType: 'chain', totalAllTime: 50 }],
+        chains: [{ name: 'Ethereum', symbol: 'ETH' }],
+        load: (s) => ({ 'a-v2': { fees: [[T, 1]], rev: null }, 'a-v3': { fees: [[T, 2]], rev: [[T, 1]] }, tiruan: { fees: [[T, 100]], rev: null }, 'dex-di-eth': { fees: [[T, 100]], rev: null }, ethereum: { fees: [[T, 7]], rev: null } })[s]
+    });
+    assert.deepEqual(m.tokens.get('AAA').fees, [[T, 3]]); assert.deepEqual(m.tokens.get('ETH').fees, [[T, 7]]); assert.equal(m.tabrakan[0][0], 'AAA');
 });

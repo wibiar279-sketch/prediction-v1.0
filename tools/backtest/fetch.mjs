@@ -71,6 +71,7 @@ async function llama() {
     const L = 'https://api.llama.fi', dir = path.join(CACHE, 'llama'); await mkdir(path.join(dir, 'fees'), { recursive: true }); await mkdir(path.join(dir, 'stable'), { recursive: true });
     const save = async (f, v) => writeFile(path.join(dir, f), JSON.stringify(v));
     const protos = await get(L + '/protocols', 'json'); await save('protocols.json', protos.map((p) => ({ name: p.name, slug: p.slug, symbol: p.symbol, gecko_id: p.gecko_id, parent: p.parentProtocol || null, category: p.category, chain: p.chain })));
+    const ch = await get(L + '/v2/chains', 'json'); await save('chains.json', ch.map((c) => ({ name: c.name, symbol: c.tokenSymbol, gecko_id: c.gecko_id })));       // nama rantai → kode koinnya
     const ov = await get(L + '/overview/fees?excludeTotalDataChart=true&excludeTotalDataChartBreakdown=true', 'json'); await save('fees-overview.json', ov.protocols.map((p) => ({ name: p.name, slug: p.slug, displayName: p.displayName, category: p.category, parent: p.parentProtocol || null, protocolType: p.protocolType, total1y: p.total1y, total30d: p.total30d, totalAllTime: p.totalAllTime })));
     const list = ov.protocols.filter((p) => p.slug && (p.totalAllTime || 0) > 1e6); console.log('protokol dengan fee > US$1 juta sepanjang masa:', list.length);
     let done = 0;

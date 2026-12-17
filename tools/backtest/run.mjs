@@ -49,13 +49,17 @@ export function analyse(rows) {
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const K = JSON.parse(await readFile(path.join(CACHE, 'klines.json'), 'utf8')), { U, log } = universeOf(K), endT = Math.max(...U.BTC.map((r) => r[0])) + WEEK;
     const rows = buildPanel(U, 'BTC', endT), A = analyse(rows);
-    const fee = existsSync(path.join(CACHE, 'llama/fees-overview.json')) ? await feeTests(CACHE, U, endT) : null;
+    const fee = existsSync(path.join(CACHE, 'llama/fees-overview.json')) ? await feeTests(CACHE, rows, new Set(Object.keys(U))) : null;
     const meta = { dibuat: iso(Date.now()), dataSampai: iso(endT), dataDari: iso(U.BTC[0][0]), sumber: 'Arsip publik Binance (data.binance.vision), candle mingguan semua pasangan USDT yang pernah ada', koin: Object.keys(U).length - 1, berhenti: Object.keys(U).filter((s) => endT - U[s][U[s].length - 1][0] > 8 * WEEK).length, baris: rows.length, tanggal: [...new Set(rows.map((r) => r.cohort))], catatanData: log };
     await writeFile(path.join(ROOT, 'research/backtest-result.json'), JSON.stringify({ meta, harga: A, fee }, null, 1));
-    const slim = { meta: { dibuat: meta.dibuat, dataDari: meta.dataDari, dataSampai: meta.dataSampai, koin: meta.koin, berhenti: meta.berhenti, baris: meta.baris }, dasar: A.dasar, uji: A.uji.map((u) => { const o = Object.assign({}, u); delete o.perTanggal; delete o.feat; return o; }), kelompok: { umurPts: A.kelompok.umurPts[156], momPts52: A.kelompok.momPts[52], momPts156: A.kelompok.momPts[156], jatuhDalam: A.kelompok.jatuhDalam[156], logVol: A.kelompok.logVol[156] }, dicoba: A.semua.length, fee: fee ? fee.slim : null };
+    const slim = { meta: { dibuat: meta.dibuat, dataDari: meta.dataDari, dataSampai: meta.dataSampai, koin: meta.koin, berhenti: meta.berhenti, baris: meta.baris }, dasar: A.dasar, uji: A.uji.map((u) => { const o = Object.assign({}, u); delete o.perTanggal; delete o.feat; return o; }), kelompok: { umurPts: A.kelompok.umurPts[156], momPts52: A.kelompok.momPts[52], momPts156: A.kelompok.momPts[156], jatuhDalam: A.kelompok.jatuhDalam[156], logVol: A.kelompok.logVol[156] }, dicoba: A.semua.length, fee: fee ? { koin: fee.koin, koinStab: fee.koinStab, tanggal: fee.cakupan.length, uji: fee.uji.map((u) => { const o = Object.assign({}, u); delete o.feat; delete o.minN; return o; }), banding: fee.banding, kelompok: fee.kelompok, dicoba: fee.semua.length } : null };
     await writeFile(path.join(ROOT, 'src/js/content/backtest.js'), '// DIBUAT OLEH tools/backtest/run.mjs — jangan disunting tangan. Hasil uji mundur skor terhadap sejarah harga; cara dan batasannya di research/README.md.\nexport const BACKTEST = ' + JSON.stringify(slim) + ';\n');
     console.log('koin', meta.koin, '• berhenti', meta.berhenti, '• baris', meta.baris, '• data', meta.dataDari, '→', meta.dataSampai);
     HORIZONS.forEach((h) => { const d = A.dasar[h]; console.log(`dasar ${h} minggu: n=${d.n} hilang=${d.hilang} mati=${d.mati} menang=${d.menang} medianKali=${d.medianKali} (${d.tanggal} tanggal)`); });
     A.uji.forEach((u) => console.log(u.k.padEnd(6), String(u.h).padStart(3), u.target.padEnd(4), 'IC', u.mean, '[' + u.lo + ', ' + u.hi + ']', 'searah', u.searah + '/' + u.tanggal, 'n=' + u.n, '→', u.putusan, '(' + u.kekuatan + ')', u.peka ? '| bila hilang = gagal: ' + u.peka.mean + ' [' + u.peka.lo + ', ' + u.peka.hi + '] ' + u.peka.putusan : ''));
-    if (fee) fee.print();
+    if (fee) {
+        console.log('fee: koin terpetakan', fee.koin, '• stablecoin', fee.koinStab, '• cakupan per tanggal', fee.cakupan.map((c) => c[0] + ':' + c[1]).join(' '));
+        fee.uji.forEach((u) => console.log(u.k.padEnd(7), String(u.h).padStart(3), u.target.padEnd(4), 'IC', u.mean, '[' + u.lo + ', ' + u.hi + ']', 'searah', u.searah + '/' + u.tanggal, 'n=' + u.n, '→', u.putusan, u.kekuatan ? '(' + u.kekuatan + ')' : ''));
+        console.log('terlemah vs rata-rata:', JSON.stringify(fee.banding));
+    }
 }

@@ -63,9 +63,9 @@ await page.waitForFunction(() => /Putusan:/.test(document.querySelector('#lab').
 await want('#lab', /Hitungan biasa \(jawaban pasti\)/, 'VaR kuantum tidak muncul');
 if (await drawn('#qv-chart') < 250) fails.push('Grafik skala galat kuantum tidak tergambar');
 await snap('#sec-lab + section', 'lab');
-// Rapor uji mundur: enam klaim, tiap klaim punya putusan tertulis, dan angka dasarnya tampil.
+// Rapor uji mundur: dua belas klaim, tiap klaim punya putusan tertulis, dan angka dasarnya tampil.
 const bt = await page.evaluate(() => ({ rows: document.querySelectorAll('#bt table tbody tr').length, chips: document.querySelectorAll('#bt table .chip').length, tiles: document.querySelectorAll('#bt .tile .v').length, ivl: document.querySelectorAll('#bt .ivl').length, txt: document.getElementById('bt').textContent }));
-if (bt.tiles !== 4 || bt.chips < 6 || bt.ivl < 6) fails.push('Rapor uji mundur tidak lengkap: ' + JSON.stringify({ tiles: bt.tiles, chips: bt.chips, ivl: bt.ivl }));
+if (bt.tiles !== 4 || bt.chips < 12 || bt.ivl < 12) fails.push('Rapor uji mundur tidak lengkap: ' + JSON.stringify({ tiles: bt.tiles, chips: bt.chips, ivl: bt.ivl }));
 if (/NaN|undefined|null/.test(bt.txt)) fails.push('Rapor uji mundur memuat angka rusak');
 await snap('#sec-uji + section', 'uji');
 

@@ -15,6 +15,13 @@ import { chartGeo, chartHoverReset, chartMove, drawChart } from './chart.js';
 import { EV, chipOf, errBox, keyBox, link, meter, noteHtml, ratio, srcLinks, waitBox } from './components.js';
 import { btcBlock, danaBlock } from './correlation.js';
 import { vbChip } from './market.js';
+import { BACKTEST } from '../content/backtest.js';
+// Satu kalimat jujur tentang seberapa jauh rantai nilai sudah diuji mundur.
+function vcBtNote() {
+    const F = BACKTEST.fee; if (!F) return 'Belum diuji mundur.';
+    const n = (p) => F.uji.filter((u) => u.bagian === 'Rantai nilai' && u.putusan === p).length;
+    return 'Uji mundur pada ' + F.koin + ' koin ber-fee (jangka 1–2 tahun) belum membuktikannya: dari ' + F.uji.filter((u) => u.bagian === 'Rantai nilai').length + ' klaim rantai nilai, ' + n('didukung') + ' didukung, ' + n('terbantah') + ' terbantah, sisanya belum terbukti (lihat Rapor uji mundur).';
+}
 
 const sel = (id, opts, cur) => '<select id="' + id + '">' + opts.map((o) => '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(cur) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
 export const segBtn = (attr, val, label, on) => '<button type="button" ' + attr + '="' + val + '"' + (on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + label + '</button>';
@@ -115,7 +122,7 @@ function nilaiBlock(c, VC, th) {
         + '<div><p class="small b dn">Tanda alasannya patah</p>' + ul(VC.patah, 'Belum ada mata rantai tersambung yang bisa patah.') + '</div></div>'
         + (th.bull ? '<div class="pn mt12"><p class="small b">' + (S.th[c.sym] ? 'Alasan menurut catatan Anda' : 'Alasan menurut riset awal (3 Des 2026), belum Anda tinjau') + '</p><p class="small ink2 mt4">' + esc(th.bull) + '</p></div>' : '')
         + '<div class="row wrapf mt12" style="gap:8px"><button type="button" id="vc-copy" class="btn"' + (canFill ? '' : ' disabled') + '>Salin ke catatan tesis</button><span class="small mute">' + (canFill ? 'Hanya mengisi kolom yang masih kosong; tulisan Anda tidak ditimpa.' : 'Ketiga kolom catatan tesis sudah terisi.') + '</span></div>'
-        + '<p class="small mute mt12">Disusun dari data yang sama dengan Skor, dengan aturan tetap, tanpa AI. Menjawab <b>lewat jalan apa</b> nilainya bisa naik dan apakah jalan itu tersambung; <b>bukan</b> ramalan bahwa harganya akan naik. Berita, pesaing, dan peraturan tidak terlihat di sini: itu tugas Riset AI. Ambang tiap mata rantai adalah pilihan rancangan, belum diuji balik.</p>';
+        + '<p class="small mute mt12">Disusun dari data yang sama dengan Skor, dengan aturan tetap, tanpa AI. Menjawab <b>lewat jalan apa</b> nilainya bisa naik dan apakah jalan itu tersambung; <b>bukan</b> ramalan bahwa harganya akan naik. Berita, pesaing, dan peraturan tidak terlihat di sini: itu tugas Riset AI. Ambang tiap mata rantai adalah pilihan rancangan. ' + vcBtNote() + '</p>';
 }
 // ---------- kas perusahaan (dipakai bagian Makro dan tab Dukungan dana) ----------
 export function treLine(sym) {

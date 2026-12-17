@@ -15,25 +15,34 @@ export const WEEK = 7 * DAY, YEAR = 365.25 * DAY, HORIZONS = [52, 104, 156];
 const fin = Number.isFinite;
 
 // ---------- semesta ----------
-const NOT_COIN = new Set(['USDC', 'BUSD', 'TUSD', 'DAI', 'FDUSD', 'USDP', 'PAX', 'USDS', 'USDSB', 'SUSD', 'UST', 'USTC', 'EUR', 'GBP', 'AUD', 'EURI', 'AEUR', 'USD1', 'XUSD', 'BFUSD', 'USDE', 'PYUSD', 'RLUSD', 'EURC', 'VAI', 'PAXG', 'WBTC', 'WBETH', 'BETH', 'BNSOL', 'BKRW', 'BVND', 'IDRT', 'BIDR', 'NGN', 'RUB', 'TRY', 'UAH', 'BRL', 'ZAR', 'JPY', 'ARS', 'MXN', 'COP', 'CZK', 'PLN', 'RON']);
+const NOT_COIN = new Set(['USDC', 'BUSD', 'TUSD', 'DAI', 'FDUSD', 'USDP', 'PAX', 'USDS', 'USDSB', 'SUSD', 'UST', 'USTC', 'EUR', 'GBP', 'AUD', 'EURI', 'AEUR', 'USD1', 'XUSD', 'BFUSD', 'USDE', 'PYUSD', 'RLUSD', 'EURC', 'VAI', 'PAXG', 'XAUT', 'RWUSD', 'WBTC', 'WBETH', 'BETH', 'BNSOL', 'BKRW', 'BVND', 'IDRT', 'BIDR', 'NGN', 'RUB', 'TRY', 'UAH', 'BRL', 'ZAR', 'JPY', 'ARS', 'MXN', 'COP', 'CZK', 'PLN', 'RON']);
 // 1 koin lama = k koin baru. Disambung hanya bila harganya memang bersambung (lihat chainOk); kalau tidak, dibiarkan terpisah.
 export const RENAMES = [['BCC', 'BCHABC', 1], ['BCHABC', 'BCH', 1], ['MATIC', 'POL', 1], ['FTM', 'S', 1], ['RNDR', 'RENDER', 1], ['EOS', 'A', 1], ['ERD', 'EGLD', 0.001], ['LEND', 'AAVE', 0.01], ['VEN', 'VET', 100],
-    ['STRAT', 'STRAX', 10], ['XZC', 'FIRO', 1], ['TOMO', 'VIC', 1], ['KLAY', 'KAIA', 1], ['NPXS', 'PUNDIX', 0.001], ['BTT', 'BTTC', 1000], ['MKR', 'SKY', 24000], ['COCOS', 'COMBO', 1]];
+    ['STRAT', 'STRAX', 10], ['XZC', 'FIRO', 1], ['TOMO', 'VIC', 1], ['KLAY', 'KAIA', 1], ['NPXS', 'PUNDIX', 0.001], ['BTT', 'BTTC', 1000], ['MKR', 'SKY', 24000], ['COCOS', 'COMBO', 1],
+    // Ditemukan lewat pemeriksaan "satu kode berhenti, kode lain mulai di minggu yang sama dengan harga bersambung", lalu dicocokkan dengan pengumuman ganti nama:
+    ['NANO', 'XNO', 1], ['ANY', 'MULTI', 1], ['STORM', 'STMX', 1], ['POLY', 'POLYX', 1], ['TVK', 'VANRY', 1], ['PLA', 'PDA', 1], ['FRONT', 'SLF', 1], ['ORN', 'LUMIA', 1], ['DAR', 'D', 1], ['LIT', 'HEI', 1],
+    ['BNX', 'FORM', 1], ['STPT', 'AWE', 1], ['TON', 'GRAM', 1], ['MFT', 'HIFI', 0.01], ['EPS', 'EPX', 88], ['GAL', 'G', 60], ['MC', 'BEAMX', 100], ['OMNI', 'NOM', 75],
+    // Penukaran yang diumumkan resmi tetapi harga pekan pertama koin barunya liar: batas kesinambungan dilonggarkan (tanda `true`).
+    ['BZRX', 'OOKI', 10, true], ['GXS', 'REI', 10, true], ['RAMP', 'LEVER', 35, true]];
+// Peleburan ke koin yang SUDAH ada (AGIX dan OCEAN ke FET, NU dan KEEP ke T, RGT ke TRIBE, WTC ke WAN) tidak disambung: pemegangnya
+// dihitung "hilang dari bursa" (tidak mati, tidak hidup). Ini sengaja hati-hati; lihat uji kepekaan.
 // Pemecahan atau penggabungan token dengan simbol yang tetap: harga sebelum tanggalnya dikali faktor supaya satuannya sama dengan sesudahnya.
 // Tiap baris diperiksa terhadap data (lihat universeOf): bila sesudah disesuaikan harganya tetap melompat, penyesuaian dibatalkan dan dicatat.
 export const SPLITS = [['BNX', Date.UTC(2023, 1, 20), 0.01], ['QUICK', Date.UTC(2023, 6, 17), 0.001], ['SUN', Date.UTC(2021, 5, 14), 0.001], ['STRAX', Date.UTC(2024, 2, 25), 0.1], ['DREP', Date.UTC(2021, 2, 29), 100], ['COCOS', Date.UTC(2021, 0, 18), 1000]];
 const DROP = ['VIDT'];                                                // lompatan satu minggu ×0,04 (Nov 2022) yang tidak bisa dipastikan sebabnya: dikeluarkan, bukan ditebak
 const LUNA_SPLIT = Date.UTC(2022, 4, 20);                             // LUNAUSDT dipakai dua koin: Terra lama (runtuh Mei 2022) lalu Terra 2.0
-const chainOk = (oldS, newS, k) => {
+const chainOk = (oldS, newS, k, longgar) => {
     if (!oldS || !newS || !oldS.length || !newS.length) return false;
     const last = oldS[oldS.length - 1], next = newS.find((r) => r[0] >= last[0] - 8 * WEEK);
     if (!next || next[0] - last[0] > 26 * WEEK) return false;
     const ratio = next[2] * k / last[2];
-    return ratio > 0.5 && ratio < 2;
+    return longgar ? ratio > 1 / 3 && ratio < 3 : ratio > 0.5 && ratio < 2;
 };
+// Saham dan ETF bertoken yang didaftarkan Binance sejak Juni 2026 (NVDAB, TSLAB, SPYB, …): berakhiran B dan bukan koin.
+const STOCK_FROM = Date.UTC(2026, 5, 1), isStockToken = (b, s) => s[0][0] >= STOCK_FROM && /^[A-Z0-9]{2,}B$/.test(b);
 // K: { 'BTCUSDT': [[t, tertinggi, penutupan, volumeUSDT], …] } → { 'BTC': deret } tanpa stablecoin, uang kartal, token berbungkus, dan token berpengungkit.
 export function universeOf(K) {
-    const U = {}, log = { buang: [], sambung: [], tidakSambung: [], potong: [], pecah: [] };
+    const U = {}, log = { buang: [], sahamToken: [], sambung: [], tidakSambung: [], potong: [], pecah: [] };
     Object.keys(K).forEach((s) => { if (/USDT$/.test(s) && K[s] && K[s].length) U[s.slice(0, -4)] = K[s].slice().sort((a, b) => a[0] - b[0]); });
     const bases = new Set(Object.keys(U));
     Object.keys(U).forEach((b) => {
@@ -41,6 +50,7 @@ export function universeOf(K) {
         if (NOT_COIN.has(b) || (lev && (lev[1] === '' || bases.has(lev[1])))) { delete U[b]; log.buang.push(b); }
     });
     DROP.forEach((b) => { if (U[b]) { delete U[b]; log.buang.push(b); } });
+    Object.keys(U).forEach((b) => { if (isStockToken(b, U[b])) { delete U[b]; log.sahamToken.push(b); } });
     // Simbol yang berhenti lama lalu muncul lagi dengan harga yang sama sekali lain (VEN sesudah ganti nama): hanya hidup pertamanya yang dipakai.
     Object.keys(U).forEach((b) => { const s = U[b]; for (let i = 1; i < s.length; i++) { const r = s[i][2] / s[i - 1][2]; if (s[i][0] - s[i - 1][0] > 8 * WEEK && (r < 0.1 || r > 10)) { U[b] = s.slice(0, i); log.potong.push(b); break; } } });
     SPLITS.forEach(([b, t, f]) => {
@@ -51,9 +61,9 @@ export function universeOf(K) {
         U[b] = s.map((r, k) => (k < i ? [r[0], r[1] * f, r[2] * f, r[3]] : r)); log.pecah.push(b);
     });
     if (U.LUNA) { const a = U.LUNA.filter((r) => r[0] < LUNA_SPLIT), z = U.LUNA.filter((r) => r[0] >= LUNA_SPLIT); if (a.length && z.length) { U['LUNA(lama)'] = a; U.LUNA = z; } }
-    RENAMES.forEach(([from, to, k]) => {
+    RENAMES.forEach(([from, to, k, longgar]) => {
         if (!U[from] || !U[to]) return;
-        if (!chainOk(U[from], U[to], k)) { log.tidakSambung.push(from + '→' + to); return; }
+        if (!chainOk(U[from], U[to], k, longgar)) { log.tidakSambung.push(from + '→' + to); return; }
         const cut = U[to][0][0];
         U[to] = U[from].filter((r) => r[0] < cut).map((r) => [r[0], r[1] / k, r[2] / k, r[3]]).concat(U[to]);
         delete U[from]; log.sambung.push(from + '→' + to);

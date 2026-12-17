@@ -3,19 +3,29 @@
 ## 2.2 — 17 Des 2026
 
 ### Baru
-- **Rapor uji mundur**: kriteria berbasis harga diadu dengan candle mingguan semua pasangan USDT yang pernah ada di
-  Binance (698 koin, 176 sudah berhenti; 2017–2026), tanpa bias selamat dan tanpa mengintip masa depan. Enam klaim
-  ditulis di muka dengan aturan putusan tetap: umur, saringan di bawah 2 tahun, dan peringatan jatuh 90% **didukung**;
-  likuiditas didukung tetapi efeknya sangat kecil; poin "lebih kuat dari Bitcoin 6 dan 12 bulan" **terbantah**.
-- Angka dasar ditampilkan di halaman: dalam 3 tahun 11,5% koin mengalahkan Bitcoin, 12,6% turun 90% atau lebih.
-- `tools/backtest/` (unduh, mesin murni, penjalan) dan `research/README.md` (cara, hasil, batas, cara mengulang).
+- **Rapor uji mundur**: klaim halaman diadu dengan sejarah, tanpa bias selamat dan tanpa mengintip masa depan. Sumber:
+  candle mingguan semua pasangan USDT yang pernah ada di Binance (553 koin, 155 sudah berhenti; 2017–2026) dan riwayat
+  harian fee, pendapatan, dan stablecoin dari DefiLlama (136 koin ber-fee, 22 jaringan). Dua belas klaim ditulis di
+  muka dengan aturan putusan tetap:
+  - **didukung**: umur, saringan di bawah 2 tahun, peringatan jatuh 90% dari puncak;
+  - **terbantah**: "lebih kuat dari Bitcoin 6 dan 12 bulan" (5 poin), "stablecoin bertambah" (10 poin; sampel kecil),
+    dan "pendapatan nol = rantai putus";
+  - **belum terbukti**: likuiditas, besar fee, arah fee, dan "mata rantai terlemah lebih tajam daripada rata-rata".
+- Angka dasar ditampilkan di halaman: dalam 3 tahun 11,3% koin mengalahkan Bitcoin, 12,8% turun 90% atau lebih.
+- `tools/backtest/` (unduh, mesin murni, uji fee, penjalan) dan `research/README.md` (cara, hasil, batas, cara mengulang).
 
 ### Diubah
-- Keterangan kriteria momentum kini menyebut hasil uji mundurnya. Bobotnya **belum** diubah: itu keputusan pemakai.
+- Keterangan tiap kriteria yang punya klaim teruji (umur, likuiditas, fee, stablecoin, momentum) kini menyebut hasil
+  uji mundurnya. Bobot **belum** diubah: itu keputusan pemakai, dan menyetel bobot pada data yang sama akan menipu.
+- Catatan kaki tab "Kenapa naik?" menyebut bahwa rantai nilai belum terbukti lewat uji mundur.
 - Metodologi tidak lagi menyebut semua bobot "belum diuji balik"; ditulis mana yang sudah dan mana yang belum.
 
+### Diperbaiki
+- Chip status di kepala halaman melipat di layar sempit (daftar sumber yang gagal tidak lagi melebarkan halaman).
+
 ### Belum
-- Fee, harga dibanding pendapatan, stablecoin, dan ambang rantai nilai belum diuji (butuh riwayat DefiLlama).
+- Harga dibanding pendapatan, pengenceran, ETF, dan unlock tidak bisa diuji: tidak ada catatan jumlah koin beredar dan
+  status tiap koin dari waktu ke waktu.
 
 ## 2.1 — 17 Des 2026
 
