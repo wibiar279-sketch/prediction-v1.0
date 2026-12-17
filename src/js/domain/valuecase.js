@@ -1,7 +1,7 @@
 import { CFG } from '../config.js';
 import { big, nf, pct } from '../core/format.js';
 import { fin, str } from '../core/util.js';
-import { floatOf } from './scoring.js';
+import { floatOf, momOf } from './scoring.js';
 
 // ====================================================================
 // RANTAI NILAI — kenapa nilai sebuah koin BISA naik, diurai menjadi mata rantai sebab-akibat.
@@ -44,10 +44,10 @@ export function valueCase(c, d, A) {
             mk && !mk.max ? 'Penerbitan koin baru melambat sampai jauh di bawah pertumbuhan pemegangnya.' : 'Sisa koin yang belum beredar selesai dilepas tanpa menekan harga.', 'Aturan suplainya diubah sehingga batasnya dilonggarkan.');
         // 4. bukan Bitcoin: uang cenderung mengerucut ke satu pemenang
         if (c.sym !== 'BTC') {
-            const mo = I('mom');
+            const mo = momOf(c, d);                                 // keadaan sekarang, bukan ramalan: uji mundur membantah "yang baru unggul akan terus unggul"
             add('saing', 'Tidak kalah dari Bitcoin sebagai uang?', 'Tidak kalah dari Bitcoin', 'Tertinggal dari Bitcoin',
-                !mo || mo.pts == null ? 'kosong' : mo.pts >= 5 ? 'kuat' : mo.pts >= 3 ? 'sedang' : 'lemah', !mo || mo.pts == null ? 'Riwayat harga setahun tidak tersedia.' : mo.val + '. Uang cenderung mengerucut ke satu pemenang; koin jenis uang selain Bitcoin perlu alasan kenapa orang memilihnya.', 'lemah',
-                'Hasil 6 dan 12 bulan mengungguli Bitcoin, disertai pemakaian nyata yang tidak dilayani Bitcoin.', 'Tertinggal dari Bitcoin dua tahun berturut-turut.');
+                !mo ? 'kosong' : mo.w === 2 ? 'kuat' : mo.w === 1 ? 'sedang' : 'lemah', !mo ? 'Riwayat harga setahun tidak tersedia.' : mo.val + '. Uang cenderung mengerucut ke satu pemenang; koin jenis uang selain Bitcoin perlu alasan kenapa orang memilihnya. Unggul baru-baru ini tidak meramal unggul berikutnya (lihat Rapor uji mundur).', 'lemah',
+                'Bertahan tidak tertinggal dari Bitcoin selama beberapa tahun, disertai pemakaian nyata yang tidak dilayani Bitcoin.', 'Tertinggal dari Bitcoin dua tahun berturut-turut.');
         }
     } else {
         const f1 = fe && fin(fe.f1y) ? fe.f1y : null;
@@ -56,14 +56,15 @@ export function valueCase(c, d, A) {
             f1 == null ? 'kosong' : f1 <= 0 ? 'putus' : f1 >= 1e8 ? 'kuat' : f1 >= 5e6 ? 'sedang' : 'lemah',
             f1 == null ? 'Data fee tidak ditemukan di DefiLlama.' : f1 <= 0 ? 'Fee 12 bulan terakhir nol: belum ada yang membayar.' : 'fee 12 bulan ' + big(f1) + (fe.fEst ? ' (taksiran dari 30 hari terakhir)' : ''), 'sedang',
             'Pemakaian berbayar tumbuh sampai fee setahun melewati ' + big(1e8) + '.', f1 > 0 ? 'Fee setahun turun di bawah separuh angka sekarang (' + big(f1 / 2) + ').' : 'Pemakaian berbayarnya berhenti.');
-        // 2. pemakaian bertambah: laju fee 30 hari terhadap rata-rata setahun, dan (untuk jaringan) stablecoin di jaringannya
+        // 2. pemakaian bertambah: laju fee 30 hari terhadap rata-rata setahun. Stablecoin di jaringannya hanya ditulis sebagai keterangan:
+        //    uji mundur membantah bahwa stablecoin yang bertambah diikuti hasil yang lebih baik, jadi ia tidak lagi menentukan status (v2.3).
         const ratio = fe && !fe.fEst && f1 > 0 && fin(fe.f30) ? fe.f30 * 12 / f1 : null, st = d.stab && !d.stab.none && fin(d.stab.yoy) ? d.stab : null, sig = [], ev2 = [];
         if (ratio != null) { sig.push(ratio >= 1 ? 1 : ratio >= 0.7 ? 0.5 : 0); ev2.push('laju fee 30 hari terakhir ' + nf(ratio * 100, 0) + '% dari rata-rata setahun'); }
-        if (st) { sig.push(st.yoy >= 0.2 ? 1 : st.yoy >= 0 ? 0.5 : 0); ev2.push('stablecoin di ' + c.chain + ' ' + pct(st.yoy, 0) + ' setahun'); }
+        if (st) ev2.push('stablecoin di ' + c.chain + ' ' + pct(st.yoy, 0) + ' setahun (keterangan; tidak menentukan status)');
         const g = sig.length ? mean(sig) : null;
         add('tumbuh', 'Pemakaiannya sedang bertambah?', 'Pemakaiannya sedang bertambah', 'Pemakaiannya sedang menyusut',
-            g == null ? 'kosong' : g >= 0.75 ? 'kuat' : g <= 0.25 ? 'lemah' : 'sedang', ev2.length ? ev2.join('; ') : 'Tidak ada data laju fee maupun stablecoin di jaringannya.', 'lemah',
-            'Laju fee 30 hari kembali di atas rata-rata setahun' + (c.chain ? ', dan stablecoin di jaringannya bertambah' : '') + '.', 'Laju fee 30 hari bertahan di bawah 70% rata-rata setahun selama dua kuartal.');
+            g == null ? 'kosong' : g >= 0.75 ? 'kuat' : g <= 0.25 ? 'lemah' : 'sedang', g == null ? 'Tidak ada data laju fee.' + (ev2.length ? ' ' + ev2.join('; ') + '.' : '') : ev2.join('; '), 'lemah',
+            'Laju fee 30 hari kembali di atas rata-rata setahun.', 'Laju fee 30 hari bertahan di bawah 70% rata-rata setahun selama dua kuartal.');
         // 3. bayaran sampai ke pemegang token
         const ac = I('accr'), lv = ac && ac.pts != null ? Math.round(ac.pts / 5) : null, revZero = !!(fe && fin(fe.r1y) && fe.r1y <= 0 && !fe.rEst);
         add('sampai', 'Bayaran itu sampai ke pemegang token?', 'Pendapatan sampai ke pemegang token', 'Pendapatan tidak sampai ke pemegang token',

@@ -48,10 +48,12 @@ export function selfTestPure() {
     t('Saringan: beredar di bawah 30% menggugurkan', assess(good, D({ mk: Object.assign({}, mk, { circ: 2e8 }) })).status === 'gugur');
     t('Saringan: volume di bawah US$1 juta menggugurkan', assess(good, D({ mk: Object.assign({}, mk, { vol: 5e5 }) })).status === 'gugur');
     t('Saringan: unlock di atas 15% menggugurkan; tidak ada di pedagang berizin juga', assess(good, D({ man: { pakd: 'ada', unlock: 22 } })).status === 'gugur' && assess(good, D({ man: { pakd: 'tidak' } })).status === 'gugur');
+    const jatuh = assess(good, D({ mk: Object.assign({}, mk, { price: 8 }) })).up, ket = A.up.items.filter((x) => x.info);
+    t('Ruang naik v2.3: jatuh 90% dari puncak = 0 dari 15; momentum dan stablecoin hanya keterangan, tidak masuk pembagi', A.up.items.find((x) => x.k === 'utuh').pts === 15 && jatuh.items.find((x) => x.k === 'utuh').pts === 0 && jatuh.max === 50 && ket.length === 2 && ket.every((x) => x.pts === null && x.max === 0) && A.up.full === 50);
     const B = assess(good, D({ fees: { none: true }, stab: null, gh: null, man: {} }));
     t('Data yang tidak tersedia tidak dinilai (bukan dianggap nol) dan memunculkan peringatan', B.status === 'lolos' && B.surv.max === 25 && B.up.items.find((x) => x.k === 'val').pts === null && B.flags.some((f) => f.lv === 'a' && /fee/.test(f.t)) && B.flags.some((f) => /OJK/.test(f.t)));
     const U = assess({ sym: 'BTC', name: 'B', type: 'uang', ll: ['bitcoin'], etf: true, since: 2010 }, D());
-    t('Alat bayar: kriteria pendapatan tidak diberlakukan', U.up.items.find((x) => x.k === 'accr').pts === null && U.up.items.find((x) => x.k === 'val').pts === null && U.up.items.find((x) => x.k === 'mom').pts === null);
+    t('Alat bayar: kriteria pendapatan tidak diberlakukan', U.up.items.find((x) => x.k === 'accr').pts === null && U.up.items.find((x) => x.k === 'val').pts === null && U.up.items.find((x) => x.k === 'utuh').pts === 15);
     const list = [{ name: 'AAA', category: 'Chain', total30d: 10, total1y: 100 }, { name: 'AAA', category: 'Dexs', total30d: 99, total1y: 999 }, { name: 'Bbb V3', parentProtocol: 'parent#bbb', total30d: 5, total1y: 50 }, { name: 'Bbb V2', parentProtocol: 'parent#bbb', total30d: 1 }];
     const s1 = llamaSum(list, good), s2 = llamaSum(list, { type: 'aplikasi', ll: ['bbb'] }), s3 = llamaSum(list, { type: 'aplikasi', ll: ['zzz'] });
     t('Fee DefiLlama: jaringan dicocokkan ke baris jaringan, aplikasi ke induknya', s1 && s1.y1 === 100 && s1.n === 1 && s2 && s2.d30 === 6 && s2.y1 === 50 && s2.n === 2 && s3 === null);
@@ -62,7 +64,7 @@ export function selfTestPure() {
     const Z = assess(good, D({ fees: { f30: 7e6, f1y: 70e6, r30: 0, r1y: 0, fEst: false, rEst: false, names: ['x'] } })).up.items.find((x) => x.k === 'val');
     t('Pendapatan protokol nol tidak diganti fee: nilainya nol dan ditulis terang', Z.pts === 0 && /pendapatan protokol setahun nol/.test(Z.val));
     const old = mkS(vals, now - 60 * DAY), O = assess(good, D({ hist: old }));
-    t('Riwayat harga yang berhenti lama ditandai basi dan tidak dipakai membandingkan dengan Bitcoin', O.flags.some((f) => /sudah basi/.test(f.t)) && O.up.items.find((x) => x.k === 'mom').pts === null);
+    t('Riwayat harga yang berhenti lama ditandai basi dan tidak dipakai membandingkan dengan Bitcoin', O.flags.some((f) => /sudah basi/.test(f.t)) && O.up.items.find((x) => x.k === 'mom').val === 'tidak tersedia');
     t('CoinPaprika (tanpa suplai beredar): dihitung dari nilai pasar ÷ harga; batas suplai 0 = tidak ada', (() => { const m = mkFromCp({ rank: 7, total_supply: 638e6, max_supply: 0, quotes: { USD: { price: 66.9, market_cap: 39.65e9, volume_24h: 2.2e9, ath_price: 294.2, ath_date: '2025-01-19T11:17:03Z' } } }); return Math.abs(m.circ - 39.65e9 / 66.9) < 1 && m.max === null && Math.abs(floatOf(m) - 39.65e9 / 66.9 / 638e6) < 1e-9 && m.athT > 0; })());
     const st = stabTrend([{ t: now - 400 * DAY, v: 80 }, { t: now - 366 * DAY, v: 100 }, { t: now - 31 * DAY, v: 130 }, { t: now, v: 120 }]);
     t('Stablecoin: perubahan setahun dan sebulan', Math.abs(st.yoy - 0.2) < 1e-9 && Math.abs(st.m30 - (120 / 130 - 1)) < 1e-9);

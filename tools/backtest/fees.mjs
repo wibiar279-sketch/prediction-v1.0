@@ -23,7 +23,7 @@ export const FEE_CLAIMS = [
     { k: 'pakai', bagian: 'Rantai nilai', label: 'Mata rantai "ada yang membayar"', poin: null, feat: 'logFee', target: 'x', sign: 1, h: 104, minN: 15, klaim: 'Koin yang feenya besar memberi hasil lebih baik dibanding Bitcoin.' },
     { k: 'tumbuh', bagian: 'Rantai nilai', label: 'Mata rantai "pemakaian bertambah"', poin: null, feat: 'tren', target: 'x', sign: 1, h: 52, minN: 15, klaim: 'Koin yang feenya sedang naik memberi hasil lebih baik setahun ke depan.' },
     { k: 'revNol', bagian: 'Rantai nilai', label: 'Mata rantai "bayaran sampai": pendapatan nol', poin: null, feat: 'revNol', target: 'x', sign: -1, h: 104, minN: 15, klaim: 'Protokol yang feenya ada tetapi pendapatannya nol memberi hasil lebih buruk.' },
-    { k: 'stab', bagian: 'Ruang naik', label: 'Stablecoin di jaringannya bertambah', poin: 10, feat: 'stabYoy', target: 'x', sign: 1, h: 52, minN: 8, klaim: 'Jaringan yang stablecoinnya bertambah memberi hasil lebih baik setahun ke depan.' },
+    { k: 'stab', bagian: 'Dulu Ruang naik 10 poin; dicabut di v2.3', label: 'Stablecoin di jaringannya bertambah', poin: null, feat: 'stabYoy', target: 'x', sign: 1, h: 52, minN: 8, klaim: 'Jaringan yang stablecoinnya bertambah memberi hasil lebih baik setahun ke depan.' },
     { k: 'rantai', bagian: 'Rantai nilai', label: 'Putusan mengikuti mata rantai terlemah', poin: null, feat: 'rantaiMin', target: 'x', sign: 1, h: 104, minN: 15, klaim: 'Makin kuat mata rantai terlemahnya, makin baik hasilnya dibanding Bitcoin.' }
 ];
 const FEE_GROUPS = {

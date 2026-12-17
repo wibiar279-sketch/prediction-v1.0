@@ -1,5 +1,23 @@
 # Riwayat perubahan
 
+## 2.3 — 17 Des 2026
+
+### Diubah (skor "Ruang naik")
+- Dua kriteria yang terbantah uji mundur dicabut poinnya: **"lebih kuat dari Bitcoin 6 dan 12 bulan" (5)** dan
+  **"stablecoin di jaringannya bertambah" (10)**. Datanya tetap ditampilkan di tab Skor sebagai keterangan bertanda
+  "terbantah uji mundur", tidak masuk pembagi.
+- Lima belas poin itu dipindah ke kriteria baru **"belum jatuh 90% dari puncak" (15)**: 15 bila belum, 0 bila sudah.
+  Dua tingkat saja, persis seperti yang diuji (didukung di 9 dari 9 tanggal).
+- Rantai nilai: stablecoin tidak lagi menentukan status mata rantai "pemakaian bertambah" (hanya laju fee); untuk koin
+  jenis uang, "tidak kalah dari Bitcoin" tetap dibaca dari hasil 6 dan 12 bulan tetapi ditulis sebagai keadaan
+  sekarang, bukan ramalan.
+
+### Yang perlu diingat
+- Penggantian ini dibuat **sesudah** hasil uji mundur dilihat. Rapor uji mundur karena itu bukan lagi bukti bebas
+  untuk kriteria pengganti; halaman menuliskannya di kriteria itu, di rapor, dan di metodologi.
+- Skor Ruang naik semua koin bergeser. Koin yang sudah jatuh 90% dari puncaknya kehilangan sampai 15 poin; jaringan
+  yang dulu mendapat poin dari stablecoin yang tumbuh kehilangan poin itu.
+
 ## 2.2 — 17 Des 2026
 
 ### Baru

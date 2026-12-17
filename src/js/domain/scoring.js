@@ -66,6 +66,13 @@ const effEtf = (c, m) => (m && typeof m.etf === 'boolean' ? m.etf : typeof c.etf
 const effAccr = (c, m) => (m && fin(m.accr) ? clamp(Math.round(m.accr), 0, 3) : fin(c.accr) ? c.accr : null);
 const step = (v, table, fb) => { for (let i = 0; i < table.length; i++) { if (v >= table[i][0]) return table[i][1]; } return fb; };
 
+// Hasil 6 dan 12 bulan dibanding Bitcoin: w = berapa dari dua jangka itu koin ini unggul. Sejak v2.3 ini keterangan, bukan poin
+// (uji mundur membantah bahwa yang baru unggul akan terus unggul); rantai nilai koin jenis uang masih memakainya sebagai keadaan sekarang.
+export function momOf(c, d) {
+    const h = d.hist && !d.hist.none && !d.hist.err ? d.hist : null, b = d.btc && !d.btc.none && !d.btc.err ? d.btc : null;
+    if (c.sym === 'BTC' || !h || !b || histStale(h, d.now) || histStale(b, d.now) || !fin(h.r26) || !fin(h.r52) || !fin(b.r26) || !fin(b.r52)) return null;
+    return { w: (h.r26 > b.r26 ? 1 : 0) + (h.r52 > b.r52 ? 1 : 0), val: '6 bulan ' + pct(h.r26, 0) + ' (BTC ' + pct(b.r26, 0) + '); 12 bulan ' + pct(h.r52, 0) + ' (BTC ' + pct(b.r52, 0) + ')' };
+}
 // SARINGAN. lv 'g' = menggugurkan; 'a' = peringatan (tidak menggugurkan, tetapi harus dibaca).
 function flagsOf(c, d) {
     const F = [], g = (t) => F.push({ lv: 'g', t }), a = (t) => F.push({ lv: 'a', t }), m = d.man || {};
@@ -91,6 +98,8 @@ function flagsOf(c, d) {
 function scoreOf(c, d) {
     const m = d.man || {}, mk = d.mk, fe = d.fees && !d.fees.none ? d.fees : null, age = ageOf(c, d.hist, d.now), fl = floatOf(mk);
     const it = (k, label, max, pts, val, ev, why) => ({ k, label, max, pts: pts == null ? null : clamp(pts, 0, max), val, ev, why: ((why || '') + btNote(k)).trim() });
+    // Kriteria yang terbantah uji mundur: datanya tetap ditampilkan (supaya terlihat), tetapi tidak diberi poin (max 0, tidak masuk pembagi).
+    const info = (k, label, val) => Object.assign(it(k, label, 0, null, val, 'lemah', 'Dicabut dari skor di v2.3; ditampilkan sebagai keterangan saja.'), { info: true });
     const surv = [], up = [];
     // 1. umur dan penurunan yang sudah dilewati
     surv.push(age.y == null ? it('umur', 'Umur dan penurunan yang sudah dilewati', 10, null, 'tidak tersedia', 'sedang', '')
@@ -126,11 +135,15 @@ function scoreOf(c, d) {
     else up.push(c.type === 'uang' || ps == null ? it('val', 'Harga dibanding pendapatan', 10, null, c.type === 'uang' ? 'tidak berlaku untuk alat bayar' : 'tidak tersedia', 'lemah', '')
         : it('val', 'Harga dibanding pendapatan', 10, step(-ps, [[-20, 10], [-50, 8], [-100, 6], [-300, 4], [-1000, 2]], 1), 'nilai pasar = ' + nf(ps, ps >= 100 ? 0 : 1) + ' kali ' + (rev ? 'pendapatan' : 'fee (pendapatan tidak tersedia)') + ' setahun', 'lemah', 'Makin kecil kelipatannya, makin murah. Bukti bahwa ukuran ini meramal hasil jangka panjang masih lemah.'));
     const st = d.stab && !d.stab.none ? d.stab : null;
-    up.push(!st || !fin(st.yoy) ? it('tumbuh', 'Uang yang dipakai di jaringannya bertambah', 10, null, c.chain ? (st ? 'stablecoin ' + big(st.now) + '; perubahan setahun tidak tersedia' : 'tidak tersedia') : 'tidak berlaku (bukan jaringan)', 'lemah', '')
-        : it('tumbuh', 'Uang yang dipakai di jaringannya bertambah', 10, step(st.yoy, [[0.5, 10], [0.2, 8], [0, 5], [-0.2, 3]], 1), 'stablecoin di ' + c.chain + ' ' + big(st.now) + ', ' + pct(st.yoy, 0) + ' setahun', 'lemah', 'Stablecoin = uang yang benar-benar dipakai di jaringan itu. Bukti lemah, tetapi lebih jujur daripada TVL.'));
-    const h = d.hist && !d.hist.none && !d.hist.err ? d.hist : null, b = d.btc && !d.btc.none && !d.btc.err ? d.btc : null;
-    if (c.sym === 'BTC' || !h || !b || histStale(h, d.now) || histStale(b, d.now) || !fin(h.r26) || !fin(h.r52) || !fin(b.r26) || !fin(b.r52)) up.push(it('mom', 'Lebih kuat dari Bitcoin 6 dan 12 bulan terakhir', 5, null, c.sym === 'BTC' ? 'tidak berlaku (pembandingnya Bitcoin sendiri)' : 'tidak tersedia', 'lemah', ''));
-    else { const w = (h.r26 > b.r26 ? 1 : 0) + (h.r52 > b.r52 ? 1 : 0); up.push(it('mom', 'Lebih kuat dari Bitcoin 6 dan 12 bulan terakhir', 5, w === 2 ? 5 : w === 1 ? 3 : 1, '6 bulan ' + pct(h.r26, 0) + ' (BTC ' + pct(b.r26, 0) + '); 12 bulan ' + pct(h.r52, 0) + ' (BTC ' + pct(b.r52, 0) + ')', 'lemah', 'Terbukti kuat untuk hitungan minggu sampai bulan (Liu, Tsyvinski & Wu), tidak terbukti untuk 5–10 tahun.')); }
+    // "Belum jatuh 90% dari puncak": satu-satunya ciri Ruang naik yang didukung uji mundur (benar di 9 dari 9 tanggal). Dua tingkat saja,
+    // persis seperti yang diuji; menambah tingkat berarti menyetel sesuatu yang tidak pernah diuji.
+    const ddv = d.mk && d.mk.price && d.mk.ath ? ddOf(d) : histStale(d.hist, d.now) ? null : ddOf(d);
+    up.push(ddv == null ? it('utuh', 'Belum jatuh 90% dari puncak', 15, null, 'tidak tersedia', 'sedang', '')
+        : it('utuh', 'Belum jatuh 90% dari puncak', 15, ddv <= CFG.DEEP_DD ? 0 : 15, ddv > -0.005 ? 'harga di puncaknya' : 'harga ' + pct(ddv, 0) + ' dari puncaknya', 'sedang',
+            'Koin yang sudah jatuh ' + Math.round(-CFG.DEEP_DD * 100) + '% atau lebih jarang mengejar Bitcoin lagi. Masuk skor di v2.3, sesudah hasil uji mundur dilihat: uji itu bukan lagi bukti bebas untuk kriteria ini.'));
+    up.push(info('tumbuh', 'Uang yang dipakai di jaringannya bertambah', !st || !fin(st.yoy) ? (c.chain ? (st ? 'stablecoin ' + big(st.now) + '; perubahan setahun tidak tersedia' : 'tidak tersedia') : 'tidak berlaku (bukan jaringan)') : 'stablecoin di ' + c.chain + ' ' + big(st.now) + ', ' + pct(st.yoy, 0) + ' setahun'));
+    const mo = momOf(c, d);
+    up.push(info('mom', 'Lebih kuat dari Bitcoin 6 dan 12 bulan terakhir', c.sym === 'BTC' ? 'tidak berlaku (pembandingnya Bitcoin sendiri)' : mo ? mo.val : 'tidak tersedia'));
     up.push(!mk || !mk.cap ? it('ruang', 'Masih kecil, ruang tumbuhnya lebar', 5, null, 'tidak tersedia', 'lemah', '')
         : it('ruang', 'Masih kecil, ruang tumbuhnya lebar', 5, step(-mk.cap, [[-1e9, 5], [-5e9, 4], [-2e10, 3], [-1e11, 2]], 1), 'nilai pasar ' + big(mk.cap), 'lemah', 'Kecil saja tidak cukup: koin yang mati juga kecil. Dinilai rendah dengan sengaja.'));
     up.push(fl == null ? it('suplai', 'Sebagian besar koin sudah beredar', 5, null, 'tidak tersedia', 'sedang', '')
@@ -139,11 +152,11 @@ function scoreOf(c, d) {
     return { surv: tot(surv), up: tot(up) };
 }
 // Kalimat tambahan dari Rapor uji mundur (content/backtest.js), supaya keterangan kriteria tidak mengklaim lebih dari yang didukung sejarah.
-const BT_OF = { umur: ['umur'], likuid: ['sepi'], fee: ['fee'], tumbuh: ['stab'], mom: ['mom', 'mom3'] };       // kriteria skor → klaim yang mengujinya
+const BT_OF = { umur: ['umur'], likuid: ['sepi'], fee: ['fee'], utuh: ['jatuh'], tumbuh: ['stab'], mom: ['mom', 'mom3'] };       // kriteria skor → klaim yang mengujinya
 export function btNote(k) {
     const ks = BT_OF[k]; if (!ks) return '';
     const u = BACKTEST.uji.concat(BACKTEST.fee ? BACKTEST.fee.uji : []).filter((x) => ks.includes(x.k)); if (!u.length) return '';
-    if (u.every((x) => x.putusan === 'terbantah')) return ' Uji mundur halaman ini membantahnya untuk jangka ' + [...new Set(u.map((x) => Math.round(x.h / 52)))].sort().join(' dan ') + ' tahun: arahnya justru berlawanan. Jangan dibaca sebagai alasan membeli (lihat Rapor uji mundur).';
+    if (u.every((x) => x.putusan === 'terbantah')) return ' Uji mundur halaman ini membantahnya untuk jangka ' + [...new Set(u.map((x) => Math.round(x.h / 52)))].sort().join(' dan ') + ' tahun: arahnya justru berlawanan. Lihat Rapor uji mundur.';
     if (u.every((x) => x.putusan === 'didukung')) return ' Didukung uji mundur halaman ini, efeknya ' + u[0].kekuatan + ' (lihat Rapor uji mundur).';
     if (u.every((x) => x.putusan === 'data kurang')) return ' Uji mundur halaman ini belum punya cukup data untuk memutuskannya.';
     return ' Uji mundur halaman ini belum bisa memastikannya: selang hasilnya masih memuat nol.';

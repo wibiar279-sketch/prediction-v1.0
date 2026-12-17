@@ -37,7 +37,7 @@ function chartRead(h, btc, isBtc, rel) {
     return out;
 }
 const READ_HOW = { pakd: 'isi "Tersedia di pedagang berizin OJK?" di tab Skor', dev: 'tekan "Cek aktivitas pengembang di GitHub" di tab Skor', etf: 'isi "ETF spot di AS" di tab Skor', accr: 'isi "Pendapatan mengalir ke pemegang token" di tab Skor',
-    fee: 'tidak ada baris yang cocok di DefiLlama', val: 'butuh data pendapatan dari DefiLlama', tumbuh: 'data stablecoin jaringan ini tidak tersedia', umur: 'riwayat harga tidak tersedia', mom: 'riwayat harga setahun tidak tersedia', likuid: 'data pasar tidak tersedia', ruang: 'data pasar tidak tersedia', suplai: 'data suplai tidak tersedia' };
+    fee: 'tidak ada baris yang cocok di DefiLlama', val: 'butuh data pendapatan dari DefiLlama', tumbuh: 'data stablecoin jaringan ini tidak tersedia', utuh: 'harga puncak tidak tersedia', umur: 'riwayat harga tidak tersedia', mom: 'riwayat harga setahun tidak tersedia', likuid: 'data pasar tidak tersedia', ruang: 'data pasar tidak tersedia', suplai: 'data suplai tidak tersedia' };
 // c = koin, d = data koin (dataOf), A = hasil assess, x = { th: catatan tesis, hasAi, inBkt, now }
 export function readCoin(c, d, A, x) {
     x = x || {};
@@ -45,7 +45,7 @@ export function readCoin(c, d, A, x) {
     const scored = all.filter((i) => i.pts != null), r = (i) => i.pts / i.max, brief = (i) => ({ k: i.k, grp: i.grp, label: i.label, val: i.val, pts: i.pts, max: i.max });
     const kuat = scored.filter((i) => r(i) >= 0.6).sort((a, b) => r(b) - r(a) || b.max - a.max).slice(0, 3).map(brief);
     const lemah = scored.filter((i) => r(i) <= 0.4).sort((a, b) => r(a) - r(b) || b.max - a.max).slice(0, 3).map(brief);
-    const kosong = all.filter((i) => i.pts == null && !/^tidak berlaku/.test(String(i.val))).map((i) => ({ k: i.k, label: i.label, max: i.max, how: READ_HOW[i.k] || 'data tidak tersedia' }));
+    const kosong = all.filter((i) => i.pts == null && !i.info && !/^tidak berlaku/.test(String(i.val))).map((i) => ({ k: i.k, label: i.label, max: i.max, how: READ_HOW[i.k] || 'data tidak tersedia' }));
     const got = A.surv.max + A.up.max, s = A.surv.got, u = A.up.got, fg = A.flags.filter((f) => f.lv === 'g'), th = x.th || {};
     const lengkap = { got, full: 100, pct: Math.round(got) };
     let v;

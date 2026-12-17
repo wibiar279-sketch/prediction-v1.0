@@ -14,14 +14,15 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const r3 = (v) => (Number.isFinite(v) ? Math.round(v * 1000) / 1000 : null), iso = (t) => new Date(t).toISOString().slice(0, 10);
 
 // ---------- KLAIM YANG DIUJI (ditulis sebelum hasil dilihat) ----------
+// `bagian` dan `poin` hanya keterangan tempat kriteria itu di skor SEKARANG (diperbarui di v2.3); klaim, ciri, arah, dan jangka tidak pernah diubah sesudah hasil dilihat.
 // sign = arah yang diklaim halaman: +1 berarti "ciri makin besar, hasil makin besar". target: 'mati' (turun 90%+ dalam dolar) atau 'x' (selisih terhadap Bitcoin).
 export const CLAIMS = [
     { k: 'umur', bagian: 'Daya tahan', label: 'Umur dan penurunan yang sudah dilewati', poin: 10, feat: 'umurPts', target: 'mati', sign: -1, h: 156, klaim: 'Koin yang lebih tua dan sudah melewati masa pasar turun lebih jarang mati.' },
     { k: 'muda', bagian: 'Saringan', label: 'Umur di bawah ' + CFG.MIN_AGE_Y + ' tahun menggugurkan', poin: null, feat: 'muda', target: 'mati', sign: 1, h: 156, klaim: 'Koin di bawah ' + CFG.MIN_AGE_Y + ' tahun lebih sering mati.' },
     { k: 'sepi', bagian: 'Daya tahan', label: 'Likuiditas (volume perdagangan)', poin: 10, feat: 'logVol', target: 'mati', sign: -1, h: 156, klaim: 'Koin yang ramai diperdagangkan lebih jarang mati.' },
-    { k: 'jatuh', bagian: 'Peringatan', label: 'Jatuh ' + Math.round(-CFG.DEEP_DD * 100) + '% atau lebih dari puncak', poin: null, feat: 'jatuhDalam', target: 'x', sign: -1, h: 156, klaim: 'Koin yang sudah jatuh sedalam itu jarang kembali.' },
-    { k: 'mom', bagian: 'Ruang naik', label: 'Lebih kuat dari Bitcoin 6 dan 12 bulan terakhir', poin: 5, feat: 'momPts', target: 'x', sign: 1, h: 52, klaim: 'Yang baru saja mengungguli Bitcoin akan terus mengunggulinya setahun ke depan.' },
-    { k: 'mom3', bagian: 'Ruang naik', label: 'Lebih kuat dari Bitcoin 6 dan 12 bulan terakhir (jangka 3 tahun)', poin: 5, feat: 'momPts', target: 'x', sign: 1, h: 156, klaim: 'Yang baru saja mengungguli Bitcoin akan terus mengunggulinya tiga tahun ke depan.' }
+    { k: 'jatuh', bagian: 'Ruang naik sejak v2.3 (masuk sesudah hasil ini dilihat)', label: 'Jatuh ' + Math.round(-CFG.DEEP_DD * 100) + '% atau lebih dari puncak', poin: 15, feat: 'jatuhDalam', target: 'x', sign: -1, h: 156, klaim: 'Koin yang sudah jatuh sedalam itu jarang kembali.' },
+    { k: 'mom', bagian: 'Dulu Ruang naik 5 poin; dicabut di v2.3', label: 'Lebih kuat dari Bitcoin 6 dan 12 bulan terakhir', poin: null, feat: 'momPts', target: 'x', sign: 1, h: 52, klaim: 'Yang baru saja mengungguli Bitcoin akan terus mengunggulinya setahun ke depan.' },
+    { k: 'mom3', bagian: 'Dulu Ruang naik 5 poin; dicabut di v2.3', label: 'Lebih kuat dari Bitcoin 6 dan 12 bulan terakhir (jangka 3 tahun)', poin: null, feat: 'momPts', target: 'x', sign: 1, h: 156, klaim: 'Yang baru saja mengungguli Bitcoin akan terus mengunggulinya tiga tahun ke depan.' }
 ];
 const GROUPS = {
     umurPts: [['0–2 poin', (v) => v <= 2], ['3–5 poin', (v) => v >= 3 && v <= 5], ['6–7 poin', (v) => v >= 6 && v <= 7], ['8–10 poin', (v) => v >= 8]],

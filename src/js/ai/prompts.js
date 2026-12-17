@@ -15,7 +15,7 @@ export function marketSheet(now) {
 }
 export function coinSheet(sym, now) {
     const c = coinOf(sym), d = dataOf(sym, now), A = assess(c, d), mk = d.mk, h = d.hist && !d.hist.none && !d.hist.err ? d.hist : null, fe = d.fees && !d.fees.none ? d.fees : null, th = S.th[sym] || THESIS0[sym] || {};
-    const items = (t) => t.items.map((x) => ({ kriteria: x.label, nilai: x.val, poin: x.pts, maks: x.max, buktiIlmiah: x.ev })), VC = valueCase(c, d, A);
+    const items = (t) => t.items.map((x) => (x.info ? { kriteria: x.label, nilai: x.val, catatan: 'keterangan saja, tidak diberi poin: terbantah uji mundur halaman ini' } : { kriteria: x.label, nilai: x.val, poin: x.pts, maks: x.max, buktiIlmiah: x.ev })), VC = valueCase(c, d, A);
     return {
         koin: { simbol: c.sym, nama: c.name, jenis: c.type, bidang: c.sek || null },
         pasar: mk ? { hargaUsd: mk.price, nilaiPasarUsd: mk.cap ? Math.round(mk.cap) : null, peringkat: mk.rank, nilaiBilaSemuaBeredarUsd: mk.fdv ? Math.round(mk.fdv) : null, volumeSehariUsd: mk.vol ? Math.round(mk.vol) : null, persenBeredar: pc(floatOf(mk)), punyaBatasSuplai: !!mk.max, dariPuncakPersen: pc(ddOf(d)), sumber: mk.src } : null,

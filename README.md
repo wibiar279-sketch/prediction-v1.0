@@ -19,7 +19,7 @@ Tiap bagian menjawab satu pertanyaan, dan tiap ramalan diuji terhadap masa lalu 
 | Bagian | Pertanyaan yang dijawab | Yang melihat ke depan | Cara diuji |
 |---|---|---|---|
 | Ringkasan pasar | Sedang di fase apa pasar ini? | Jarak Bitcoin dari puncak dibanding dasar siklus lalu | Tafsiran pola, ditandai bukan ramalan |
-| Saringan + dua skor | Koin mana yang layak diperiksa? | Daya tahan dan ruang naik (sengaja tidak dijumlah) | Bobot = pilihan rancangan. Sudah diuji mundur (lihat Rapor uji mundur): umur dan peringatan −90% didukung; poin momentum dan stablecoin terbantah; fee belum terbukti; ETF, suplai, unlock tidak bisa diuji |
+| Saringan + dua skor | Koin mana yang layak diperiksa? | Daya tahan dan ruang naik (sengaja tidak dijumlah) | Bobot = pilihan rancangan. Sudah diuji mundur (lihat Rapor uji mundur): umur dan −90% dari puncak didukung; momentum dan stablecoin terbantah lalu dicabut dari skor (v2.3) dan diganti "belum jatuh 90% dari puncak"; fee belum terbukti; ETF, suplai, unlock tidak bisa diuji |
 | Rincian koin | Ada alasan memegang ini alih-alih Bitcoin? | Putusan aturan + kaitan dengan Bitcoin | Aturan tetap; AI hanya boleh setuju atau lebih hati-hati |
 | Rantai nilai (tab "Kenapa naik?") | Lewat jalan apa nilai koin ini bisa naik, dan jalan itu tersambung atau tidak? | Syarat yang harus terjadi supaya naik + tanda alasannya patah | Aturan tetap dari data yang sama dengan skor; putusan ikut mata rantai terlemah; uji mundur pada 136 koin ber-fee belum membuktikannya (arah benar, selang masih memuat nol) |
 | Grafik multi-rentang | Seberapa liar koin ini bergerak? | Kerucut ramalan (pita 50% dan 90%) pada 1 detik – 1 minggu | Uji maju: cakupan pita vs hasil nyata, dibanding pita "gejolak tetap" |
@@ -59,7 +59,7 @@ src/
     ai/               klien Claude (streaming SSE), anggaran, prompt, riset dua langkah, fakta makro
     ui/               tiap bagian halaman + grafik kanvas
     main.js           penyambung peristiwa dan titik mulai
-    selftest.js       50 uji hitungan yang bisa dijalankan dari halaman ("Uji diri")
+    selftest.js       51 uji hitungan yang bisa dijalankan dari halaman ("Uji diri")
 tests/                uji unit (node:test) untuk ramalan, risiko, kuantum, AI/SSE, inti
 tools/                check-layers (penjaga arsitektur), smoke (Chromium + jaringan tiruan), mock-network,
                       backtest/ (uji mundur skor; hasilnya ditanam lewat src/js/content/backtest.js)

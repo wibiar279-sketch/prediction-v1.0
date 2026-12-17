@@ -1,6 +1,6 @@
 {
   "name": "i2-long-horizon-crypto-desk",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "private": true,
   "description": "i2: penyaring koin jangka panjang, meja risiko, grafik multi-rentang, lab kuantum (simulasi), dan riset AI. Hasil build: satu berkas HTML mandiri.",
   "type": "module",

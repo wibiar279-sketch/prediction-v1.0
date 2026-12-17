@@ -80,6 +80,15 @@ Bacaan: yang didukung sejarah adalah **penolakan** (terlalu muda, sudah jatuh 90
 mengungguli Bitcoin, stablecoin melonjak) justru berbalik. Fee dan rantai nilai arahnya benar tetapi belum bisa
 dibedakan dari kebetulan.
 
+## Akibat pada skor (v2.3)
+
+Atas keputusan pemakai, dua kriteria yang terbantah (momentum 5 poin, stablecoin 10 poin) dicabut dari "Ruang naik" dan
+15 poinnya dipindah ke "belum jatuh 90% dari puncak" (15 bila belum, 0 bila sudah). Ini **penyetelan sesudah melihat
+data**: tabel di atas tidak lagi boleh dibaca sebagai bukti bebas untuk kriteria pengganti. Bukti yang sah baru ada bila
+ciri itu tetap benar pada tanggal pembentukan sesudah 7 Des 2026; jalankan ulang `npm run backtest` kelak dan bandingkan.
+Catatan: halaman menghitung jarak dari puncak dengan harga tertinggi sepanjang masa dari CoinGecko bila ada; uji ini
+memakai harga tertinggi di Binance. Untuk koin yang terdaftar di Binance sesudah puncaknya, halaman lebih keras.
+
 ## Batas, ditulis terang
 
 - **Bukan uji 5–10 tahun.** Data hanya cukup untuk 1–3 tahun; halaman ini menuju jangka yang lebih panjang.
