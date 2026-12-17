@@ -15,6 +15,7 @@ import { loadAll } from './data/load.js';
 import { loadDepth } from './data/macro.js';
 import { assess } from './domain/scoring.js';
 import { valueCase } from './domain/valuecase.js';
+import { renderBacktest } from './ui/backtest.js';
 import { runSelfTest } from './selftest.js';
 import { addCoin, cleanMan, closeSet, loadState, openSet, qOf, refocus, saveCfg, saveKey, saveThSoon, select } from './ui/actions.js';
 import { chartHoverReset, drawChart } from './ui/chart.js';
@@ -180,7 +181,7 @@ function init() {
     aiBudLoad(); loadState();
     $('ai-keep').checked = !!lsGet(LS.key, '');
     pcWire();
-    renderStatic(); renderAll(); navMark();
+    renderStatic(); renderBacktest(); renderAll(); navMark();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(redraw).catch(() => { /* huruf bawaan dipakai */ });      // kanvas digambar ulang setelah huruf siap
     loadAll(false);
 }

@@ -1,5 +1,22 @@
 # Riwayat perubahan
 
+## 2.2 — 17 Des 2026
+
+### Baru
+- **Rapor uji mundur**: kriteria berbasis harga diadu dengan candle mingguan semua pasangan USDT yang pernah ada di
+  Binance (698 koin, 176 sudah berhenti; 2017–2026), tanpa bias selamat dan tanpa mengintip masa depan. Enam klaim
+  ditulis di muka dengan aturan putusan tetap: umur, saringan di bawah 2 tahun, dan peringatan jatuh 90% **didukung**;
+  likuiditas didukung tetapi efeknya sangat kecil; poin "lebih kuat dari Bitcoin 6 dan 12 bulan" **terbantah**.
+- Angka dasar ditampilkan di halaman: dalam 3 tahun 11,5% koin mengalahkan Bitcoin, 12,6% turun 90% atau lebih.
+- `tools/backtest/` (unduh, mesin murni, penjalan) dan `research/README.md` (cara, hasil, batas, cara mengulang).
+
+### Diubah
+- Keterangan kriteria momentum kini menyebut hasil uji mundurnya. Bobotnya **belum** diubah: itu keputusan pemakai.
+- Metodologi tidak lagi menyebut semua bobot "belum diuji balik"; ditulis mana yang sudah dan mana yang belum.
+
+### Belum
+- Fee, harga dibanding pendapatan, stablecoin, dan ambang rantai nilai belum diuji (butuh riwayat DefiLlama).
+
 ## 2.1 — 17 Des 2026
 
 ### Baru

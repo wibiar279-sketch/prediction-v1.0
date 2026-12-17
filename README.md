@@ -19,7 +19,7 @@ Tiap bagian menjawab satu pertanyaan, dan tiap ramalan diuji terhadap masa lalu 
 | Bagian | Pertanyaan yang dijawab | Yang melihat ke depan | Cara diuji |
 |---|---|---|---|
 | Ringkasan pasar | Sedang di fase apa pasar ini? | Jarak Bitcoin dari puncak dibanding dasar siklus lalu | Tafsiran pola, ditandai bukan ramalan |
-| Saringan + dua skor | Koin mana yang layak diperiksa? | Daya tahan dan ruang naik (sengaja tidak dijumlah) | Bobot = pilihan rancangan, belum diuji balik (ditulis terang) |
+| Saringan + dua skor | Koin mana yang layak diperiksa? | Daya tahan dan ruang naik (sengaja tidak dijumlah) | Bobot = pilihan rancangan. Kriteria berbasis harga sudah diuji mundur (lihat Rapor uji mundur): umur dan peringatan −90% didukung, poin momentum terbantah; fee, pendapatan, ETF, suplai belum bisa diuji |
 | Rincian koin | Ada alasan memegang ini alih-alih Bitcoin? | Putusan aturan + kaitan dengan Bitcoin | Aturan tetap; AI hanya boleh setuju atau lebih hati-hati |
 | Rantai nilai (tab "Kenapa naik?") | Lewat jalan apa nilai koin ini bisa naik, dan jalan itu tersambung atau tidak? | Syarat yang harus terjadi supaya naik + tanda alasannya patah | Aturan tetap dari data yang sama dengan skor; putusan ikut mata rantai terlemah; ambang belum diuji balik |
 | Grafik multi-rentang | Seberapa liar koin ini bergerak? | Kerucut ramalan (pita 50% dan 90%) pada 1 detik – 1 minggu | Uji maju: cakupan pita vs hasil nyata, dibanding pita "gejolak tetap" |
@@ -59,9 +59,11 @@ src/
     ai/               klien Claude (streaming SSE), anggaran, prompt, riset dua langkah, fakta makro
     ui/               tiap bagian halaman + grafik kanvas
     main.js           penyambung peristiwa dan titik mulai
-    selftest.js       47 uji hitungan yang bisa dijalankan dari halaman ("Uji diri")
+    selftest.js       50 uji hitungan yang bisa dijalankan dari halaman ("Uji diri")
 tests/                uji unit (node:test) untuk ramalan, risiko, kuantum, AI/SSE, inti
-tools/                check-layers (penjaga arsitektur), smoke (Chromium + jaringan tiruan), mock-network
+tools/                check-layers (penjaga arsitektur), smoke (Chromium + jaringan tiruan), mock-network,
+                      backtest/ (uji mundur skor; hasilnya ditanam lewat src/js/content/backtest.js)
+research/             cara, hasil, dan batas uji mundur (README.md) + hasil lengkap (backtest-result.json)
 build.mjs             esbuild → satu berkas; menghitung hash CSP
 dist/index.html       hasil build (ikut di-commit supaya bisa langsung dibuka)
 ```
@@ -97,6 +99,7 @@ npm run smoke
 | `npm run lint` | ESLint |
 | `npm run layers` | penjaga aturan lapisan |
 | `npm run check` | lint + lapisan + uji + build |
+| `npm run backtest:fetch` lalu `npm run backtest` | unduh sejarah harga dari arsip publik Binance dan hitung ulang Rapor uji mundur (lihat `research/README.md`) |
 | `npm run smoke` | buka hasil build di Chromium dengan jaringan tiruan (butuh Playwright); tambah `-- --mobile` untuk lebar ponsel |
 
 CI (`.github/workflows/ci.yml`) menjalankan semuanya dan menolak bila `dist/index.html` tidak sama dengan hasil build dari `src/`.

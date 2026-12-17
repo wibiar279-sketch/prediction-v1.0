@@ -1,0 +1,1322 @@
+{
+ "meta": {
+  "dibuat": "2026-12-17",
+  "dataSampai": "2026-12-07",
+  "dataDari": "2017-08-14",
+  "sumber": "Arsip publik Binance (data.binance.vision), candle mingguan semua pasangan USDT yang pernah ada",
+  "koin": 698,
+  "berhenti": 176,
+  "baris": 4124,
+  "tanggal": [
+   "Jul 2018",
+   "Jan 2019",
+   "Jul 2019",
+   "Jan 2020",
+   "Jul 2020",
+   "Jan 2021",
+   "Jul 2021",
+   "Jan 2022",
+   "Jul 2022",
+   "Jan 2023",
+   "Jul 2023",
+   "Jan 2024",
+   "Jul 2024",
+   "Jan 2025",
+   "Jul 2025",
+   "Jan 2026",
+   "Jul 2026"
+  ],
+  "catatanData": {
+   "buang": [
+    "1INCHDOWN",
+    "1INCHUP",
+    "AAVEDOWN",
+    "AAVEUP",
+    "ADADOWN",
+    "ADAUP",
+    "AEUR",
+    "AUD",
+    "BCHDOWN",
+    "BCHUP",
+    "BEAR",
+    "BETH",
+    "BFUSD",
+    "BKRW",
+    "BNBBEAR",
+    "BNBBULL",
+    "BNBDOWN",
+    "BNBUP",
+    "BNSOL",
+    "BTCDOWN",
+    "BTCUP",
+    "BULL",
+    "BUSD",
+    "DAI",
+    "DOTDOWN",
+    "DOTUP",
+    "EOSBEAR",
+    "EOSBULL",
+    "EOSDOWN",
+    "EOSUP",
+    "ETHBEAR",
+    "ETHBULL",
+    "ETHDOWN",
+    "ETHUP",
+    "EURI",
+    "EUR",
+    "FDUSD",
+    "FILDOWN",
+    "FILUP",
+    "GBP",
+    "LINKDOWN",
+    "LINKUP",
+    "LTCDOWN",
+    "LTCUP",
+    "PAXG",
+    "PAX",
+    "RLUSD",
+    "SUSD",
+    "SUSHIDOWN",
+    "SUSHIUP",
+    "SXPDOWN",
+    "SXPUP",
+    "TRXDOWN",
+    "TRXUP",
+    "TUSD",
+    "UNIDOWN",
+    "UNIUP",
+    "USD1",
+    "USDC",
+    "USDE",
+    "USDP",
+    "USDSB",
+    "USDS",
+    "USTC",
+    "UST",
+    "WBETH",
+    "WBTC",
+    "XLMDOWN",
+    "XLMUP",
+    "XRPBEAR",
+    "XRPBULL",
+    "XRPDOWN",
+    "XRPUP",
+    "XTZDOWN",
+    "XTZUP",
+    "XUSD",
+    "YFIDOWN",
+    "YFIUP",
+    "VIDT"
+   ],
+   "sambung": [
+    "BCC→BCHABC",
+    "BCHABC→BCH",
+    "MATIC→POL",
+    "FTM→S",
+    "RNDR→RENDER",
+    "EOS→A",
+    "ERD→EGLD",
+    "LEND→AAVE",
+    "VEN→VET",
+    "STRAT→STRAX",
+    "XZC→FIRO",
+    "TOMO→VIC",
+    "KLAY→KAIA",
+    "NPXS→PUNDIX",
+    "BTT→BTTC",
+    "MKR→SKY",
+    "COCOS→COMBO"
+   ],
+   "tidakSambung": [],
+   "potong": [
+    "VEN"
+   ],
+   "pecah": [
+    "BNX",
+    "QUICK",
+    "SUN",
+    "STRAX",
+    "DREP",
+    "COCOS"
+   ],
+   "lompat": [
+    [
+     "AMB",
+     "2025-02-17",
+     0.11
+    ],
+    [
+     "ANC",
+     "2022-05-09",
+     0.117
+    ],
+    [
+     "BANK",
+     "2026-07-27",
+     0.119
+    ],
+    [
+     "BETA",
+     "2025-04-07",
+     0.113
+    ],
+    [
+     "BTCST",
+     "2021-03-15",
+     0.105
+    ],
+    [
+     "DEXE",
+     "2026-07-20",
+     0.104
+    ],
+    [
+     "FTT",
+     "2022-11-07",
+     0.058
+    ],
+    [
+     "SNDKB",
+     "2026-11-16",
+     0.0962
+    ],
+    [
+     "TUT",
+     "2026-08-03",
+     11.5
+    ],
+    [
+     "WRX",
+     "2021-03-29",
+     8.56
+    ],
+    [
+     "LUNA(lama)",
+     "2022-05-09",
+     7.78e-7
+    ]
+   ]
+  }
+ },
+ "harga": {
+  "dasar": {
+   "52": {
+    "n": 3101,
+    "hilang": 196,
+    "tanggal": 15,
+    "mati": 0.054,
+    "matiLo": 0.047,
+    "matiHi": 0.063,
+    "menang": 0.157,
+    "menangLo": 0.144,
+    "menangHi": 0.17,
+    "medianKali": 0.488
+   },
+   "104": {
+    "n": 2267,
+    "hilang": 287,
+    "tanggal": 13,
+    "mati": 0.113,
+    "matiLo": 0.101,
+    "matiHi": 0.127,
+    "menang": 0.125,
+    "menangLo": 0.112,
+    "menangHi": 0.139,
+    "medianKali": 0.262
+   },
+   "156": {
+    "n": 1562,
+    "hilang": 279,
+    "tanggal": 11,
+    "mati": 0.126,
+    "matiLo": 0.111,
+    "matiHi": 0.144,
+    "menang": 0.115,
+    "menangLo": 0.1,
+    "menangHi": 0.132,
+    "medianKali": 0.148
+   }
+  },
+  "uji": [
+   {
+    "k": "umur",
+    "bagian": "Daya tahan",
+    "label": "Umur dan penurunan yang sudah dilewati",
+    "poin": 10,
+    "feat": "umurPts",
+    "target": "mati",
+    "sign": -1,
+    "h": 156,
+    "klaim": "Koin yang lebih tua dan sudah melewati masa pasar turun lebih jarang mati.",
+    "mean": -0.126,
+    "lo": -0.156,
+    "hi": -0.096,
+    "tanggal": 6,
+    "tahun": 3,
+    "searah": 6,
+    "n": 1341,
+    "putusan": "didukung",
+    "kekuatan": "sedang",
+    "peka": {
+     "mean": -0.153,
+     "lo": -0.192,
+     "hi": -0.119,
+     "putusan": "didukung"
+    },
+    "perTanggal": [
+     [
+      "Jan 2021",
+      150,
+      -0.109
+     ],
+     [
+      "Jul 2021",
+      191,
+      -0.061
+     ],
+     [
+      "Jan 2022",
+      239,
+      -0.141
+     ],
+     [
+      "Jul 2022",
+      246,
+      -0.097
+     ],
+     [
+      "Jan 2023",
+      249,
+      -0.137
+     ],
+     [
+      "Jul 2023",
+      266,
+      -0.213
+     ]
+    ]
+   },
+   {
+    "k": "muda",
+    "bagian": "Saringan",
+    "label": "Umur di bawah 2 tahun menggugurkan",
+    "poin": null,
+    "feat": "muda",
+    "target": "mati",
+    "sign": 1,
+    "h": 156,
+    "klaim": "Koin di bawah 2 tahun lebih sering mati.",
+    "mean": 0.109,
+    "lo": 0.058,
+    "hi": 0.159,
+    "tanggal": 6,
+    "tahun": 3,
+    "searah": 6,
+    "n": 1341,
+    "putusan": "didukung",
+    "kekuatan": "sedang",
+    "peka": {
+     "mean": 0.109,
+     "lo": 0.096,
+     "hi": 0.123,
+     "putusan": "didukung"
+    },
+    "perTanggal": [
+     [
+      "Jan 2021",
+      150,
+      0.042
+     ],
+     [
+      "Jul 2021",
+      191,
+      0.052
+     ],
+     [
+      "Jan 2022",
+      239,
+      0.128
+     ],
+     [
+      "Jul 2022",
+      246,
+      0.035
+     ],
+     [
+      "Jan 2023",
+      249,
+      0.149
+     ],
+     [
+      "Jul 2023",
+      266,
+      0.245
+     ]
+    ]
+   },
+   {
+    "k": "sepi",
+    "bagian": "Daya tahan",
+    "label": "Likuiditas (volume perdagangan)",
+    "poin": 10,
+    "feat": "logVol",
+    "target": "mati",
+    "sign": -1,
+    "h": 156,
+    "klaim": "Koin yang ramai diperdagangkan lebih jarang mati.",
+    "mean": -0.022,
+    "lo": -0.036,
+    "hi": -0.007,
+    "tanggal": 6,
+    "tahun": 3,
+    "searah": 5,
+    "n": 1341,
+    "putusan": "didukung",
+    "kekuatan": "sangat kecil",
+    "peka": {
+     "mean": -0.207,
+     "lo": -0.295,
+     "hi": -0.136,
+     "putusan": "didukung"
+    },
+    "perTanggal": [
+     [
+      "Jan 2021",
+      150,
+      -0.068
+     ],
+     [
+      "Jul 2021",
+      191,
+      -0.005
+     ],
+     [
+      "Jan 2022",
+      239,
+      0.084
+     ],
+     [
+      "Jul 2022",
+      246,
+      -0.071
+     ],
+     [
+      "Jan 2023",
+      249,
+      -0.042
+     ],
+     [
+      "Jul 2023",
+      266,
+      -0.029
+     ]
+    ]
+   },
+   {
+    "k": "jatuh",
+    "bagian": "Peringatan",
+    "label": "Jatuh 90% atau lebih dari puncak",
+    "poin": null,
+    "feat": "jatuhDalam",
+    "target": "x",
+    "sign": -1,
+    "h": 156,
+    "klaim": "Koin yang sudah jatuh sedalam itu jarang kembali.",
+    "mean": -0.115,
+    "lo": -0.163,
+    "hi": -0.081,
+    "tanggal": 9,
+    "tahun": 5,
+    "searah": 9,
+    "n": 1537,
+    "putusan": "didukung",
+    "kekuatan": "sedang",
+    "peka": null,
+    "perTanggal": [
+     [
+      "Jul 2019",
+      37,
+      -0.241
+     ],
+     [
+      "Jan 2020",
+      70,
+      -0.229
+     ],
+     [
+      "Jul 2020",
+      89,
+      -0.094
+     ],
+     [
+      "Jan 2021",
+      150,
+      -0.123
+     ],
+     [
+      "Jul 2021",
+      191,
+      -0.054
+     ],
+     [
+      "Jan 2022",
+      239,
+      -0.054
+     ],
+     [
+      "Jul 2022",
+      246,
+      -0.048
+     ],
+     [
+      "Jan 2023",
+      249,
+      -0.079
+     ],
+     [
+      "Jul 2023",
+      266,
+      -0.11
+     ]
+    ]
+   },
+   {
+    "k": "mom",
+    "bagian": "Ruang naik",
+    "label": "Lebih kuat dari Bitcoin 6 dan 12 bulan terakhir",
+    "poin": 5,
+    "feat": "momPts",
+    "target": "x",
+    "sign": 1,
+    "h": 52,
+    "klaim": "Yang baru saja mengungguli Bitcoin akan terus mengunggulinya setahun ke depan.",
+    "mean": -0.091,
+    "lo": -0.159,
+    "hi": -0.011,
+    "tanggal": 11,
+    "tahun": 6,
+    "searah": 3,
+    "n": 2258,
+    "putusan": "terbantah",
+    "kekuatan": "kecil",
+    "peka": null,
+    "perTanggal": [
+     [
+      "Jul 2020",
+      42,
+      0.037
+     ],
+     [
+      "Jan 2021",
+      78,
+      -0.174
+     ],
+     [
+      "Jul 2021",
+      105,
+      -0.074
+     ],
+     [
+      "Jan 2022",
+      168,
+      -0.307
+     ],
+     [
+      "Jul 2022",
+      200,
+      -0.099
+     ],
+     [
+      "Jan 2023",
+      248,
+      -0.316
+     ],
+     [
+      "Jul 2023",
+      283,
+      -0.052
+     ],
+     [
+      "Jan 2024",
+      279,
+      -0.121
+     ],
+     [
+      "Jul 2024",
+      279,
+      -0.083
+     ],
+     [
+      "Jan 2025",
+      291,
+      0.072
+     ],
+     [
+      "Jul 2025",
+      285,
+      0.121
+     ]
+    ]
+   },
+   {
+    "k": "mom3",
+    "bagian": "Ruang naik",
+    "label": "Lebih kuat dari Bitcoin 6 dan 12 bulan terakhir (jangka 3 tahun)",
+    "poin": 5,
+    "feat": "momPts",
+    "target": "x",
+    "sign": 1,
+    "h": 156,
+    "klaim": "Yang baru saja mengungguli Bitcoin akan terus mengunggulinya tiga tahun ke depan.",
+    "mean": -0.073,
+    "lo": -0.133,
+    "hi": -0.018,
+    "tanggal": 7,
+    "tahun": 4,
+    "searah": 2,
+    "n": 973,
+    "putusan": "terbantah",
+    "kekuatan": "kecil",
+    "peka": null,
+    "perTanggal": [
+     [
+      "Jul 2020",
+      40,
+      -0.111
+     ],
+     [
+      "Jan 2021",
+      73,
+      -0.199
+     ],
+     [
+      "Jul 2021",
+      98,
+      0.128
+     ],
+     [
+      "Jan 2022",
+      156,
+      -0.173
+     ],
+     [
+      "Jul 2022",
+      170,
+      -0.157
+     ],
+     [
+      "Jan 2023",
+      202,
+      -0.031
+     ],
+     [
+      "Jul 2023",
+      234,
+      0.031
+     ]
+    ]
+   }
+  ],
+  "semua": [
+   [
+    "umurPts",
+    "mati",
+    52,
+    -0.073,
+    -0.119,
+    -0.018,
+    9
+   ],
+   [
+    "umurPts",
+    "mati",
+    104,
+    -0.116,
+    -0.175,
+    -0.058,
+    8
+   ],
+   [
+    "umurPts",
+    "mati",
+    156,
+    -0.126,
+    -0.156,
+    -0.096,
+    6
+   ],
+   [
+    "umurPts",
+    "x",
+    52,
+    0.136,
+    0.077,
+    0.191,
+    13
+   ],
+   [
+    "umurPts",
+    "x",
+    104,
+    0.128,
+    0.057,
+    0.197,
+    11
+   ],
+   [
+    "umurPts",
+    "x",
+    156,
+    0.086,
+    -0.001,
+    0.15,
+    9
+   ],
+   [
+    "age",
+    "mati",
+    52,
+    -0.075,
+    -0.131,
+    -0.027,
+    9
+   ],
+   [
+    "age",
+    "mati",
+    104,
+    -0.133,
+    -0.191,
+    -0.074,
+    8
+   ],
+   [
+    "age",
+    "mati",
+    156,
+    -0.145,
+    -0.2,
+    -0.09,
+    6
+   ],
+   [
+    "age",
+    "x",
+    52,
+    0.18,
+    0.109,
+    0.237,
+    13
+   ],
+   [
+    "age",
+    "x",
+    104,
+    0.162,
+    0.08,
+    0.233,
+    11
+   ],
+   [
+    "age",
+    "x",
+    156,
+    0.115,
+    0.021,
+    0.188,
+    9
+   ],
+   [
+    "momPts",
+    "mati",
+    52,
+    0.015,
+    -0.056,
+    0.107,
+    8
+   ],
+   [
+    "momPts",
+    "mati",
+    104,
+    0.099,
+    0.071,
+    0.134,
+    7
+   ],
+   [
+    "momPts",
+    "mati",
+    156,
+    0.051,
+    0.001,
+    0.085,
+    5
+   ],
+   [
+    "momPts",
+    "x",
+    52,
+    -0.091,
+    -0.159,
+    -0.011,
+    11
+   ],
+   [
+    "momPts",
+    "x",
+    104,
+    -0.122,
+    -0.159,
+    -0.075,
+    9
+   ],
+   [
+    "momPts",
+    "x",
+    156,
+    -0.073,
+    -0.133,
+    -0.018,
+    7
+   ],
+   [
+    "r26x",
+    "mati",
+    52,
+    0.013,
+    -0.072,
+    0.107,
+    9
+   ],
+   [
+    "r26x",
+    "mati",
+    104,
+    0.036,
+    -0.033,
+    0.121,
+    7
+   ],
+   [
+    "r26x",
+    "mati",
+    156,
+    -0.007,
+    -0.045,
+    0.032,
+    6
+   ],
+   [
+    "r26x",
+    "x",
+    52,
+    0.017,
+    -0.075,
+    0.124,
+    12
+   ],
+   [
+    "r26x",
+    "x",
+    104,
+    -0.049,
+    -0.085,
+    -0.013,
+    10
+   ],
+   [
+    "r26x",
+    "x",
+    156,
+    0.002,
+    -0.017,
+    0.02,
+    8
+   ],
+   [
+    "r52x",
+    "mati",
+    52,
+    -0.002,
+    -0.09,
+    0.093,
+    8
+   ],
+   [
+    "r52x",
+    "mati",
+    104,
+    0.086,
+    0.051,
+    0.129,
+    7
+   ],
+   [
+    "r52x",
+    "mati",
+    156,
+    0,
+    -0.049,
+    0.032,
+    5
+   ],
+   [
+    "r52x",
+    "x",
+    52,
+    -0.067,
+    -0.165,
+    0.05,
+    11
+   ],
+   [
+    "r52x",
+    "x",
+    104,
+    -0.099,
+    -0.135,
+    -0.053,
+    9
+   ],
+   [
+    "r52x",
+    "x",
+    156,
+    -0.029,
+    -0.081,
+    0.041,
+    7
+   ],
+   [
+    "dd",
+    "mati",
+    52,
+    0.022,
+    -0.024,
+    0.08,
+    9
+   ],
+   [
+    "dd",
+    "mati",
+    104,
+    0.049,
+    0.008,
+    0.086,
+    8
+   ],
+   [
+    "dd",
+    "mati",
+    156,
+    -0.034,
+    -0.07,
+    0.002,
+    6
+   ],
+   [
+    "dd",
+    "x",
+    52,
+    -0.026,
+    -0.068,
+    0.016,
+    13
+   ],
+   [
+    "dd",
+    "x",
+    104,
+    0.01,
+    -0.02,
+    0.047,
+    11
+   ],
+   [
+    "dd",
+    "x",
+    156,
+    0.075,
+    0.024,
+    0.149,
+    9
+   ],
+   [
+    "logVol",
+    "mati",
+    52,
+    -0.014,
+    -0.08,
+    0.069,
+    9
+   ],
+   [
+    "logVol",
+    "mati",
+    104,
+    0.03,
+    -0.008,
+    0.066,
+    8
+   ],
+   [
+    "logVol",
+    "mati",
+    156,
+    -0.022,
+    -0.036,
+    -0.007,
+    6
+   ],
+   [
+    "logVol",
+    "x",
+    52,
+    -0.114,
+    -0.17,
+    -0.064,
+    13
+   ],
+   [
+    "logVol",
+    "x",
+    104,
+    -0.086,
+    -0.145,
+    -0.023,
+    11
+   ],
+   [
+    "logVol",
+    "x",
+    156,
+    -0.045,
+    -0.107,
+    0.021,
+    9
+   ]
+  ],
+  "kelompok": {
+   "umurPts": {
+    "52": [
+     {
+      "label": "0–2 poin",
+      "n": 514,
+      "tanggal": 12,
+      "dMati": 0.019,
+      "dMenang": -0.005,
+      "kali": 0.91,
+      "lebihBaik": 4
+     },
+     {
+      "label": "3–5 poin",
+      "n": 985,
+      "tanggal": 13,
+      "dMati": 0.018,
+      "dMenang": -0.006,
+      "kali": 0.864,
+      "lebihBaik": 2
+     },
+     {
+      "label": "6–7 poin",
+      "n": 1359,
+      "tanggal": 12,
+      "dMati": -0.014,
+      "dMenang": 0.002,
+      "kali": 1.078,
+      "lebihBaik": 10
+     },
+     {
+      "label": "8–10 poin",
+      "n": 215,
+      "tanggal": 6,
+      "dMati": -0.027,
+      "dMenang": 0.01,
+      "kali": 1.253,
+      "lebihBaik": 6
+     }
+    ],
+    "156": [
+     {
+      "label": "0–2 poin",
+      "n": 319,
+      "tanggal": 8,
+      "dMati": 0.015,
+      "dMenang": -0.032,
+      "kali": 0.891,
+      "lebihBaik": 2
+     },
+     {
+      "label": "3–5 poin",
+      "n": 691,
+      "tanggal": 9,
+      "dMati": 0.025,
+      "dMenang": 0.017,
+      "kali": 0.947,
+      "lebihBaik": 3
+     },
+     {
+      "label": "6–7 poin",
+      "n": 503,
+      "tanggal": 8,
+      "dMati": -0.033,
+      "dMenang": -0.006,
+      "kali": 1.003,
+      "lebihBaik": 5
+     },
+     {
+      "label": "8–10 poin",
+      "n": 21,
+      "tanggal": 2,
+      "dMati": -0.177,
+      "dMenang": 0.196,
+      "kali": 3.972,
+      "lebihBaik": 2
+     }
+    ]
+   },
+   "age": {
+    "52": [
+     {
+      "label": "di bawah 2 tahun",
+      "n": 1485,
+      "tanggal": 13,
+      "dMati": 0.021,
+      "dMenang": -0.007,
+      "kali": 0.876,
+      "lebihBaik": 2
+     },
+     {
+      "label": "2–4 tahun",
+      "n": 1081,
+      "tanggal": 12,
+      "dMati": -0.009,
+      "dMenang": -0.003,
+      "kali": 1.043,
+      "lebihBaik": 7
+     },
+     {
+      "label": "4 tahun atau lebih",
+      "n": 510,
+      "tanggal": 8,
+      "dMati": -0.044,
+      "dMenang": 0.038,
+      "kali": 1.208,
+      "lebihBaik": 7
+     }
+    ],
+    "156": [
+     {
+      "label": "di bawah 2 tahun",
+      "n": 1005,
+      "tanggal": 9,
+      "dMati": 0.027,
+      "dMenang": -0.004,
+      "kali": 0.921,
+      "lebihBaik": 3
+     },
+     {
+      "label": "2–4 tahun",
+      "n": 457,
+      "tanggal": 8,
+      "dMati": -0.024,
+      "dMenang": -0.01,
+      "kali": 0.98,
+      "lebihBaik": 4
+     },
+     {
+      "label": "4 tahun atau lebih",
+      "n": 75,
+      "tanggal": 4,
+      "dMati": -0.153,
+      "dMenang": 0.055,
+      "kali": 2.28,
+      "lebihBaik": 4
+     }
+    ]
+   },
+   "momPts": {
+    "52": [
+     {
+      "label": "kalah di 6 dan 12 bulan",
+      "n": 1492,
+      "tanggal": 11,
+      "dMati": -0.007,
+      "dMenang": 0.034,
+      "kali": 1.068,
+      "lebihBaik": 9
+     },
+     {
+      "label": "menang di salah satu",
+      "n": 460,
+      "tanggal": 11,
+      "dMati": -0.024,
+      "dMenang": -0.025,
+      "kali": 0.95,
+      "lebihBaik": 5
+     },
+     {
+      "label": "menang di keduanya",
+      "n": 305,
+      "tanggal": 10,
+      "dMati": 0.008,
+      "dMenang": -0.003,
+      "kali": 0.994,
+      "lebihBaik": 3
+     }
+    ],
+    "156": [
+     {
+      "label": "kalah di 6 dan 12 bulan",
+      "n": 530,
+      "tanggal": 7,
+      "dMati": -0.017,
+      "dMenang": 0.022,
+      "kali": 0.988,
+      "lebihBaik": 5
+     },
+     {
+      "label": "menang di salah satu",
+      "n": 239,
+      "tanggal": 7,
+      "dMati": 0.005,
+      "dMenang": -0.076,
+      "kali": 0.845,
+      "lebihBaik": 2
+     },
+     {
+      "label": "menang di keduanya",
+      "n": 204,
+      "tanggal": 7,
+      "dMati": 0.03,
+      "dMenang": 0.008,
+      "kali": 0.933,
+      "lebihBaik": 3
+     }
+    ]
+   },
+   "jatuhDalam": {
+    "52": [
+     {
+      "label": "belum jatuh 90%",
+      "n": 1655,
+      "tanggal": 13,
+      "dMati": -0.001,
+      "dMenang": 0.01,
+      "kali": 0.994,
+      "lebihBaik": 7
+     },
+     {
+      "label": "sudah jatuh 90% atau lebih",
+      "n": 1418,
+      "tanggal": 12,
+      "dMati": 0.002,
+      "dMenang": -0.013,
+      "kali": 0.981,
+      "lebihBaik": 5
+     }
+    ],
+    "156": [
+     {
+      "label": "belum jatuh 90%",
+      "n": 916,
+      "tanggal": 9,
+      "dMati": -0.015,
+      "dMenang": 0.018,
+      "kali": 1.067,
+      "lebihBaik": 8
+     },
+     {
+      "label": "sudah jatuh 90% atau lebih",
+      "n": 618,
+      "tanggal": 8,
+      "dMati": 0.022,
+      "dMenang": -0.059,
+      "kali": 0.784,
+      "lebihBaik": 0
+     }
+    ]
+   },
+   "logVol": {
+    "52": [
+     {
+      "label": "di bawah US$1 juta sehari",
+      "n": 524,
+      "tanggal": 10,
+      "dMati": 0.007,
+      "dMenang": 0.031,
+      "kali": 1.153,
+      "lebihBaik": 9
+     },
+     {
+      "label": "US$1–10 juta",
+      "n": 1625,
+      "tanggal": 13,
+      "dMati": -0.008,
+      "dMenang": -0.008,
+      "kali": 1,
+      "lebihBaik": 8
+     },
+     {
+      "label": "US$10–100 juta",
+      "n": 801,
+      "tanggal": 13,
+      "dMati": 0.002,
+      "dMenang": -0.003,
+      "kali": 0.902,
+      "lebihBaik": 3
+     },
+     {
+      "label": "di atas US$100 juta",
+      "n": 109,
+      "tanggal": 7,
+      "dMati": -0.012,
+      "dMenang": 0.048,
+      "kali": 1.326,
+      "lebihBaik": 5
+     }
+    ],
+    "156": [
+     {
+      "label": "di bawah US$1 juta sehari",
+      "n": 326,
+      "tanggal": 7,
+      "dMati": 0.009,
+      "dMenang": 0.038,
+      "kali": 1.166,
+      "lebihBaik": 6
+     },
+     {
+      "label": "US$1–10 juta",
+      "n": 760,
+      "tanggal": 9,
+      "dMati": -0.007,
+      "dMenang": -0.037,
+      "kali": 0.944,
+      "lebihBaik": 3
+     },
+     {
+      "label": "US$10–100 juta",
+      "n": 389,
+      "tanggal": 9,
+      "dMati": -0.003,
+      "dMenang": -0.004,
+      "kali": 0.931,
+      "lebihBaik": 3
+     },
+     {
+      "label": "di atas US$100 juta",
+      "n": 47,
+      "tanggal": 3,
+      "dMati": 0,
+      "dMenang": 0.071,
+      "kali": 2.165,
+      "lebihBaik": 3
+     }
+    ]
+   }
+  }
+ },
+ "fee": null
+}

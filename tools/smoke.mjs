@@ -63,6 +63,11 @@ await page.waitForFunction(() => /Putusan:/.test(document.querySelector('#lab').
 await want('#lab', /Hitungan biasa \(jawaban pasti\)/, 'VaR kuantum tidak muncul');
 if (await drawn('#qv-chart') < 250) fails.push('Grafik skala galat kuantum tidak tergambar');
 await snap('#sec-lab + section', 'lab');
+// Rapor uji mundur: enam klaim, tiap klaim punya putusan tertulis, dan angka dasarnya tampil.
+const bt = await page.evaluate(() => ({ rows: document.querySelectorAll('#bt table tbody tr').length, chips: document.querySelectorAll('#bt table .chip').length, tiles: document.querySelectorAll('#bt .tile .v').length, ivl: document.querySelectorAll('#bt .ivl').length, txt: document.getElementById('bt').textContent }));
+if (bt.tiles !== 4 || bt.chips < 6 || bt.ivl < 6) fails.push('Rapor uji mundur tidak lengkap: ' + JSON.stringify({ tiles: bt.tiles, chips: bt.chips, ivl: bt.ivl }));
+if (/NaN|undefined|null/.test(bt.txt)) fails.push('Rapor uji mundur memuat angka rusak');
+await snap('#sec-uji + section', 'uji');
 
 // 4. AI: pasang kunci tiruan, tes sambungan, lalu komentar lewat aliran SSE
 await page.locator('#set-open').click(); await page.locator('#ai-key').fill('sk-ant-kunci-tiruan-untuk-uji-asap-0000'); await page.locator('#ai-save').click();
