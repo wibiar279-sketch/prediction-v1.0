@@ -11,7 +11,7 @@
 //  Semua ambang dan bobot adalah pilihan rancangan dari riset, BUKAN hasil penyetelan. Yang bisa diuji dari harga diuji mundur terpisah (tools/backtest → content/backtest.js) dan hasilnya hanya dilaporkan, tidak dipakai menyetel.
 //  Riwayat perubahan: lihat CHANGELOG.md.
 // ====================================================================
-export const APP_VER = 'i2 v2.3';
+export const APP_VER = 'i2 v2.3.1';
 export const THEMES = ['gelap', 'terang'];
 export const TAB_KEYS = ['nilai', 'btc', 'analisa', 'skor', 'dana', 'catatan', 'ai'];
 export const DAY = 86400000, YEAR = 365.25 * DAY;
@@ -50,7 +50,7 @@ export const CFG = {
     HIST_TAIL: 12,                     // v1.1: candle mingguan terakhir yang diambil untuk menyambung riwayat tersimpan
     // --- Saringan (tanda bahaya) ---
     MIN_AGE_Y: 2, YOUNG_Y: 4, BEAR_DD: -0.70, BEAR_BEFORE: Date.UTC(2022, 5, 1),
-    MIN_FLOAT: 0.30, MIN_VOL: 1e6, MAX_UNLOCK: 15, DEEP_DD: -0.90, FULL_FLOAT: 0.95,
+    MIN_FLOAT: 0.30, MIN_VOL: 1e6, MAX_UNLOCK: 15, DEEP_DD: -0.90, DD_NEAR: 0.02, FULL_FLOAT: 0.95,
     // --- Rencana beli ---
     PLAN: { kripto: 3, inti: 65, btc: 70, bulan: 18, satMaks: 2 },
     FC_DUE: 365 * DAY

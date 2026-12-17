@@ -89,6 +89,33 @@ ciri itu tetap benar pada tanggal pembentukan sesudah 7 Des 2026; jalankan ulang
 Catatan: halaman menghitung jarak dari puncak dengan harga tertinggi sepanjang masa dari CoinGecko bila ada; uji ini
 memakai harga tertinggi di Binance. Untuk koin yang terdaftar di Binance sesudah puncaknya, halaman lebih keras.
 
+### Pergeseran pada data nyata (17 Des 2026)
+
+Skor 31 koin dihitung dua kali dengan kode skor halaman itu sendiri: v2.2 (commit `f840f96`) dan v2.3. Halaman hasil
+build lalu dijalankan di Chromium dengan data yang sama; 31 dari 31 koin dan urutannya cocok dengan hitungan.
+
+Sumber (semuanya publik): harga, nilai pasar, suplai, dan jarak dari puncak dari CoinGecko; candle mingguan dari arsip
+publik Binance (bulanan sampai 30 Nov, harian 1–16 Des); fee, pendapatan, dan stablecoin dari DefiLlama. Saat itu
+Bitcoin 64% di bawah puncaknya.
+
+| | v2.2 | v2.3 |
+|---|---|---|
+| Bertahan dan masih punya ruang | 5 | 8 |
+| Tahan banting, ruang naik sempit | 11 | 8 |
+| Ruang lebar, rawan mati | 4 | 5 |
+| Lemah di keduanya | 10 | 9 |
+| Gugur di saringan | 1 | 1 |
+
+- Ruang naik: naik di 14 koin, turun di 17. Daya tahan tidak berubah di satu koin pun.
+- Enam koin pindah kelompok: ETH, SOL, LINK (tahan banting → masih punya ruang), TAO dan KAS (lemah → ruang lebar),
+  ADA (ruang lebar → lemah).
+- 17 dari 31 koin sudah jatuh 90% atau lebih dari puncaknya dan mendapat 0 dari 15.
+- **Sembilan koin berada kurang dari 2 poin persen dari batas 90%**: SUI −90,02%, LTC −90,22%, ONDO −90,49%,
+  JUP −90,77%, TON −91,02%, UNI −91,29% di satu sisi; KAS −89,37%, PENDLE −89,05%, NEAR −88,87% di sisi lain.
+  Untuk koin-koin ini 15 poin ditentukan oleh gerak harga sehari, bukan oleh sesuatu yang diuji. Halaman menulisnya
+  di baris kriteria itu (v2.3.1).
+- Ini potret satu hari di tengah pasar turun yang dalam; bukan bukti bahwa kriteria baru meramal lebih baik.
+
 ## Batas, ditulis terang
 
 - **Bukan uji 5–10 tahun.** Data hanya cukup untuk 1–3 tahun; halaman ini menuju jangka yang lebih panjang.

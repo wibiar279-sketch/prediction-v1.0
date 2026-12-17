@@ -64,7 +64,7 @@ async function loadHistOne(c, full) {
     let last = null; const old = full ? null : HRAW[c.sym];
     for (let i = 0; i < CFG.BINANCE.length; i++) {
         try {
-            const url = (lim) => `${CFG.BINANCE[i]}/api/v3/klines?symbol=${encodeURIComponent(c.sym)}USDT&interval=1w&limit=${lim}`;
+            const url = (lim) => `${CFG.BINANCE[i]}/api/v3/klines?symbol=${encodeURIComponent(c.bn || c.sym)}USDT&interval=1w&limit=${lim}`;
             let raw = old ? histMerge(old, candlesOf(await getJson(url(CFG.HIST_TAIL), 15000))) : null;
             if (!raw) raw = candlesOf(await getJson(url(1000), 15000));
             if (raw.length) { HRAW[c.sym] = raw; S.hist[c.sym] = histFrom(raw); return true; }

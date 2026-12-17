@@ -1,5 +1,21 @@
 # Riwayat perubahan
 
+## 2.3.1 — 17 Des 2026
+
+Halaman untuk pertama kalinya dijalankan dengan data nyata (bukan data tiruan uji asap). Tiga cacat terlihat dan diperbaiki.
+
+### Diperbaiki
+- **TON berganti nama jadi Gram di Binance (29 Jun 2026).** Halaman masih meminta `TONUSDT`, sehingga riwayat harga,
+  candle langsung, dan kedalaman pasarnya kosong. Koin kini punya isian `bn` (simbol pasangan di Binance); `sym` tetap
+  `TON` supaya catatan dan isian tersimpan tetap terbaca. Riwayat di bawah nama baru baru 25 minggu.
+- **Fee Render tidak ditemukan.** DefiLlama mencatatnya sebagai "Render Network BME"; nama itu ditambahkan.
+
+### Ditambah
+- **Catatan "dekat batas" pada kriteria "belum jatuh 90% dari puncak".** Kriteria ini hanya dua tingkat (15 atau 0).
+  Bila harga kurang dari 2 poin persen dari batas, barisnya menulis bahwa poin itu bisa berbalik dalam sehari.
+  Pada 17 Des 2026, 9 dari 31 koin berada di jarak itu.
+- `research/README.md`: pergeseran skor v2.2 → v2.3 pada data nyata 31 koin, beserta sumbernya.
+
 ## 2.3 — 17 Des 2026
 
 ### Diubah (skor "Ruang naik")

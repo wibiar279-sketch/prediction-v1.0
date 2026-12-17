@@ -8,7 +8,7 @@ import { $, cssVar, esc, setHtml, setText } from '../core/dom.js';
 import { BLN, mny, mnyAxis, nf, pct, tgl } from '../core/format.js';
 import { errTxt } from '../core/net.js';
 import { hashStr } from '../core/rng.js';
-import { S, coinOf } from '../core/state.js';
+import { S, bnOf, coinOf } from '../core/state.js';
 import { clamp } from '../core/util.js';
 import { TF, klineStream, loadKlines, mergeKline, tfOf } from '../data/klines.js';
 import { coneBacktest, coneOf, emaOf } from '../domain/forecast.js';
@@ -189,7 +189,7 @@ function renderPcRead() {
 function renderPc() {
     if (!$('pc')) return;
     const pref = S.cfg.pc, c = coinOf(S.sel);
-    setText('pc-sym', (c ? c.name + ' • ' : '') + S.sel + '/USDT');
+    setText('pc-sym', (c ? c.name + ' • ' : '') + bnOf(S.sel) + '/USDT');
     setHtml('pc-tf', TF.map((f) => '<button type="button" data-tf="' + f.k + '"' + (f.k === tfOf(pref.tf).k ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + f.nama + '</button>').join(''));
     const tg = (k, on, label, sw) => '<button type="button" class="tool" data-pc="' + k + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + (sw || '') + label + '</button>';
     setHtml('pc-tools', '<div class="seg" role="group" aria-label="Bentuk grafik"><button type="button" data-pc="candle"' + (pref.tipe === 'candle' ? ' class="on"' : '') + '>Candle</button><button type="button" data-pc="garis"' + (pref.tipe === 'garis' ? ' class="on"' : '') + '>Garis</button></div>'

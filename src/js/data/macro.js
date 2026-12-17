@@ -2,7 +2,7 @@ import { CFG } from '../config.js';
 import { emit } from '../core/bus.js';
 import { tgl } from '../core/format.js';
 import { errTxt, getJson } from '../core/net.js';
-import { S, coinOf, srcSet } from '../core/state.js';
+import { S, bnOf, coinOf, srcSet } from '../core/state.js';
 import { fin, low, str } from '../core/util.js';
 import { HRAW, histMerge } from './history.js';
 import { pos } from './markets.js';
@@ -95,7 +95,7 @@ export async function loadDepth(sym) {
     if (!c || S.busy.depth || (cur && Date.now() - cur.ts < 600000) || (S.hist[sym] && S.hist[sym].none)) return;
     S.busy.depth = sym; let why = 'kosong';
     for (let i = 0; i < CFG.BINANCE.length; i++) {
-        try { const v = depthOf(await getJson(`${CFG.BINANCE[i]}/api/v3/depth?symbol=${encodeURIComponent(sym)}USDT&limit=1000`, 15000)); if (v) { S.depth[sym] = Object.assign(v, { ts: Date.now() }); why = ''; break; } }
+        try { const v = depthOf(await getJson(`${CFG.BINANCE[i]}/api/v3/depth?symbol=${encodeURIComponent(bnOf(sym))}USDT&limit=1000`, 15000)); if (v) { S.depth[sym] = Object.assign(v, { ts: Date.now() }); why = ''; break; } }
         catch (e) { why = errTxt(e); if (e.status === 400) break; }
     }
     if (why) S.depth[sym] = { err: why, ts: Date.now() };

@@ -17,6 +17,7 @@ export const ETF_FLOW = { asof: '1 Des 2026', rows: [['2024', 35.2], ['2025', 21
     src: [['The Block, 1 Des 2026', 'https://theblock.co/news/markets/2026-12-01-spot-bitcoin-etfs-report-worst-month-on-record-november-447656'], ['Cointelegraph, 1 Des 2026', 'https://cointelegraph.com/markets/btc-etf-november-worst-month-6-2-billion-outflow']] };
 // Daftar pantau awal. BUKAN anjuran beli: ini koin yang cukup besar atau cukup sering disebut untuk layak DIPERIKSA.
 //  sym   : simbol di Binance (pasangan USDT).      cg: id di CoinGecko.
+//  bn    : simbol pasangan di Binance bila sudah berbeda dari sym (TON berganti nama jadi GRAM pada 29 Jun 2026). sym tidak diubah supaya isian tersimpan tetap terbaca.
 //  type  : 'uang' (alat bayar / penyimpan nilai), 'rantai' (jaringan), 'aplikasi' (berjalan di atas jaringan).
 //  ll    : nama di daftar fee DefiLlama.           chain: nama jaringan di data stablecoin DefiLlama.
 //  etf   : punya ETF spot di AS per Sep 2026 (riset).   cfx: masuk indeks CFX10 Indonesia per Agu 2026 (riset).
@@ -39,13 +40,13 @@ export const COINS = [
     { sym: 'HBAR', name: 'Hedera', cg: 'hedera-hashgraph', type: 'rantai', sek: 'jaringan', ll: ['hedera'], chain: 'Hedera', etf: true, accr: 1, since: 2019 },
     { sym: 'LTC', name: 'Litecoin', cg: 'litecoin', type: 'uang', sek: 'pembayaran', ll: ['litecoin'], etf: true, since: 2012, gh: 'litecoin-project/litecoin' },
     { sym: 'DOT', name: 'Polkadot', cg: 'polkadot', type: 'rantai', sek: 'jaringan', ll: ['polkadot'], chain: 'Polkadot', etf: true, accr: 1, since: 2020, gh: 'paritytech/polkadot-sdk' },
-    { sym: 'TON', name: 'Toncoin', cg: 'the-open-network', type: 'rantai', sek: 'jaringan', ll: ['ton'], chain: 'TON', etf: false, accr: 1, since: 2021, gh: 'ton-blockchain/ton' },
+    { sym: 'TON', bn: 'GRAM', name: 'Gram (dulu Toncoin)', cg: 'the-open-network', type: 'rantai', sek: 'jaringan', ll: ['ton'], chain: 'TON', etf: false, accr: 1, since: 2021, gh: 'ton-blockchain/ton' },
     { sym: 'NEAR', name: 'NEAR', cg: 'near', type: 'rantai', sek: 'jaringan', ll: ['near'], chain: 'Near', etf: false, accr: 1, since: 2020, gh: 'near/nearcore' },
     { sym: 'AAVE', name: 'Aave', cg: 'aave', type: 'aplikasi', sek: 'pinjam-meminjam', ll: ['aave'], etf: false, accr: 2, since: 2020, gh: 'aave-dao/aave-v3-origin' },
     { sym: 'UNI', name: 'Uniswap', cg: 'uniswap', type: 'aplikasi', sek: 'bursa tanpa perantara', ll: ['uniswap'], etf: false, accr: 2, since: 2020, gh: 'Uniswap/v4-core' },
     { sym: 'ONDO', name: 'Ondo', cg: 'ondo-finance', type: 'aplikasi', sek: 'aset nyata ditokenkan', ll: ['ondo finance', 'ondo'], etf: false, accr: 0, since: 2024.04 },
     { sym: 'TAO', name: 'Bittensor', cg: 'bittensor', type: 'rantai', sek: 'AI', ll: ['bittensor'], etf: false, accr: 1, since: 2023.2, gh: 'opentensor/bittensor' },
-    { sym: 'RENDER', name: 'Render', cg: 'render-token', type: 'aplikasi', sek: 'sewa komputer (DePIN)', ll: ['render'], etf: false, accr: 1, since: 2020 },
+    { sym: 'RENDER', name: 'Render', cg: 'render-token', type: 'aplikasi', sek: 'sewa komputer (DePIN)', ll: ['render', 'render network', 'render network bme'], etf: false, accr: 1, since: 2020 },
     { sym: 'ARB', name: 'Arbitrum', cg: 'arbitrum', type: 'rantai', sek: 'jaringan lapis dua', ll: ['arbitrum'], chain: 'Arbitrum', etf: false, accr: 0, since: 2023.2, gh: 'OffchainLabs/nitro' },
     { sym: 'OP', name: 'Optimism', cg: 'optimism', type: 'rantai', sek: 'jaringan lapis dua', ll: ['op mainnet', 'optimism'], chain: 'OP Mainnet', etf: false, accr: 0, since: 2022.42, gh: 'ethereum-optimism/optimism' },
     { sym: 'ENA', name: 'Ethena', cg: 'ethena', type: 'aplikasi', sek: 'dolar sintetis', ll: ['ethena'], etf: false, accr: 1, since: 2024.25 },

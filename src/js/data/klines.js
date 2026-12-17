@@ -8,6 +8,7 @@
 // k = nama rentang di Binance; H = panjang kerucut ramalan (dalam candle); hz = panjang itu dalam kata
 import { CFG, DAY } from '../config.js';
 import { getJson } from '../core/net.js';
+import { bnOf } from '../core/state.js';
 import { clamp } from '../core/util.js';
 
 export const TF = [
@@ -38,7 +39,7 @@ export async function loadKlines(sym, tf, limit) {
     let last = null;
     for (let i = 0; i < CFG.BINANCE.length; i++) {
         try {
-            const d = await getJson(`${CFG.BINANCE[i]}/api/v3/klines?symbol=${encodeURIComponent(sym)}USDT&interval=${tf}&limit=${limit || CFG.KL_LIMIT}`, 15000);
+            const d = await getJson(`${CFG.BINANCE[i]}/api/v3/klines?symbol=${encodeURIComponent(bnOf(sym))}USDT&interval=${tf}&limit=${limit || CFG.KL_LIMIT}`, 15000);
             const rows = (Array.isArray(d) ? d : []).map(parseKline).filter(Boolean);
             if (rows.length) return rows;
             last = new Error('kosong');
@@ -51,7 +52,7 @@ export async function loadKlines(sym, tf, limit) {
 //  yang makin panjang; bila tidak ada yang bisa dibuka, beralih ke REST berkala.
 export function klineStream(sym, tf, onKline, onState) {
     let ws = null, closed = false, host = 0, retry = 0, timer = 0, poll = 0;
-    const name = sym.toLowerCase() + 'usdt@kline_' + tf, every = clamp(tfOf(tf).ms / 2, 2000, 30000);
+    const name = bnOf(sym).toLowerCase() + 'usdt@kline_' + tf, every = clamp(tfOf(tf).ms / 2, 2000, 30000);
     const startPoll = () => {
         const tick = () => loadKlines(sym, tf, 2).then((rows) => { if (!closed) { onState('berkala'); rows.forEach((k) => onKline(k)); } }, () => { if (!closed) onState('putus'); });
         tick(); poll = setInterval(tick, every);

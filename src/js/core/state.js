@@ -20,6 +20,7 @@ export const S = {
     risk: null                                             // v2.0: hasil meja risiko terakhir (tidak disimpan)
 };
 export const coinOf = (sym) => S.coins.find((c) => c.sym === sym);
+export const bnOf = (sym) => { const c = coinOf(sym); return (c && c.bn) || sym; };      // simbol pasangan di Binance (lihat content/coins.js)
 export function srcSet(k, st, note) { S.src[k] = { st, note: note || '', ts: Date.now() }; }
 export const fxRate = () => (S.cfg.fx > 0 ? S.cfg.fx : S.fx ? S.fx.r : null);
 // ====================================================================

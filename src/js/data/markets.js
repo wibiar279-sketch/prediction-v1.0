@@ -27,7 +27,7 @@ async function loadPaprika(only) {
     const best = {};
     d.forEach((x) => { const s = String(x.symbol || '').toUpperCase(), r = pos(x.rank); if (r && (!best[s] || r < best[s].rank)) best[s] = x; });
     let n = 0;
-    S.coins.forEach((c) => { if (only && only.indexOf(c.sym) < 0) return; const x = best[c.sym]; if (x) { const m = mkFromCp(x); if (m.price) { S.mk[c.sym] = m; n++; } } });
+    S.coins.forEach((c) => { if (only && only.indexOf(c.sym) < 0) return; const x = best[c.sym] || (c.bn ? best[c.bn] : null); if (x) { const m = mkFromCp(x); if (m.price) { S.mk[c.sym] = m; n++; } } });
     return n;
 }
 export async function loadMarkets() {

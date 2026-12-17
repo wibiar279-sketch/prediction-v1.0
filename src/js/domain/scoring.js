@@ -64,6 +64,8 @@ function ageOf(c, hist, now) {
 }
 const effEtf = (c, m) => (m && typeof m.etf === 'boolean' ? m.etf : typeof c.etf === 'boolean' ? c.etf : null);
 const effAccr = (c, m) => (m && fin(m.accr) ? clamp(Math.round(m.accr), 0, 3) : fin(c.accr) ? c.accr : null);
+// Kriteria "belum jatuh 90%" hanya punya dua tingkat (seperti yang diuji). Di dekat batasnya, gerak harga sehari bisa membalik 15 poin: itu ditulis, bukan disembunyikan.
+const nearDD = (dd) => { const g = Math.abs(dd - CFG.DEEP_DD); return g <= CFG.DD_NEAR ? '; hanya ' + nf(g * 100, g < 0.001 ? 2 : 1) + ' poin persen dari batas ' + Math.round(-CFG.DEEP_DD * 100) + '%, jadi ' + (dd <= CFG.DEEP_DD ? '0' : '15') + ' poin ini bisa berbalik dalam sehari' : ''; };
 const step = (v, table, fb) => { for (let i = 0; i < table.length; i++) { if (v >= table[i][0]) return table[i][1]; } return fb; };
 
 // Hasil 6 dan 12 bulan dibanding Bitcoin: w = berapa dari dua jangka itu koin ini unggul. Sejak v2.3 ini keterangan, bukan poin
@@ -139,7 +141,7 @@ function scoreOf(c, d) {
     // persis seperti yang diuji; menambah tingkat berarti menyetel sesuatu yang tidak pernah diuji.
     const ddv = d.mk && d.mk.price && d.mk.ath ? ddOf(d) : histStale(d.hist, d.now) ? null : ddOf(d);
     up.push(ddv == null ? it('utuh', 'Belum jatuh 90% dari puncak', 15, null, 'tidak tersedia', 'sedang', '')
-        : it('utuh', 'Belum jatuh 90% dari puncak', 15, ddv <= CFG.DEEP_DD ? 0 : 15, ddv > -0.005 ? 'harga di puncaknya' : 'harga ' + pct(ddv, 0) + ' dari puncaknya', 'sedang',
+        : it('utuh', 'Belum jatuh 90% dari puncak', 15, ddv <= CFG.DEEP_DD ? 0 : 15, (ddv > -0.005 ? 'harga di puncaknya' : 'harga ' + pct(ddv, 0) + ' dari puncaknya') + nearDD(ddv), 'sedang',
             'Koin yang sudah jatuh ' + Math.round(-CFG.DEEP_DD * 100) + '% atau lebih jarang mengejar Bitcoin lagi. Masuk skor di v2.3, sesudah hasil uji mundur dilihat: uji itu bukan lagi bukti bebas untuk kriteria ini.'));
     up.push(info('tumbuh', 'Uang yang dipakai di jaringannya bertambah', !st || !fin(st.yoy) ? (c.chain ? (st ? 'stablecoin ' + big(st.now) + '; perubahan setahun tidak tersedia' : 'tidak tersedia') : 'tidak berlaku (bukan jaringan)') : 'stablecoin di ' + c.chain + ' ' + big(st.now) + ', ' + pct(st.yoy, 0) + ' setahun'));
     const mo = momOf(c, d);
