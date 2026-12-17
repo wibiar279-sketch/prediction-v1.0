@@ -143,7 +143,7 @@ const BT_OF = { umur: ['umur'], likuid: ['sepi'], fee: ['fee'], tumbuh: ['stab']
 export function btNote(k) {
     const ks = BT_OF[k]; if (!ks) return '';
     const u = BACKTEST.uji.concat(BACKTEST.fee ? BACKTEST.fee.uji : []).filter((x) => ks.includes(x.k)); if (!u.length) return '';
-    if (u.every((x) => x.putusan === 'terbantah')) return ' Uji mundur halaman ini membantahnya untuk jangka 1–3 tahun: arahnya justru berlawanan. Jangan dibaca sebagai alasan membeli (lihat Rapor uji mundur).';
+    if (u.every((x) => x.putusan === 'terbantah')) return ' Uji mundur halaman ini membantahnya untuk jangka ' + [...new Set(u.map((x) => Math.round(x.h / 52)))].sort().join(' dan ') + ' tahun: arahnya justru berlawanan. Jangan dibaca sebagai alasan membeli (lihat Rapor uji mundur).';
     if (u.every((x) => x.putusan === 'didukung')) return ' Didukung uji mundur halaman ini, efeknya ' + u[0].kekuatan + ' (lihat Rapor uji mundur).';
     if (u.every((x) => x.putusan === 'data kurang')) return ' Uji mundur halaman ini belum punya cukup data untuk memutuskannya.';
     return ' Uji mundur halaman ini belum bisa memastikannya: selang hasilnya masih memuat nol.';
