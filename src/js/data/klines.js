@@ -51,7 +51,7 @@ export async function loadKlines(sym, tf, limit) {
 //  Mengembalikan { close() }. Urutan: tiap alamat WebSocket dicoba; yang pernah tersambung lalu putus dicoba lagi dengan jeda
 //  yang makin panjang; bila tidak ada yang bisa dibuka, beralih ke REST berkala.
 export function klineStream(sym, tf, onKline, onState) {
-    let ws = null, closed = false, host = 0, retry = 0, timer = 0, poll = 0;
+    let ws = null, closed = false, host = 0, retry = 0, timer = 0, poll = 0, guard = 0;
     const name = bnOf(sym).toLowerCase() + 'usdt@kline_' + tf, every = clamp(tfOf(tf).ms / 2, 2000, 30000);
     const startPoll = () => {
         const tick = () => loadKlines(sym, tf, 2).then((rows) => { if (!closed) { onState('berkala'); rows.forEach((k) => onKline(k)); } }, () => { if (!closed) onState('putus'); });
@@ -63,15 +63,18 @@ export function klineStream(sym, tf, onKline, onState) {
         let ok = false;
         try { ws = new WebSocket(CFG.BINANCE_WS[host] + '/ws/' + name); } catch (e) { host++; open(); return; }
         onState('sambung');
-        ws.onopen = () => { ok = true; retry = 0; onState('langsung'); };
+        // Jaringan yang menelan paket (bukan menolak) membuat WebSocket menggantung tanpa pernah "tutup": tanpa batas ini grafik berhenti di "menyambung…"
+        const sock = ws; clearTimeout(guard); guard = setTimeout(() => { if (!ok && !closed && ws === sock) { sock.onclose = sock.onerror = sock.onopen = null; try { sock.close(); } catch (e) { /* sudah tertutup */ } host++; retry = 0; onState('putus'); open(); } }, CFG.WS_OPEN_MS);
+        ws.onopen = () => { ok = true; retry = 0; clearTimeout(guard); onState('langsung'); };
         ws.onmessage = (m) => { try { const d = JSON.parse(m.data), k = d && d.k, c = k ? parseKline([k.t, k.o, k.h, k.l, k.c, k.v]) : null; if (c) onKline(c); } catch (e) { /* pesan yang bukan candle diabaikan */ } };
-        ws.onerror = () => { try { ws.close(); } catch (e) { /* sudah tertutup */ } };
+        ws.onerror = () => { try { sock.close(); } catch (e) { /* sudah tertutup */ } };
         ws.onclose = () => {
+            clearTimeout(guard);
             if (closed) return;
             if (!ok || retry >= 3) { host++; retry = 0; } else retry++;
             onState('putus'); timer = setTimeout(open, ok ? Math.min(15000, 1000 * Math.pow(2, retry)) : 60);
         };
     };
     open();
-    return { close() { closed = true; clearTimeout(timer); clearInterval(poll); if (ws) { try { ws.close(); } catch (e) { /* sudah tertutup */ } } } };
+    return { close() { closed = true; clearTimeout(timer); clearTimeout(guard); clearInterval(poll); if (ws) { try { ws.close(); } catch (e) { /* sudah tertutup */ } } } };
 }

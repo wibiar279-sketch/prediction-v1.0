@@ -14,7 +14,7 @@ import { TF, klineStream, loadKlines, mergeKline, tfOf } from '../data/klines.js
 import { coneBacktest, coneOf, emaOf } from '../domain/forecast.js';
 import { saveCfg } from './actions.js';
 import { prepCanvas } from './chart.js';
-import { hexA, niceTicks, onColor } from './plot.js';
+import { hexA, niceTicks, onColor, timeTicks } from './plot.js';
 
 let pcStream = null, pcSeq = 0, pcGeo = null, pcDrag = null, pcRaf = 0, pcSeen = true, pcNewSince = 0;
 const PC_H = () => (window.innerWidth < 640 ? 340 : 440);
@@ -93,7 +93,7 @@ export function pcDraw() {
     ctx.font = "11.5px 'DM Mono', monospace"; ctx.textBaseline = 'middle';
     if (!rows.length) {
         pcGeo = null; ctx.fillStyle = mute; ctx.textAlign = 'center'; ctx.font = "13px 'Plus Jakarta Sans', sans-serif";
-        ctx.fillText(P.st === 'muat' ? 'Memuat candle…' : P.st === 'none' ? 'Pasangan ' + P.sym + '/USDT tidak diperdagangkan di Binance: grafik ini tidak tersedia.' : P.st === 'err' ? 'Candle tidak bisa dimuat (' + P.err + ').' : '', W / 2, H / 2);
+        ctx.fillText(P.st === 'muat' ? 'Memuat candle…' : P.st === 'none' ? 'Pasangan ' + bnOf(P.sym) + '/USDT tidak diperdagangkan di Binance: grafik ini tidak tersedia.' : P.st === 'err' ? 'Candle tidak bisa dimuat (' + P.err + ').' : '', W / 2, H / 2);
         setHtml('pc-ohlc', ''); return;
     }
     const f = tfOf(P.tf), nAll = rows.length, lastRow = rows[nAll - 1], fut = pref.cone && P.cone && P.off === 0 ? f.H : 0;
@@ -112,7 +112,12 @@ export function pcDraw() {
     ticks.forEach((v) => { const yy = Math.round(y(v)) + 0.5; if (yy < padT || yy > padT + priceH) return; ctx.strokeStyle = line; ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(right, yy); ctx.stroke(); if (Math.abs(yy - lastY) > 12) { ctx.fillStyle = mute; ctx.fillText(mnyAxis(v), right + 6, yy); } });
     // sumbu waktu
     const every = Math.max(1, Math.ceil(84 / cw)); ctx.textAlign = 'center'; ctx.fillStyle = mute;
-    for (let i = i1 - (i1 % every); i >= i0; i -= every) { const xx = x(i); if (xx < padL + 30 || xx > right - 30) continue; ctx.fillText(pcTime(rows[i].t, f.ms), xx, H - axisH / 2); }
+    if (f.ms < DAY) {                                                    // intrahari: langkah waktu bulat, tanggal ditulis di candle pertama tiap hari
+        const vis = (gap) => { let lastX = -1e9; return timeTicks(rows, i0, i1, (gap / cw) * f.ms).filter((k) => { const xx = x(k.i); if (xx < padL + 18 || xx > right - 30 || xx - lastX < gap - 6) return false; lastX = xx; return true; }); };
+        let tks = vis(84); for (const gap of [58, 46]) if (tks.length < 2) { const alt = vis(gap); if (alt.length > tks.length) tks = alt; }                // layar sempit: candle hanya menempati separuh kanvas, jadi tanda dirapatkan supaya sumbu tidak kosong
+        tks.forEach((k) => { const d = new Date(rows[k.i].t); ctx.fillStyle = k.day ? ink2 : mute; ctx.fillText(k.day ? d.getDate() + ' ' + BLN[d.getMonth()] : pcTime(rows[k.i].t, f.ms), x(k.i), H - axisH / 2); });
+        ctx.fillStyle = mute;
+    } else for (let i = i1 - (i1 % every); i >= i0; i -= every) { const xx = x(i); if (xx < padL + 30 || xx > right - 30) continue; ctx.fillText(pcTime(rows[i].t, f.ms), xx, H - axisH / 2); }
     if (fut) { ctx.fillStyle = ink2; ctx.fillText('+' + f.hz, clamp(x(nAll - 1 + fut), padL + 30, right - 26), H - axisH / 2); ctx.strokeStyle = line; ctx.beginPath(); const xn = Math.round(x(nAll - 1) + cw / 2) + 0.5; ctx.moveTo(xn, padT); ctx.lineTo(xn, volBot); ctx.stroke(); }
     // volume (panel sendiri)
     const bw = Math.max(1, Math.min(24, cw - (cw > 4 ? 2 : 0.5)));
@@ -181,7 +186,7 @@ function renderPcRead() {
         h += tile(V[0], 'Uji maju kerucut (' + nf(bt.n) + ' titik masa lalu)', V[1], 'Pita 90% memuat <b>' + nf(bt.cov90 * 100) + '%</b> hasil nyata (seharusnya ±90%); pita 50% memuat ' + nf(bt.cov50 * 100) + '%. Pembanding "gejolak dianggap tetap": ' + nf(bt.covNaive * 100) + '%. ' + V[2] + ' Titik uji saling tumpang-tindih, jadi buktinya setara ±' + nf(bt.nEff) + ' titik bebas.');
         if (bt.dirN >= 12 && bt.dir) { const coin = bt.dir.lo <= 0.5 && bt.dir.hi >= 0.5; h += tile(coin ? '' : 'c-warn', 'Bisakah arahnya ditebak?', coin ? 'Tidak lebih baik dari lempar koin' : nf(bt.dir.p * 100) + '% searah', '"Ikut arah ' + esc(f.hz) + ' terakhir" benar ' + nf(bt.dirHit) + ' dari ' + nf(bt.dirN) + ' kali (' + nf(bt.dir.p * 100) + '%; selang 95%: ' + nf(bt.dir.lo * 100) + '–' + nf(bt.dir.hi * 100) + '%). ' + (coin ? 'Selang itu memuat 50%: tidak ada bukti arah bisa diramal dari grafik ini.' : 'Selang itu tidak memuat 50%, tetapi contohnya sedikit dan biaya transaksi belum dihitung: jangan dijadikan alasan berdagang.')); }
     }
-    h += '<p class="small mute">Untuk pegangan 5–10 tahun, gerak detik sampai jam adalah derau. Pakai grafik ini untuk memahami <b>seberapa liar</b> koin ini bergerak dan memilih waktu mencicil dengan tenang, bukan untuk keluar-masuk. Sumber: candle ' + esc(P.sym) + '/USDT Binance; jam mengikuti perangkat Anda.</p>';
+    h += '<p class="small mute">Untuk pegangan 5–10 tahun, gerak detik sampai jam adalah derau. Pakai grafik ini untuk memahami <b>seberapa liar</b> koin ini bergerak dan memilih waktu mencicil dengan tenang, bukan untuk keluar-masuk. Sumber: candle ' + esc(bnOf(P.sym)) + '/USDT Binance; jam mengikuti perangkat Anda.</p>';
     setHtml('pc-read', h);
     setHtml('pc-table', '<div style="overflow-x:auto"><table class="plain-table"><thead><tr><th scope="col">Waktu buka</th><th scope="col" class="r">Buka</th><th scope="col" class="r">Tertinggi</th><th scope="col" class="r">Terendah</th><th scope="col" class="r">Tutup</th><th scope="col" class="r">Volume (' + esc(P.sym) + ')</th></tr></thead><tbody>'
         + rows.slice(-24).reverse().map((r) => '<tr><td class="num">' + esc(pcTime(r.t, f.ms, true)) + '</td><td class="r num">' + pxTxt(r.o) + '</td><td class="r num">' + pxTxt(r.h) + '</td><td class="r num">' + pxTxt(r.l) + '</td><td class="r num">' + pxTxt(r.c) + '</td><td class="r num">' + nf(r.v, r.v >= 100 ? 0 : 2) + '</td></tr>').join('') + '</tbody></table></div>');

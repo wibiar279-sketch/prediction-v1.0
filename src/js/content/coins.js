@@ -8,16 +8,20 @@ export const BASE = [
 ];
 export const ETF_ASOF = 'Sep 2026', CFX_ASOF = 'Agu 2026';
 // Arus dana ETF spot Bitcoin di AS. Tidak ada sumber gratis yang bisa dibaca browser, jadi ini CATATAN BERTANGGAL dari berita, bukan data hidup.
-// The Fed: CADANGAN bila data NY Fed tidak terjangkau. Catatan bertanggal, diperiksa 9 Des 2026 pagi (WIB) dari beberapa sumber berita.
-export const FED_NOTE = { asof: '9 Des 2026', lo: 3.75, hi: 4.00,
-    txt: 'Target 3,75–4,00% sejak dinaikkan 0,25 poin pada 16 Sep 2026 (ditahan 28 Okt 2026). Ketua: Kevin Warsh sejak 22 Mei 2026. Rapat 8–9 Des 2026 diumumkan 10 Des pukul 02.00 WIB; saat halaman ini dibuat hasilnya BELUM keluar, dan pasar berjangka memperkirakan kenaikan 0,25 poin ke 4,00–4,25%. Rapat sesudahnya 26–27 Jan 2027.',
-    src: [['KPMG, pratinjau rapat Des 2026', 'https://kpmg.com/us/en/articles/2026/december-2026-fed-primer.html'], ['Jadwal dan riwayat keputusan 2026', 'https://interestratedecision.com/fed/december-2026/']] };
+// The Fed: CADANGAN bila data NY Fed tidak terjangkau. Catatan bertanggal, diperiksa 17 Des 2026 dari beberapa sumber berita.
+//  next = saat hasil rapat berikutnya keluar (27 Jan 2027 pukul 14.00 waktu New York). Sesudah itu halaman menandai catatan ini usang.
+export const FED_NOTE = { asof: '17 Des 2026', lo: 4.00, hi: 4.25, next: Date.UTC(2027, 0, 27, 19), nextTxt: '26–27 Jan 2027',
+    txt: 'Target 4,00–4,25% sejak dinaikkan 0,25 poin pada 9 Des 2026 (berlaku 10 Des, suara 12–0). Itu kenaikan kedua tahun 2026 sesudah 16 Sep; sepanjang Jan–Jul 2026 target ditahan di 3,50–3,75%. Ketua: Kevin Warsh sejak 22 Mei 2026. Rapat berikutnya 26–27 Jan 2027.',
+    src: [['Advisor Perspectives, keputusan 9 Des 2026', 'https://www.advisorperspectives.com/dshort/updates/2026/12/09/feds-interest-rate-decision-december-9-2026'], ['The Fed, kalender rapat FOMC', 'https://www.federalreserve.gov/monetarypolicy/fomccalendars.htm']] };
+// Catatan yang dibuat sebelum sebuah rapat tidak boleh diam-diam dibaca sebagai keadaan sesudah rapat itu
+export const fedNoteLate = (now) => (now > FED_NOTE.next ? 'Catatan ini dibuat sebelum rapat ' + FED_NOTE.nextTxt + ': hasil rapat itu belum tercatat di sini.' : '');
 export const ETF_FLOW = { asof: '1 Des 2026', rows: [['2024', 35.2], ['2025', 21.4], ['Jun 2026', -4.51], ['Nov 2026', -6.2]],
     note: 'November 2026 adalah arus keluar bulanan terbesar sejak ETF ini terbit (Januari 2024); rekor sebelumnya Juni 2026. Angka dari SoSoValue lewat The Block dan Cointelegraph.',
     src: [['The Block, 1 Des 2026', 'https://theblock.co/news/markets/2026-12-01-spot-bitcoin-etfs-report-worst-month-on-record-november-447656'], ['Cointelegraph, 1 Des 2026', 'https://cointelegraph.com/markets/btc-etf-november-worst-month-6-2-billion-outflow']] };
 // Daftar pantau awal. BUKAN anjuran beli: ini koin yang cukup besar atau cukup sering disebut untuk layak DIPERIKSA.
 //  sym   : simbol di Binance (pasangan USDT).      cg: id di CoinGecko.
 //  bn    : simbol pasangan di Binance bila sudah berbeda dari sym (TON berganti nama jadi GRAM pada 29 Jun 2026). sym tidak diubah supaya isian tersimpan tetap terbaca.
+//  bnOld : simbol pasangan LAMA di Binance bila pasangannya pernah berganti nama 1:1; riwayat mingguan sebelum pergantian disambung dari sana (histStitch).
 //  type  : 'uang' (alat bayar / penyimpan nilai), 'rantai' (jaringan), 'aplikasi' (berjalan di atas jaringan).
 //  ll    : nama di daftar fee DefiLlama.           chain: nama jaringan di data stablecoin DefiLlama.
 //  etf   : punya ETF spot di AS per Sep 2026 (riset).   cfx: masuk indeks CFX10 Indonesia per Agu 2026 (riset).
@@ -40,13 +44,13 @@ export const COINS = [
     { sym: 'HBAR', name: 'Hedera', cg: 'hedera-hashgraph', type: 'rantai', sek: 'jaringan', ll: ['hedera'], chain: 'Hedera', etf: true, accr: 1, since: 2019 },
     { sym: 'LTC', name: 'Litecoin', cg: 'litecoin', type: 'uang', sek: 'pembayaran', ll: ['litecoin'], etf: true, since: 2012, gh: 'litecoin-project/litecoin' },
     { sym: 'DOT', name: 'Polkadot', cg: 'polkadot', type: 'rantai', sek: 'jaringan', ll: ['polkadot'], chain: 'Polkadot', etf: true, accr: 1, since: 2020, gh: 'paritytech/polkadot-sdk' },
-    { sym: 'TON', bn: 'GRAM', name: 'Gram (dulu Toncoin)', cg: 'the-open-network', type: 'rantai', sek: 'jaringan', ll: ['ton'], chain: 'TON', etf: false, accr: 1, since: 2021, gh: 'ton-blockchain/ton' },
+    { sym: 'TON', bn: 'GRAM', bnOld: 'TON', name: 'Gram (dulu Toncoin)', cg: 'the-open-network', type: 'rantai', sek: 'jaringan', ll: ['ton'], chain: 'TON', etf: false, accr: 1, since: 2021, gh: 'ton-blockchain/ton' },
     { sym: 'NEAR', name: 'NEAR', cg: 'near', type: 'rantai', sek: 'jaringan', ll: ['near'], chain: 'Near', etf: false, accr: 1, since: 2020, gh: 'near/nearcore' },
     { sym: 'AAVE', name: 'Aave', cg: 'aave', type: 'aplikasi', sek: 'pinjam-meminjam', ll: ['aave'], etf: false, accr: 2, since: 2020, gh: 'aave-dao/aave-v3-origin' },
     { sym: 'UNI', name: 'Uniswap', cg: 'uniswap', type: 'aplikasi', sek: 'bursa tanpa perantara', ll: ['uniswap'], etf: false, accr: 2, since: 2020, gh: 'Uniswap/v4-core' },
     { sym: 'ONDO', name: 'Ondo', cg: 'ondo-finance', type: 'aplikasi', sek: 'aset nyata ditokenkan', ll: ['ondo finance', 'ondo'], etf: false, accr: 0, since: 2024.04 },
     { sym: 'TAO', name: 'Bittensor', cg: 'bittensor', type: 'rantai', sek: 'AI', ll: ['bittensor'], etf: false, accr: 1, since: 2023.2, gh: 'opentensor/bittensor' },
-    { sym: 'RENDER', name: 'Render', cg: 'render-token', type: 'aplikasi', sek: 'sewa komputer (DePIN)', ll: ['render', 'render network', 'render network bme'], etf: false, accr: 1, since: 2020 },
+    { sym: 'RENDER', bnOld: 'RNDR', name: 'Render', cg: 'render-token', type: 'aplikasi', sek: 'sewa komputer (DePIN)', ll: ['render', 'render network', 'render network bme'], etf: false, accr: 1, since: 2020 },
     { sym: 'ARB', name: 'Arbitrum', cg: 'arbitrum', type: 'rantai', sek: 'jaringan lapis dua', ll: ['arbitrum'], chain: 'Arbitrum', etf: false, accr: 0, since: 2023.2, gh: 'OffchainLabs/nitro' },
     { sym: 'OP', name: 'Optimism', cg: 'optimism', type: 'rantai', sek: 'jaringan lapis dua', ll: ['op mainnet', 'optimism'], chain: 'OP Mainnet', etf: false, accr: 0, since: 2022.42, gh: 'ethereum-optimism/optimism' },
     { sym: 'ENA', name: 'Ethena', cg: 'ethena', type: 'aplikasi', sek: 'dolar sintetis', ll: ['ethena'], etf: false, accr: 1, since: 2024.25 },

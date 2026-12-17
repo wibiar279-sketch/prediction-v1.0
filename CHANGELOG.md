@@ -1,5 +1,43 @@
 # Riwayat perubahan
 
+## 2.3.3 — 17 Des 2026
+
+QC menyeluruh dengan data nyata: 31 koin × 7 tab, semua bagian, 8 rentang grafik dengan candle asli dari arsip publik
+Binance, di layar lebar (1440 px) dan ponsel (390 px). Uji otomatis tidak menemukan teks rusak, kanvas kosong, luberan,
+atau galat konsol; enam cacat di bawah ini baru terlihat saat isinya dibaca.
+
+### Diperbaiki
+- **Kipas "3 tahun ke depan" di Meja risiko tidak sungguh tanpa arah.** Tertulis "arah sengaja dinolkan", tetapi pada
+  data 17 Des 2026 nilai tengahnya naik dari Rp15,0 juta ke Rp19,1 juta dan peluang berakhir di bawah modal hanya 41%.
+  Sebabnya: acak-ulang blok yang tidak melingkar jarang mengambil minggu-minggu di kedua ujung jendela, dan pada jendela
+  pendek (62 minggu, dibatasi SKY) yang kedua ujungnya sedang turun itu menyisakan arah naik palsu. Blok kini melingkar,
+  jadi tiap minggu terambil sama sering: nilai tengah Rp14,9 juta, di bawah modal 51%, kasus buruk 1 dari 20 turun dari
+  Rp4,0 juta ke Rp2,9 juta. Contoh untuk VaR di Lab kuantum memakai cara yang sama dan ikut diperbaiki.
+- **Grafik berhenti di "menyambung…" bila WebSocket menggantung.** Jaringan yang menelan paket (bukan menolaknya) tidak
+  pernah mengirim "tutup", sehingga halaman tidak pernah pindah ke pembaruan berkala. Kini sambungan yang belum terbuka
+  dalam 8 detik dianggap gagal; sesudah kedua alamat gagal, candle diperbarui lewat REST.
+- **Sumbu waktu grafik intrahari.** Labelnya "tiap sekian candle" (02:00, 20:00, 14:00) tanpa tanggal, dan di ponsel
+  sering kosong. Kini langkahnya bulat menurut jam perangkat (15 menit, 1 jam, 6 jam, 12 jam, 1 hari) dan candle pertama
+  tiap hari ditulis tanggalnya.
+- **Catatan The Fed usang.** Masih menulis hasil rapat 8–9 Des "BELUM keluar". Diperbarui: target 4,00–4,25% sejak
+  9 Des 2026. Catatan kini menyimpan tanggal rapat berikutnya, dan sesudah tanggal itu lewat halaman menulis bahwa hasil
+  rapat tersebut belum tercatat (hanya terlihat bila data NY Fed tidak terjangkau).
+- **Keterangan sumber grafik TON** masih menulis TON/USDT; kini GRAM/USDT seperti judulnya.
+
+### Ditambah
+- **Riwayat sebelum ganti nama disambung** (isian `bnOld`): TON dari `TONUSDT` (sejak Agu 2024) dan Render dari
+  `RNDRUSDT` (sejak Nov 2021). Hanya disambung bila pasangan lama berakhir paling lama 2 minggu sebelum pasangan baru
+  mulai dan harganya bersambung (beda di bawah 1,5 kali); MKR → SKY sengaja tidak disambung. Pada data 17 Des 2026 TON
+  kembali punya beta, korelasi, dan perbandingan 1 tahun dengan Bitcoin; Render kembali punya angka 3 dan 5 tahun.
+  **Skor tidak berubah** (31 dari 31 koin sama). Simpanan riwayat di browser dibuang sekali supaya sambungan terambil.
+- Empat uji diri baru (57 seluruhnya): kipas tanpa arah, sambungan riwayat, sumbu waktu, catatan The Fed.
+
+### Yang perlu diingat
+- Sambungan riwayat diuji dengan data arsip Binance, **bukan** dengan API Binance yang hidup: belum dipastikan API itu
+  masih melayani candle pasangan lama. Bila tidak, halaman memakai riwayat pasangan baru saja, seperti sebelumnya.
+- Sambungan langsung dari browser ke Binance, CoinGecko, CoinPaprika, kurs, NY Fed, dan Anthropic tidak bisa diuji dari
+  lingkungan pengembangan ini (jaringannya dibatasi). Tombol "Uji diri" di halaman memeriksanya dari jaringan pemakai.
+
 ## 2.3.2 — 17 Des 2026
 
 ### Diubah (skor "Daya tahan", kriteria fee)

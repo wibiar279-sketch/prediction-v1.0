@@ -89,3 +89,14 @@ test('betaOf: kemiringan dikenali, data terlalu sedikit = null', () => {
     assert.ok(Math.abs(betaOf(x, y) - 0.7) < 0.05);
     assert.equal(betaOf([1, 2], [1, 2]), null);
 });
+
+test('fanOf: jendela pendek yang kedua ujungnya turun tetap tanpa arah (blok melingkar)', () => {
+    // 60 minggu: 3 minggu pertama dan 3 minggu terakhir −10%, sisanya naik sedikit. Blok yang tidak melingkar jarang mengambil ujung-ujung itu,
+    // sehingga nilai tengah 3 tahun naik ±2 kali walau rata-ratanya sudah dinolkan.
+    const R = []; for (let t = 0; t < 60; t++) R.push([t < 3 || t >= 57 ? -0.10 : 0.012 + 0.03 * Math.sin(t * 1.7)]);
+    const f = fanOf(R, [1], 11, true), med = f.q[f.q.length - 1][2];
+    assert.ok(Math.abs(med - 1) < 0.08, 'median 3 tahun ' + med);
+    assert.ok(f.pLoss > 0.42 && f.pLoss < 0.58, 'peluang di bawah modal ' + f.pLoss);
+    const hs = horizonSamples(R, [1], 52, 4000, 5), mean = hs.reduce((a, x) => a + Math.log(1 + x), 0) / hs.length;
+    assert.ok(Math.abs(mean) < 0.02, 'rata-rata log setahun ' + mean);
+});

@@ -16,6 +16,17 @@ import { histOf } from '../domain/scoring.js';
 export const HRAW = {};                                             // simbol → [[t, tertinggi, penutupan], …]; 'PAXG' → [[t, penutupan], …]
 const candlesOf = (d) => (Array.isArray(d) ? d : []).map((k) => [+k[0], +k[2], +k[4]]).filter((k) => k[0] > 0 && k[1] > 0 && k[2] > 0);
 export const histFrom = (raw) => histOf(raw.map((k) => ({ t: k[0], h: k[1], c: k[2] })));
+// Pasangan yang berganti nama di Binance (TON → GRAM, RNDR → RENDER): riwayat sebelum pergantian tersimpan di pasangan lama.
+//  Disambung hanya bila (a) pasangan lama berakhir paling lama 2 minggu sebelum pasangan baru mulai dan (b) harganya bersambung
+//  (penutupan terakhir lama dan penutupan pertama baru berbeda kurang dari 1,5 kali). Bila tidak, riwayat lama dibuang: riwayat pendek
+//  lebih baik daripada riwayat yang salah. Yang sengaja TIDAK disambung: MKR → SKY (satu MKR ditukar 24.000 SKY).
+export function histStitch(oldRaw, raw) {
+    if (!Array.isArray(oldRaw) || !oldRaw.length || !Array.isArray(raw) || !raw.length) return raw;
+    const t0 = raw[0][0], head = oldRaw.filter((k) => k[0] < t0), lastOld = oldRaw[oldRaw.length - 1], r = lastOld[2] / raw[0][2];
+    if (!head.length || lastOld[0] < t0 - 14 * DAY || !(r > 1 / 1.5 && r < 1.5)) return raw;
+    const same = oldRaw.find((k) => k[0] === t0);
+    return head.concat([same ? [t0, Math.max(same[1], raw[0][1]), raw[0][2]] : raw[0]], raw.slice(1));
+}
 export function histMerge(old, tail) {
     if (!Array.isArray(old) || old.length < 3 || !Array.isArray(tail) || tail.length < 3) return null;
     for (let j = 1; j < tail.length; j++) if (!(tail[j][0] > tail[j - 1][0])) return null;
@@ -42,12 +53,12 @@ export function histUnpack(o) {
 export function histCacheWrite() {
     const h = {};
     S.coins.forEach((c) => { const p = HRAW[c.sym] ? histPack(HRAW[c.sym]) : null; if (p) h[c.sym] = p; else if (S.hist[c.sym] && S.hist[c.sym].none) h[c.sym] = { none: 1 }; });
-    if (Object.keys(h).length) lsSet(LS.hist, { v: 1, ts: Date.now(), h, g: HRAW.PAXG ? histPack(HRAW.PAXG) : null });
+    if (Object.keys(h).length) lsSet(LS.hist, { v: 2, ts: Date.now(), h, g: HRAW.PAXG ? histPack(HRAW.PAXG) : null });
 }
 // '' = tidak ada simpanan yang layak; 'fresh' = lebih muda dari 30 menit (jaringan tidak perlu); 'stale' = sampai 7 hari (tampil dulu, lalu disegarkan)
 export function histCacheRead() {
     const c = lsGet(LS.hist, null), age = isObj(c) ? Date.now() - c.ts : NaN;
-    if (!isObj(c) || c.v !== 1 || !(age < CFG.STALE_MS) || age < -60000 || !isObj(c.h)) return '';
+    if (!isObj(c) || c.v !== 2 || !(age < CFG.STALE_MS) || age < -60000 || !isObj(c.h)) return '';
     let n = 0;
     S.coins.forEach((x) => {
         const o = Object.prototype.hasOwnProperty.call(c.h, x.sym) ? c.h[x.sym] : null, raw = o && !o.none ? histUnpack(o) : null;
@@ -66,7 +77,11 @@ async function loadHistOne(c, full) {
         try {
             const url = (lim) => `${CFG.BINANCE[i]}/api/v3/klines?symbol=${encodeURIComponent(c.bn || c.sym)}USDT&interval=1w&limit=${lim}`;
             let raw = old ? histMerge(old, candlesOf(await getJson(url(CFG.HIST_TAIL), 15000))) : null;
-            if (!raw) raw = candlesOf(await getJson(url(1000), 15000));
+            if (!raw) {
+                raw = candlesOf(await getJson(url(1000), 15000));
+                // pasangan lama: bila Binance tidak lagi melayaninya (400) atau jaringan gagal, riwayat pasangan baru saja yang dipakai
+                if (raw.length && c.bnOld) try { raw = histStitch(candlesOf(await getJson(`${CFG.BINANCE[i]}/api/v3/klines?symbol=${encodeURIComponent(c.bnOld)}USDT&interval=1w&limit=1000`, 15000)), raw); } catch (e) { /* tanpa riwayat lama */ }
+            }
             if (raw.length) { HRAW[c.sym] = raw; S.hist[c.sym] = histFrom(raw); return true; }
             last = new Error('kosong');
         } catch (e) {

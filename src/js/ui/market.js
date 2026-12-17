@@ -1,7 +1,7 @@
 import { aiLeft, usdS } from '../ai/budget.js';
 import { aiBusy, aiState } from '../ai/status.js';
 import { DAY } from '../config.js';
-import { FED_NOTE } from '../content/coins.js';
+import { FED_NOTE, fedNoteLate } from '../content/coins.js';
 import { $, esc, setHtml, setText } from '../core/dom.js';
 import { blnTh, curIdr, mny, mnyBig, mnyShort, nf, nfS, pct, tgl, umur } from '../core/format.js';
 import { S, dataOf } from '../core/state.js';
@@ -58,7 +58,7 @@ export function renderMarket(now, rows) {
         + (b ? '<i style="width:' + (fr * 100).toFixed(1) + '%;background:' + col + '"></i><em style="left:' + (fr * 100).toFixed(1) + '%;border-color:' + col + '"></em>' : '') + '</div>'
         + '<div class="small ink2 mt8">' + (b ? 'puncak ' + mny(b.ath) + ' (' + blnTh(b.athT) + '), ' + nf((now - b.athT) / DAY, 0) + ' hari lalu • dasar siklus-siklus lalu: −75% sampai −84%' : 'riwayat harga belum masuk') + '</div></div></div>'
         + stat(fd && fd.dir === 'naik' ? 'c-warn' : fd && fd.dir === 'turun' ? 'c-up' : 'c-info', 'Suku bunga The Fed', fd ? '<span class="num">' + fd.range + '</span>' : '<span class="num">' + nfS(FED_NOTE.lo, 2) + '–' + nfS(FED_NOTE.hi, 2) + '%</span>', '',
-            fd ? (fd.dir ? 'sedang ' + (fd.dir === 'datar' ? 'ditahan' : fd.dir === 'naik' ? 'dinaikkan' : 'diturunkan') + ' (' + (fd.d >= 0 ? '+' : '−') + nf(Math.abs(fd.d), 2) + ' poin dalam 26 minggu) • ' : '') + 'efektif ' + nf(fd.f.eff, 2) + '% per ' + tgl(fd.f.date) + ' • NY Fed' : 'catatan ' + esc(FED_NOTE.asof) + ' (data NY Fed tidak terjangkau)')
+            fd ? (fd.dir ? 'sedang ' + (fd.dir === 'datar' ? 'ditahan' : fd.dir === 'naik' ? 'dinaikkan' : 'diturunkan') + ' (' + (fd.d >= 0 ? '+' : '−') + nf(Math.abs(fd.d), 2) + ' poin dalam 26 minggu) • ' : '') + 'efektif ' + nf(fd.f.eff, 2) + '% per ' + tgl(fd.f.date) + ' • NY Fed' : 'catatan ' + esc(FED_NOTE.asof) + ' (data NY Fed tidak terjangkau' + (fedNoteLate(Date.now()) ? '; sudah lewat rapat ' + esc(FED_NOTE.nextTxt) : '') + ')')
         + stat(m90 != null && m90 < -0.01 ? 'c-dn' : m90 != null && m90 > 0.01 ? 'c-up' : 'c-info', 'Uang di pasar (stablecoin)', sa ? '<span style="white-space:nowrap;font-size:18px">' + mnyBig(sa.now) + '</span>' : '–', '<div class="meter"><b></b><i class="' + (m90 != null && m90 < 0 ? 'bg-dn' : 'bg-up') + '" style="left:' + (m90 != null && m90 < 0 ? 50 - w90 : 50) + '%;width:' + w90 + '%"></i></div>', sa ? (m90 != null ? pct(m90, 1) + ' dalam 90 hari' : '') + (fin(sa.yoy) ? ' • ' + pct(sa.yoy, 0) + ' setahun' : '') : 'tidak tersedia')
         + stat(bg && fin(bg.y1) && bg.y1 < 0 ? 'c-dn' : 'c-acc', 'Bitcoin dalam emas', bg ? '<span class="num">' + nf(bg.oz, 1) + '</span> ons' : '–', '', bg ? (fin(bg.y1) ? pct(bg.y1, 0) + ' setahun, diukur dalam emas' : 'riwayat belum setahun') + ' • emas dari PAXG' : 'harga emas tidak tersedia')
         + stat('c-up', 'Lolos saringan', '<span class="num">' + nL + '</span> dari ' + rows.length + ' koin', meter(rows.length ? nL / rows.length : 0, 'bg-up'), nG + ' gugur • ' + (rows.length - nL - nG) + ' data kurang'));

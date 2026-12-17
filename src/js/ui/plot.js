@@ -15,6 +15,19 @@ export function niceTicks(lo, hi, n) {
     for (let v = Math.ceil(lo / step - 1e-9) * step; v <= hi + step * 1e-9; v += step) out.push(Math.abs(v) < step * 1e-9 ? 0 : v);
     return out;
 }
+// Tanda sumbu waktu untuk candle di bawah 1 hari. Langkahnya bulat (… 15 menit, 1 jam, 6 jam, 12 jam, 1 hari) menurut jam perangkat, bukan
+//  "tiap sekian candle" (yang menghasilkan 02:00, 20:00, 14:00). Tanda jatuh di candle pertama tiap langkah, jadi candle yang hilang dan
+//  zona waktu setengah jam tetap benar; candle pertama tiap hari ditandai `day` supaya tanggalnya yang ditulis.
+//  rows: [{ t }], minMs: jarak waktu terkecil antar-tanda supaya labelnya tidak bertumpuk, off(t): selisih zona waktu dalam menit.
+const T_STEPS = [1e3, 2e3, 5e3, 1e4, 15e3, 3e4, 6e4, 12e4, 3e5, 6e5, 9e5, 18e5, 36e5, 72e5, 108e5, 144e5, 216e5, 432e5, 864e5, 1728e5, 6048e5];
+export function timeTicks(rows, i0, i1, minMs, off = (t) => new Date(t).getTimezoneOffset()) {
+    const step = T_STEPS.find((s) => s >= minMs) || T_STEPS[T_STEPS.length - 1], loc = (t) => t - off(t) * 60000, out = [];
+    for (let i = Math.max(i0, 1); i <= i1; i++) {
+        const a = loc(rows[i - 1].t), b = loc(rows[i].t);
+        if (Math.floor(a / step) !== Math.floor(b / step)) out.push({ i, day: Math.floor(a / 864e5) !== Math.floor(b / 864e5) });
+    }
+    return out;
+}
 function logTicks(lo, hi) { const out = []; for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++) [1, 3].forEach((m) => { const v = m * Math.pow(10, e); if (v >= lo * 0.999 && v <= hi * 1.001) out.push(v); }); return out; }
 // o: { H, xs, series: [{ name, color, ys, dash, w, points }], bands: [{ lo, hi, color, alpha }], ends: [{ y, text }], ref (garis acuan mendatar),
 //      logX, logY, xTicks: [{ x, text }], yFmt(v), tip(i) → html, padR (diabaikan di kanvas sempit: label ujung masuk ke dalam) }

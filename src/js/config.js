@@ -11,12 +11,13 @@
 //  Semua ambang dan bobot adalah pilihan rancangan dari riset, BUKAN hasil penyetelan. Yang bisa diuji dari harga diuji mundur terpisah (tools/backtest → content/backtest.js) dan hasilnya hanya dilaporkan, tidak dipakai menyetel.
 //  Riwayat perubahan: lihat CHANGELOG.md.
 // ====================================================================
-export const APP_VER = 'i2 v2.3.2';
+export const APP_VER = 'i2 v2.3.3';
 export const THEMES = ['gelap', 'terang'];
 export const TAB_KEYS = ['nilai', 'btc', 'analisa', 'skor', 'dana', 'catatan', 'ai'];
 export const DAY = 86400000, YEAR = 365.25 * DAY;
 export const CFG = {
     BINANCE: ['https://data-api.binance.vision', 'https://api.binance.com'],     // cermin dulu: tetap jalan di jaringan yang memblokir binance.com
+    WS_OPEN_MS: 8000,                                                           // WebSocket yang belum terbuka selama ini dianggap gagal (jaringan yang menelan paket tidak pernah mengirim "tutup")
     BINANCE_WS: ['wss://data-stream.binance.vision', 'wss://stream.binance.com:9443'],   // aliran candle langsung; bila keduanya gagal, halaman bertanya ulang lewat REST
     KL_LIMIT: 1000, KL_MAX: 1500,                                               // candle yang diambil per rentang, dan paling banyak yang disimpan di memori
     CG: 'https://api.coingecko.com/api/v3',

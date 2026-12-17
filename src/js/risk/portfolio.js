@@ -111,17 +111,20 @@ function portLogRets(R, w, zeroDrift) {
     return out;
 }
 // Kipas nilai portofolio: acak-ulang blok minggu (seluruh koin pada minggu yang sama diambil bersama, jadi korelasinya terbawa).
+//  Bloknya MELINGKAR (Politis & Romano): blok yang mulai di ujung jendela bersambung ke awalnya, sehingga tiap minggu terambil sama sering.
+//  Blok yang tidak melingkar jarang mengambil minggu-minggu di kedua ujung; pada jendela pendek (±60 minggu) yang ujungnya sedang turun,
+//  itu menyisakan arah naik palsu walaupun rata-ratanya sudah dinolkan (data 17 Des 2026: nilai tengah 3 tahun +27%, seharusnya ±0%).
 export function fanOf(R, w, seed, zeroDrift, horizon = RISK.HORIZON, paths = RISK.PATHS) {
     const n = R.length;
     if (n < RISK.MIN_W) return null;
-    const lr = portLogRets(R, w, zeroDrift), rng = rngOf(seed), span = n - RISK.BLOCK + 1, marks = [], at = [];
+    const lr = portLogRets(R, w, zeroDrift), rng = rngOf(seed), marks = [], at = [];
     for (let h = RISK.STEP; h <= horizon; h += RISK.STEP) { marks.push(h); at.push(new Float64Array(paths)); }
     let below50 = 0, loss = 0;
     for (let p = 0; p < paths; p++) {
         let lv = 0, lo = 0, m = 0;
         for (let h = 1; h <= horizon;) {
-            const st = Math.floor(rng() * span);
-            for (let j = 0; j < RISK.BLOCK && h <= horizon; j++, h++) { lv += lr[st + j]; if (lv < lo) lo = lv; if (h === marks[m]) { at[m][p] = Math.exp(lv); m++; } }
+            const st = Math.floor(rng() * n);
+            for (let j = 0; j < RISK.BLOCK && h <= horizon; j++, h++) { lv += lr[(st + j) % n]; if (lv < lo) lo = lv; if (h === marks[m]) { at[m][p] = Math.exp(lv); m++; } }
         }
         if (lo <= Math.log(0.5)) below50++; if (lv < 0) loss++;
     }
@@ -130,7 +133,7 @@ export function fanOf(R, w, seed, zeroDrift, horizon = RISK.HORIZON, paths = RIS
 }
 // Contoh imbal hasil portofolio selama `h` minggu (acak-ulang blok, tanpa arah) — bahan untuk VaR kuantum
 export function horizonSamples(R, w, h, ns, seed) {
-    const lr = portLogRets(R, w, true), out = new Float64Array(ns), rng = rngOf(seed), span = R.length - RISK.BLOCK + 1;
-    for (let s = 0; s < ns; s++) { let lv = 0; for (let d = 0; d < h;) { const st = Math.floor(rng() * span); for (let j = 0; j < RISK.BLOCK && d < h; j++, d++) lv += lr[st + j]; } out[s] = Math.exp(lv) - 1; }
+    const lr = portLogRets(R, w, true), out = new Float64Array(ns), rng = rngOf(seed), n = R.length;
+    for (let s = 0; s < ns; s++) { let lv = 0; for (let d = 0; d < h;) { const st = Math.floor(rng() * n); for (let j = 0; j < RISK.BLOCK && d < h; j++, d++) lv += lr[(st + j) % n]; } out[s] = Math.exp(lv) - 1; }
     return out;
 }

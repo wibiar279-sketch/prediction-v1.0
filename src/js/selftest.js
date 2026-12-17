@@ -9,7 +9,8 @@ import { big, pct, rp, usd } from './core/format.js';
 import { errTxt, getJson } from './core/net.js';
 import { rngOf } from './core/rng.js';
 import { fin, pickKeys } from './core/util.js';
-import { histFrom, histMerge, histPack, histUnpack } from './data/history.js';
+import { FED_NOTE, fedNoteLate } from './content/coins.js';
+import { histFrom, histMerge, histPack, histStitch, histUnpack } from './data/history.js';
 import { depthOf, fedParse } from './data/macro.js';
 import { mkFromCp } from './data/markets.js';
 import { corrOf, downWeeks, relPerf, vsBtc } from './domain/relative.js';
@@ -20,8 +21,10 @@ import { labBins, labScore, labSims } from './quantum/lab.js';
 import { LAB } from './quantum/params.js';
 import { qaeRun } from './quantum/qae.js';
 import { qaoaRun } from './quantum/qaoa.js';
+import { fanOf } from './risk/portfolio.js';
 import { cleanMan } from './ui/actions.js';
 import { link } from './ui/components.js';
+import { timeTicks } from './ui/plot.js';
 
 // ====================================================================
 // UJI DIRI — hitungan diperiksa dengan data buatan; sumber data diperiksa dari jaringan pengguna sendiri.
@@ -136,6 +139,19 @@ export function selfTestPure() {
     const fk = (f) => labScore(Array.from({ length: 80 }, (_, i) => ({ sym: 'X', t: i, y: i % 2, p0: 0.5, p1: f(i), p2: f(i), mc: 0.5 })));
     t('Lab: putusan — ramalan sempurna menang; ramalan yang sama dengan angka dasar kalah; di bawah 60 ramalan tidak diputus', fk((i) => i % 2).k === 'menang' && fk(() => 0.5).k === 'kalah' && labScore([{ sym: 'X', t: 1, y: 1, p0: 0.5, p1: 1, p2: 1, mc: 1 }]).k === 'kurang');
     }
+    // --- v2.3.3: temuan dari QC dengan data nyata 17 Des 2026 ---
+    const RK = []; for (let i = 0; i < 60; i++) RK.push([i < 3 || i >= 57 ? -0.10 : 0.012 + 0.03 * Math.sin(i * 1.7)]);
+    const kz = fanOf(RK, [1], 11, true), kzMed = kz.q[kz.q.length - 1][2];
+    t('Kipas tanpa arah: nilai tengah tetap di nilai awal walau kedua ujung jendela sedang turun (blok melingkar)', Math.abs(kzMed - 1) < 0.08 && kz.pLoss > 0.42 && kz.pLoss < 0.58);
+    const wkS = (n, t0, p0, p1) => Array.from({ length: n }, (_, i) => [t0 + i * W, (p0 + (p1 - p0) * i / (n - 1)) * 1.05, p0 + (p1 - p0) * i / (n - 1)]);
+    const tBaru = Date.UTC(2026, 5, 29), lamaS = wkS(98, tBaru - 97 * W, 6.2, 1.6), baruS = wkS(23, tBaru, 1.78, 0.8), sbg = histStitch(lamaS, baruS);
+    t('Pasangan berganti nama (TON → GRAM): riwayat lama disambung, minggu peralihan tidak dobel; harga yang tidak bersambung atau berjeda lama ditolak',
+        sbg.length === 97 + 23 && sbg[96][0] === tBaru - W && sbg[97][0] === tBaru && sbg[97][2] === 1.78 && sbg.every((k, i) => !i || k[0] > sbg[i - 1][0])
+        && histStitch(wkS(98, tBaru - 97 * W, 900, 1800), baruS) === baruS && histStitch(wkS(98, tBaru - 120 * W, 6.2, 1.6), baruS) === baruS && histStitch([], baruS) === baruS && histStitch(null, baruS) === baruS);
+    const jamS = Array.from({ length: 60 }, (_, i) => ({ t: Date.UTC(2026, 11, 14, 5) + i * 36e5 })), tq = timeTicks(jamS, 0, 59, 10 * 36e5, () => -420), tqI = timeTicks(jamS, 0, 59, 36e5, () => -330);
+    t('Sumbu waktu grafik: langkah bulat menurut jam perangkat (12 jam di WIB = 00:00 dan 12:00), tanggal di candle pertama tiap hari; zona setengah jam tetap bertanda',
+        tq.length === 4 && tq.every((k) => new Date(jamS[k.i].t + 7 * 36e5).getUTCHours() % 12 === 0) && tq.filter((k) => k.day).length === 2 && tq.filter((k) => k.day).every((k) => new Date(jamS[k.i].t + 7 * 36e5).getUTCHours() === 0) && tqI.length === 59);
+    t('Catatan The Fed: sesudah rapat berikutnya lewat, catatan ditandai belum memuat hasilnya', fedNoteLate(FED_NOTE.next - 1) === '' && /belum tercatat/.test(fedNoteLate(FED_NOTE.next + 1)) && FED_NOTE.hi - FED_NOTE.lo === 0.25);
     return out;
 }
 const PROBES = [
