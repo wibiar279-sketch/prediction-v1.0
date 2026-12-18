@@ -23,6 +23,7 @@ Tiap bagian menjawab satu pertanyaan, dan tiap ramalan diuji terhadap masa lalu 
 | Rincian koin | Ada alasan memegang ini alih-alih Bitcoin? | Putusan aturan + kaitan dengan Bitcoin | Aturan tetap; AI hanya boleh setuju atau lebih hati-hati |
 | Rantai nilai (tab "Kenapa naik?") | Lewat jalan apa nilai koin ini bisa naik, dan jalan itu tersambung atau tidak? | Syarat yang harus terjadi supaya naik + tanda alasannya patah | Aturan tetap dari data yang sama dengan skor; putusan ikut mata rantai terlemah; uji mundur pada 136 koin ber-fee belum membuktikannya (arah benar, selang masih memuat nol) |
 | Grafik multi-rentang | Seberapa liar koin ini bergerak? | Kerucut ramalan (pita 50% dan 90%) pada 1 detik – 1 minggu | Uji maju: cakupan pita vs hasil nyata, dibanding pita "gejolak tetap" |
+| Pembanding di grafik | Koin ini unggul atau kalah dari BTC dan ETH? | Garis persen perubahan sejak candle paling kiri; korelasi, beta, nisbah gejolak | Catatan masa lalu, bukan ramalan; daftar pembanding dari 4 kriteria tertulis yang dihitung ulang (`domain/benchmark.js`) |
 | Rencana beli | Berapa rupiah per bulan per koin? | – | Hitungan langsung |
 | Meja risiko | Kalau rencana ini saya jalankan, seberapa sakit jatuhnya? | VaR/CVaR, uji tekanan 6 krisis nyata, kipas 3 tahun | Dari sejarah; arah dinolkan; batasan ditulis di tempat |
 | Korelasi | Apa yang benar-benar berkaitan? | – | Selang 95% (Fisher z), koreksi Benjamini–Hochberg |
@@ -59,7 +60,7 @@ src/
     ai/               klien Claude (streaming SSE), anggaran, prompt, riset dua langkah, fakta makro
     ui/               tiap bagian halaman + grafik kanvas
     main.js           penyambung peristiwa dan titik mulai
-    selftest.js       57 uji hitungan yang bisa dijalankan dari halaman ("Uji diri")
+    selftest.js       61 uji hitungan yang bisa dijalankan dari halaman ("Uji diri")
 tests/                uji unit (node:test) untuk ramalan, risiko, kuantum, AI/SSE, inti
 tools/                check-layers (penjaga arsitektur), smoke (Chromium + jaringan tiruan), mock-network,
                       backtest/ (uji mundur skor; hasilnya ditanam lewat src/js/content/backtest.js)

@@ -127,14 +127,15 @@
     <div id="sec-grafik" class="anchor"></div>
     <section class="wrap card mt16" aria-label="Grafik harga multi-rentang">
         <div class="row between wrapf">
-            <div class="grow"><h2><span class="hico bg-accent" aria-hidden="true">◫</span> Grafik <span id="pc-sym" class="num"></span> <span id="pc-live" class="chip wait" role="status" style="vertical-align:middle">menunggu</span></h2><p class="sub">Dari 1 detik sampai 1 minggu, diperbarui langsung. Kerucut di kanan meramal <b>lebar</b> gerakan berikutnya, bukan arahnya, dan diuji terhadap masa lalu di panel samping.</p></div>
+            <div class="grow"><h2><span class="hico bg-accent" aria-hidden="true">◫</span> Grafik <span id="pc-sym" class="num"></span> <span id="pc-live" class="chip wait" role="status" style="vertical-align:middle">menunggu</span></h2><p class="sub">Dari 1 detik sampai 1 minggu, diperbarui langsung. Kerucut di kanan meramal <b>lebar</b> gerakan berikutnya, bukan arahnya, dan diuji terhadap masa lalu di panel samping. Tekan pembanding (BTC, ETH) untuk melihat koin ini diukur terhadapnya.</p></div>
             <div class="seg" id="pc-tf" role="group" aria-label="Rentang tiap candle"></div>
         </div>
         <div class="tools mt8" id="pc-tools"></div>
+        <div class="tools mt8" id="pc-cmp"></div>
         <div class="pc-grid mt8">
             <div>
                 <div class="chart-box"><div id="pc-ohlc" class="pc-ohlc num" aria-live="off"></div><canvas id="pc" class="chart" tabindex="0" role="img" aria-label="Grafik candle koin terpilih dengan volume dan kerucut ramalan; angka terakhir ada di tabel di bawah grafik"></canvas></div>
-                <div class="row wrapf mt8" style="gap:12px"><span class="lg"><i style="background:transparent;border:1.5px solid var(--up);height:9px;width:7px;border-radius:1px"></i>candle naik (berongga)</span><span class="lg"><i style="background:var(--dn);height:9px;width:7px;border-radius:1px"></i>candle turun (terisi)</span><span class="lg"><i class="band" style="background:var(--s1);opacity:.5"></i>pita 50%</span><span class="lg"><i class="band" style="background:var(--s1);opacity:.25"></i>pita 90%</span><span class="small mute">Seret untuk menggeser • Ctrl + roda atau tombol −/+ untuk memperbesar • panah kiri/kanan saat grafik terfokus</span></div>
+                <div class="row wrapf mt8" style="gap:12px"><span id="pc-legend" class="row wrapf" style="gap:12px"></span><span class="small mute">Seret untuk menggeser • Ctrl + roda atau tombol −/+ untuk memperbesar • panah kiri/kanan saat grafik terfokus</span></div>
                 <details class="mt8"><summary>24 candle terakhir dalam tabel</summary><div id="pc-table" class="mt8"></div></details>
             </div>
             <div id="pc-read" class="pc-read"></div>

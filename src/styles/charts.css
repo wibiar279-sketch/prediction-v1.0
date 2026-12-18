@@ -10,6 +10,7 @@ canvas.chart { width: 100%; border-radius: var(--r-box); background: var(--canva
 canvas#pc { cursor: crosshair; touch-action: pan-y; }
 .pc-ohlc { position: absolute; left: 10px; top: 8px; z-index: 2; font-size: 12px; color: var(--ink2); pointer-events: none; display: flex; flex-wrap: wrap; gap: 2px 10px; max-width: calc(100% - 90px); }
 .pc-ohlc b { font-weight: 500; color: var(--ink); }
+.pc-ohlc .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: baseline; }
 .pc-read { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
 .pc-read .tile .v { font-family: var(--mono); font-weight: 500; }
 .tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }

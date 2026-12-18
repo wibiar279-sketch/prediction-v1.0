@@ -56,7 +56,7 @@ export function loadState() {
         if (['1y', '3y', 'all'].indexOf(cfg.range) >= 0) S.cfg.range = cfg.range;
         if (typeof cfg.log === 'boolean') S.cfg.log = cfg.log;
         if (['btc', 'kor', 'dd'].indexOf(cfg.sub) >= 0) S.cfg.sub = cfg.sub;
-        if (isObj(cfg.pc)) { if (TF.some((f) => f.k === cfg.pc.tf)) S.cfg.pc.tf = cfg.pc.tf; if (cfg.pc.tipe === 'candle' || cfg.pc.tipe === 'garis') S.cfg.pc.tipe = cfg.pc.tipe; ['ema', 'log', 'cone'].forEach((k) => { if (typeof cfg.pc[k] === 'boolean') S.cfg.pc[k] = cfg.pc[k]; }); }
+        if (isObj(cfg.pc)) { if (TF.some((f) => f.k === cfg.pc.tf)) S.cfg.pc.tf = cfg.pc.tf; if (cfg.pc.tipe === 'candle' || cfg.pc.tipe === 'garis') S.cfg.pc.tipe = cfg.pc.tipe; ['ema', 'log', 'cone'].forEach((k) => { if (typeof cfg.pc[k] === 'boolean') S.cfg.pc[k] = cfg.pc[k]; }); if (Array.isArray(cfg.pc.cmp)) S.cfg.pc.cmp = cfg.pc.cmp.filter((x) => typeof x === 'string' && /^[A-Z0-9]{1,12}$/.test(x)).slice(0, 4); }
         if (isObj(cfg.plan)) ['dana', 'kripto', 'inti', 'bulan'].forEach((k) => { if (fin(cfg.plan[k]) && cfg.plan[k] >= 0) S.cfg.plan[k] = cfg.plan[k]; });
     }
     const bkt = lsGet(LS.bkt, []);

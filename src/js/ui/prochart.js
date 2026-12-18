@@ -5,18 +5,19 @@
 // ====================================================================
 import { CFG, DAY } from '../config.js';
 import { $, cssVar, esc, setHtml, setText } from '../core/dom.js';
-import { BLN, mny, mnyAxis, nf, pct, tgl } from '../core/format.js';
+import { BLN, big, mny, mnyAxis, nf, pct, tgl } from '../core/format.js';
 import { errTxt } from '../core/net.js';
 import { hashStr } from '../core/rng.js';
 import { S, bnOf, coinOf } from '../core/state.js';
 import { clamp } from '../core/util.js';
 import { TF, klineStream, loadKlines, mergeKline, tfOf } from '../data/klines.js';
+import { BENCH, alignCloses, benchList, cmpChange, cmpStats } from '../domain/benchmark.js';
 import { coneBacktest, coneOf, emaOf } from '../domain/forecast.js';
 import { saveCfg } from './actions.js';
 import { prepCanvas } from './chart.js';
 import { hexA, niceTicks, onColor, timeTicks } from './plot.js';
 
-let pcStream = null, pcSeq = 0, pcGeo = null, pcDrag = null, pcRaf = 0, pcSeen = true, pcNewSince = 0;
+let pcStream = null, pcSeq = 0, pcGeo = null, pcDrag = null, pcRaf = 0, pcSeen = true, pcNewSince = 0, pcCmpStreams = {}, pcCmpKey = '', pcCmpT = 0, pcLegendMemo = '';
 const PC_H = () => (window.innerWidth < 640 ? 340 : 440);
 const pcDefN = () => (window.innerWidth < 640 ? 56 : window.innerWidth < 1100 ? 100 : 140);      // candle yang tampil: lebih sedikit di layar sempit supaya tetap terbaca
 const p2 = (n) => String(n).padStart(2, '0');
@@ -30,7 +31,35 @@ function pcTime(t, ms, long) {
 const pxTxt = (v) => mny(v);                                           // harga dari sumber selalu dolar; mny() yang mengubah ke rupiah bila dipilih
 const durTxt = (ms) => (ms < 60000 ? nf(ms / 1000) + ' detik' : ms < 3600000 ? nf(ms / 60000) + ' menit' : ms < DAY ? nf(ms / 3600000, ms % 3600000 ? 1 : 0) + ' jam' : nf(ms / DAY, ms % DAY ? 1 : 0) + ' hari');
 
-function pcStop() { if (pcStream) { pcStream.close(); pcStream = null; } }
+function pcStop() { if (pcStream) { pcStream.close(); pcStream = null; } Object.keys(pcCmpStreams).forEach((k) => pcCmpStreams[k].close()); pcCmpStreams = {}; }
+// ---------- PEMBANDING (v2.4): BTC dan ETH sebagai patokan, plus satu koin lain yang lolos kriteria "mapan" ----------
+//  Warna mengikuti koinnya, bukan urutannya: BTC selalu --s1, ETH selalu --s2, pembanding tambahan --s3 (hanya satu sekaligus, karena
+//  hanya tiga warna pertama palet yang lolos uji buta warna untuk semua pasangan). Koin terpilih digambar dengan warna teks.
+const cmpVar = (sym) => (sym === 'BTC' ? '--s1' : sym === 'ETH' ? '--s2' : '--s3');
+const cmpList = () => benchList(S.coins, (sym) => ({ mk: S.mk[sym], hist: S.hist[sym] })).filter((b) => b.sym !== S.sel);
+function cmpOn() { const L = cmpList(); return S.cfg.pc.cmp.filter((x) => L.some((b) => b.sym === x)).slice(0, BENCH.MAX_ON); }
+function cmpStart(sym) {
+    const P = S.pc, seq = pcSeq;
+    if (!pcStream || pcCmpStreams[sym] || !P.cmp[sym] || P.cmp[sym].st !== 'ok') return;
+    pcCmpStreams[sym] = klineStream(sym, P.tf, (k) => { if (seq === pcSeq && P.cmp[sym] && mergeKline(P.cmp[sym].rows, k, CFG.KL_MAX)) pcSoon(); }, () => { /* status sambungan cukup dari koin utama */ });
+}
+// Menyamakan candle pembanding dengan pilihan: yang dimatikan dibuang, yang baru dinyalakan dimuat pada rentang yang sama
+function cmpSync() {
+    const P = S.pc, on = cmpOn(), seq = pcSeq;
+    Object.keys(P.cmp).forEach((k) => { if (on.indexOf(k) < 0) { if (pcCmpStreams[k]) { pcCmpStreams[k].close(); delete pcCmpStreams[k]; } delete P.cmp[k]; } });
+    if (P.st !== 'ok') return;
+    on.forEach((sym) => {
+        if (P.cmp[sym]) return;
+        P.cmp[sym] = { st: 'muat', rows: [] };
+        loadKlines(sym, P.tf).then((rows) => { if (seq !== pcSeq || !P.cmp[sym]) return; P.cmp[sym] = { st: 'ok', rows }; cmpStart(sym); renderPc(); },
+            (e) => { if (seq !== pcSeq || !P.cmp[sym]) return; P.cmp[sym] = { st: 'err', rows: [], err: errTxt(e) }; renderPc(); });
+    });
+}
+function cmpToggle(sym) {
+    const L = cmpList(), it = L.find((b) => b.sym === sym), pref = S.cfg.pc; if (!it) return;
+    if (pref.cmp.indexOf(sym) >= 0) pref.cmp = pref.cmp.filter((x) => x !== sym);
+    else pref.cmp = pref.cmp.filter((x) => it.fixed || BENCH.FIXED.indexOf(x) >= 0).concat([sym]);      // pembanding tambahan hanya satu: yang baru menggantikan yang lama
+}
 function pcForecast(full) {
     const P = S.pc, f = tfOf(P.tf), rows = P.rows;
     if (rows.length < 30) { P.cone = null; P.bt = null; return; }
@@ -49,17 +78,18 @@ function pcStart() {
         if (r === 'baru') { pcNewSince++; pcForecast(false); renderPcRead(); }
         pcSoon();
     }, (st) => { if (seq === pcSeq) { P.live = st; pcStatus(); } });
+    Object.keys(P.cmp).forEach(cmpStart);
 }
 async function pcLoad() {
     const sym = S.sel, tf = tfOf(S.cfg.pc.tf).k, seq = ++pcSeq, P = S.pc;
     pcStop();
-    Object.assign(P, { st: 'muat', sym, tf, rows: [], live: '', cone: null, bt: null, off: 0, hover: null, err: '', n: pcDefN() });
+    Object.assign(P, { st: 'muat', sym, tf, rows: [], live: '', cone: null, bt: null, off: 0, hover: null, err: '', n: pcDefN(), cmp: {} });
     renderPc();
     if (S.hist[sym] && S.hist[sym].none) { P.st = 'none'; renderPc(); return; }
     try {
         const rows = await loadKlines(sym, tf);
         if (seq !== pcSeq) return;
-        P.rows = rows; P.st = 'ok'; pcNewSince = 0; pcForecast(true); renderPc(); pcStart();
+        P.rows = rows; P.st = 'ok'; pcNewSince = 0; pcForecast(true); cmpSync(); renderPc(); pcStart();
     } catch (e) { if (seq !== pcSeq) return; P.st = e.none ? 'none' : 'err'; P.err = errTxt(e); renderPc(); }
 }
 // Dipanggil tiap kali koin terpilih atau rentang berubah. Tidak memuat ulang bila tidak ada yang berubah.
@@ -84,6 +114,16 @@ function pcStatus() {
     const m = P.st === 'muat' ? ['wait', 'memuat…'] : P.st === 'none' ? ['wait', 'tidak ada di Binance'] : P.st === 'err' ? ['no', 'gagal dimuat'] : M[P.live] || ['wait', 'menunggu'];
     el.className = 'chip ' + m[0]; if (el.__h !== m[1]) { el.innerHTML = m[1]; el.__h = m[1]; }
 }
+// Sumbu waktu (dipakai grafik candle dan grafik banding)
+function pcTimeAxis(ctx, rows, i0, i1, x, cw, f, padL, right, yy, ink2, mute) {
+    ctx.textAlign = 'center'; ctx.fillStyle = mute;
+    if (f.ms < DAY) {                                                    // intrahari: langkah waktu bulat, tanggal ditulis di candle pertama tiap hari
+        const vis = (gap) => { let lastX = -1e9; return timeTicks(rows, i0, i1, (gap / cw) * f.ms).filter((k) => { const xx = x(k.i); if (xx < padL + 18 || xx > right - 30 || xx - lastX < gap - 6) return false; lastX = xx; return true; }); };
+        let tks = vis(84); for (const gap of [58, 46]) if (tks.length < 2) { const alt = vis(gap); if (alt.length > tks.length) tks = alt; }      // layar sempit: tanda dirapatkan supaya sumbu tidak kosong
+        tks.forEach((k) => { const d = new Date(rows[k.i].t); ctx.fillStyle = k.day ? ink2 : mute; ctx.fillText(k.day ? d.getDate() + ' ' + BLN[d.getMonth()] : pcTime(rows[k.i].t, f.ms), x(k.i), yy); });
+        ctx.fillStyle = mute;
+    } else { const every = Math.max(1, Math.ceil(84 / cw)); for (let i = i1 - (i1 % every); i >= i0; i -= every) { const xx = x(i); if (xx < padL + 30 || xx > right - 30) continue; ctx.fillText(pcTime(rows[i].t, f.ms), xx, yy); } }
+}
 function pcSoon() { if (!pcRaf) pcRaf = requestAnimationFrame(() => { pcRaf = 0; pcDraw(); }); }
 
 export function pcDraw() {
@@ -98,6 +138,7 @@ export function pcDraw() {
     }
     const f = tfOf(P.tf), nAll = rows.length, lastRow = rows[nAll - 1], fut = pref.cone && P.cone && P.off === 0 ? f.H : 0;
     P.n = clamp(Math.round(P.n), 20, nAll); P.off = clamp(P.off, 0, Math.max(0, nAll - 20));
+    if (cmpOn().length) { pcDrawCmp(G); return; }
     const i1 = nAll - 1 - P.off, i0 = Math.max(0, i1 - P.n + 1), padL = 6, axisW = 74, padT = 28, volH = Math.round(H * 0.15), gap = 10, axisH = 22;
     const plotW = W - padL - axisW, priceH = H - padT - volH - gap - axisH, slots = i1 - i0 + 1 + fut + (fut ? 1 : 0.5), cw = plotW / slots, x = (i) => padL + (i - i0 + 0.5) * cw;
     let lo = Infinity, hi = -Infinity, vmax = 0;
@@ -111,13 +152,7 @@ export function pcDraw() {
     const ticks = pref.log ? niceTicks(a, b, 5).map(Ti) : niceTicks(lo, hi, 5), lastY = y(lastRow.c);
     ticks.forEach((v) => { const yy = Math.round(y(v)) + 0.5; if (yy < padT || yy > padT + priceH) return; ctx.strokeStyle = line; ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(right, yy); ctx.stroke(); if (Math.abs(yy - lastY) > 12) { ctx.fillStyle = mute; ctx.fillText(mnyAxis(v), right + 6, yy); } });
     // sumbu waktu
-    const every = Math.max(1, Math.ceil(84 / cw)); ctx.textAlign = 'center'; ctx.fillStyle = mute;
-    if (f.ms < DAY) {                                                    // intrahari: langkah waktu bulat, tanggal ditulis di candle pertama tiap hari
-        const vis = (gap) => { let lastX = -1e9; return timeTicks(rows, i0, i1, (gap / cw) * f.ms).filter((k) => { const xx = x(k.i); if (xx < padL + 18 || xx > right - 30 || xx - lastX < gap - 6) return false; lastX = xx; return true; }); };
-        let tks = vis(84); for (const gap of [58, 46]) if (tks.length < 2) { const alt = vis(gap); if (alt.length > tks.length) tks = alt; }                // layar sempit: candle hanya menempati separuh kanvas, jadi tanda dirapatkan supaya sumbu tidak kosong
-        tks.forEach((k) => { const d = new Date(rows[k.i].t); ctx.fillStyle = k.day ? ink2 : mute; ctx.fillText(k.day ? d.getDate() + ' ' + BLN[d.getMonth()] : pcTime(rows[k.i].t, f.ms), x(k.i), H - axisH / 2); });
-        ctx.fillStyle = mute;
-    } else for (let i = i1 - (i1 % every); i >= i0; i -= every) { const xx = x(i); if (xx < padL + 30 || xx > right - 30) continue; ctx.fillText(pcTime(rows[i].t, f.ms), xx, H - axisH / 2); }
+    pcTimeAxis(ctx, rows, i0, i1, x, cw, f, padL, right, H - axisH / 2, ink2, mute);
     if (fut) { ctx.fillStyle = ink2; ctx.fillText('+' + f.hz, clamp(x(nAll - 1 + fut), padL + 30, right - 26), H - axisH / 2); ctx.strokeStyle = line; ctx.beginPath(); const xn = Math.round(x(nAll - 1) + cw / 2) + 0.5; ctx.moveTo(xn, padT); ctx.lineTo(xn, volBot); ctx.stroke(); }
     // volume (panel sendiri)
     const bw = Math.max(1, Math.min(24, cw - (cw > 4 ? 2 : 0.5)));
@@ -170,10 +205,67 @@ export function pcDraw() {
         setHtml('pc-ohlc', '<span>' + esc(pcTime(read.t, f.ms, true)) + '</span><span>B <b>' + pxTxt(read.o) + '</b></span><span>T <b>' + pxTxt(read.h) + '</b></span><span>R <b>' + pxTxt(read.l) + '</b></span><span>P <b>' + pxTxt(read.c) + '</b></span><span class="' + (ch >= 0 ? 'up' : 'dn') + '">' + (ch >= 0 ? '▲ ' : '▼ ') + pct(ch, 2) + '</span><span>Vol <b>' + nf(read.v, read.v >= 100 ? 0 : 2) + '</b></span>');
     }
 }
+// Deret untuk mode banding: koin terpilih + pembanding yang candlenya sudah dimuat, diselaraskan ke waktu candle koin terpilih.
+//  base = candle paling kiri yang tampil dan dimiliki SEMUA deret; dari situ tiap garis mulai di 0%.
+function cmpSeries() {
+    const P = S.pc, rows = P.rows, nAll = rows.length, i1 = nAll - 1 - P.off, i0 = Math.max(0, i1 - P.n + 1), on = cmpOn();
+    const ser = [{ sym: P.sym, main: true, cl: rows.map((r) => r.c) }].concat(on.filter((x) => P.cmp[x] && P.cmp[x].st === 'ok' && P.cmp[x].rows.length).map((x) => ({ sym: x, cl: alignCloses(rows, P.cmp[x].rows) })));
+    let base = -1; for (let i = i0; i <= i1 && base < 0; i++) if (ser.every((q) => q.cl[i] > 0)) base = i;
+    return { ser, on, i0, i1, base, wait: on.filter((x) => !P.cmp[x] || P.cmp[x].st === 'muat'), bad: on.filter((x) => P.cmp[x] && P.cmp[x].st === 'err') };
+}
+const cmpDig = (span) => (span < 0.02 ? 2 : span < 0.3 ? 1 : 0);
+// Grafik banding: tiap garis = perubahan sejak candle paling kiri yang tampil. Satu sumbu (persen), tanpa volume dan tanpa kerucut.
+function pcDrawCmp(G) {
+    const P = S.pc, pref = S.cfg.pc, rows = P.rows, ctx = G.ctx, W = G.W, H = G.H, f = tfOf(P.tf), nAll = rows.length;
+    const ink = cssVar('--ink'), ink2 = cssVar('--ink2'), mute = cssVar('--mute'), line = cssVar('--line'), axis = cssVar('--axis'), card = cssVar('--canvas');
+    const C = cmpSeries(), i0 = C.i0, i1 = C.i1, padL = 6, axisW = W < 420 ? 96 : 108, padT = 28, axisH = 22, plotW = W - padL - axisW, priceH = H - padT - axisH - 10, cw = plotW / (i1 - i0 + 1.5), x = (i) => padL + (i - i0 + 0.5) * cw, right = padL + plotW;
+    const msg = (t) => { pcGeo = null; ctx.fillStyle = mute; ctx.textAlign = 'center'; ctx.font = "13px 'Plus Jakarta Sans', sans-serif"; ctx.fillText(t, W / 2, H / 2); setHtml('pc-ohlc', ''); };
+    if (C.base < 0) { msg('Pembanding tidak punya candle pada bagian yang tampil. Geser grafik ke kanan.'); return; }
+    C.ser.forEach((q) => { q.col = q.main ? ink : cssVar(cmpVar(q.sym)); q.v = q.cl.map((c, i) => (i >= C.base && i <= i1 && c > 0 ? c / q.cl[C.base] : null)); let e = i1; while (e > C.base && q.v[e] == null) e--; q.end = e; });
+    let lo = Infinity, hi = -Infinity; C.ser.forEach((q) => { for (let i = C.base; i <= i1; i++) { const v = q.v[i]; if (v == null) continue; if (v < lo) lo = v; if (v > hi) hi = v; } });
+    const T = pref.log ? Math.log : (v) => v, Ti = pref.log ? Math.exp : (v) => v, a = T(lo), b = T(hi), padv = (b - a) * 0.08 || 0.002, y0 = a - padv, y1 = b + padv, y = (v) => padT + (y1 - T(v)) / (y1 - y0) * priceH, yInv = (py) => Ti(y1 - (py - padT) / priceH * (y1 - y0));
+    pcGeo = { i0, i1, cw, padL, right, padT, priceBot: padT + priceH, volBot: padT + priceH, fut: 0, nAll, yInv, W, H };
+    const dig = cmpDig(hi - lo), lab = (v) => pct(v - 1, dig);
+    // label ujung garis: nama + perubahan, digeser supaya tidak bertumpuk
+    const ends = C.ser.map((q) => ({ q, y: y(q.v[q.end]), txt: q.sym + ' ' + lab(q.v[q.end]) })).sort((u, w) => u.y - w.y);
+    for (let k = 1; k < ends.length; k++) if (ends[k].y - ends[k - 1].y < 15) ends[k].y = ends[k - 1].y + 15;
+    for (let k = ends.length - 1; k >= 0; k--) { const max = padT + priceH - 7 - (ends.length - 1 - k) * 15; if (ends[k].y > max) ends[k].y = max; }
+    // kisi + label persen (yang bertabrakan dengan label ujung dilewati); garis 0% lebih tegas
+    ctx.lineWidth = 1; ctx.textAlign = 'left';
+    const ticks = (pref.log ? niceTicks(a, b, 5).map(Ti) : niceTicks((lo - 1) * 100, (hi - 1) * 100, 5).map((v) => 1 + v / 100));
+    ticks.forEach((v) => { const yy = Math.round(y(v)) + 0.5; if (yy < padT || yy > padT + priceH) return; ctx.strokeStyle = Math.abs(v - 1) < 1e-9 ? axis : line; ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(right, yy); ctx.stroke(); if (ends.every((e) => Math.abs(e.y - yy) > 13)) { ctx.fillStyle = mute; ctx.fillText(lab(v), right + 6, yy); } });
+    if (y(1) >= padT && y(1) <= padT + priceH && !ticks.some((v) => Math.abs(v - 1) < 1e-9)) { const yy = Math.round(y(1)) + 0.5; ctx.strokeStyle = axis; ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(right, yy); ctx.stroke(); }
+    pcTimeAxis(ctx, rows, i0, i1, x, cw, f, padL, right, H - axisH / 2, ink2, mute);
+    // garis: pembanding dulu, koin terpilih paling atas
+    C.ser.slice().reverse().forEach((q) => {
+        ctx.beginPath(); let pen = false;
+        for (let i = C.base; i <= i1; i++) { const v = q.v[i]; if (v == null) { pen = false; continue; } if (pen) ctx.lineTo(x(i), y(v)); else { ctx.moveTo(x(i), y(v)); pen = true; } }
+        ctx.strokeStyle = q.col; ctx.lineWidth = q.main ? 2.5 : 2; ctx.lineJoin = 'round'; ctx.stroke();
+    });
+    const dot = (xx, yy, col) => { ctx.beginPath(); ctx.arc(xx, yy, 6, 0, 6.2832); ctx.fillStyle = card; ctx.fill(); ctx.beginPath(); ctx.arc(xx, yy, 4, 0, 6.2832); ctx.fillStyle = col; ctx.fill(); };
+    C.ser.forEach((q) => dot(x(q.end), y(q.v[q.end]), q.col));
+    ctx.textAlign = 'left';
+    ends.forEach((e) => { ctx.fillStyle = e.q.col; ctx.fillRect(right + 6, e.y - 4, 8, 8); ctx.fillStyle = ink; ctx.font = (e.q.main ? '600 ' : '') + "11.5px 'DM Mono', monospace"; ctx.fillText(e.txt, right + 18, e.y); });
+    ctx.font = "11.5px 'DM Mono', monospace";
+    // garis silang + bacaan
+    const hv = P.hover; let at = i1;
+    if (hv && hv.i >= C.base && hv.i <= i1) {
+        at = hv.i; const xx = Math.round(x(at)) + 0.5; ctx.setLineDash([3, 3]); ctx.strokeStyle = mute; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(xx, padT); ctx.lineTo(xx, padT + priceH); ctx.stroke(); ctx.setLineDash([]);
+        C.ser.forEach((q) => { if (q.v[at] != null) dot(x(at), y(q.v[at]), q.col); });
+    }
+    setHtml('pc-ohlc', '<span>' + esc(pcTime(rows[at].t, f.ms, true)) + '</span>' + C.ser.map((q) => '<span><i class="sw" style="background:' + (q.main ? 'var(--ink)' : 'var(' + cmpVar(q.sym) + ')') + '"></i>' + esc(q.sym) + ' <b>' + (q.v[at] == null ? '–' : pct(q.v[at] - 1, Math.max(1, dig))) + '</b></span>').join('') + (C.wait.length ? '<span class="mute">memuat ' + esc(C.wait.join(', ')) + '…</span>' : ''));
+    // keterangan warna dan panel bacaan mengikuti jendela yang tampil
+    const lg = C.ser.map((q) => '<span class="lg"><i style="background:' + (q.main ? 'var(--ink)' : 'var(' + cmpVar(q.sym) + ')') + '"></i>' + esc(q.sym) + (q.main ? ' (koin terpilih)' : '') + '</span>').join('') + '<span class="lg">0% = ' + esc(pcTime(rows[C.base].t, f.ms, true)) + '</span>';
+    if (lg !== pcLegendMemo) { pcLegendMemo = lg; setHtml('pc-legend', lg); }
+    const key = P.sym + P.tf + i0 + ':' + i1 + ':' + C.base + C.ser.map((q) => q.sym).join() + C.wait.join() + C.bad.join();
+    if (key !== pcCmpKey) { pcCmpKey = key; clearTimeout(pcCmpT); pcCmpT = setTimeout(renderPcRead, 120); }
+}
+const PC_LEGEND = '<span class="lg"><i style="background:transparent;border:1.5px solid var(--up);height:9px;width:7px;border-radius:1px"></i>candle naik (berongga)</span><span class="lg"><i style="background:var(--dn);height:9px;width:7px;border-radius:1px"></i>candle turun (terisi)</span><span class="lg"><i class="band" style="background:var(--s1);opacity:.5"></i>pita 50%</span><span class="lg"><i class="band" style="background:var(--s1);opacity:.25"></i>pita 90%</span>';
 // Panel bacaan di samping grafik: apa arti gambar itu, dan seberapa bisa dipercaya
 function renderPcRead() {
     const P = S.pc, f = tfOf(P.tf);
     if (P.st !== 'ok' || !P.rows.length) { setHtml('pc-read', P.st === 'none' ? '<div class="flag a">' + esc(P.sym) + '/USDT tidak diperdagangkan di Binance, jadi candle intrahari tidak tersedia. Grafik mingguan dan semua skor di rincian koin tetap berjalan.</div>' : P.st === 'err' ? '<div class="err" role="alert">Candle tidak bisa dimuat: ' + esc(P.err) + '. <button type="button" class="btn" data-pc="ulang">Coba lagi</button></div>' : '<p class="mute">Memuat…</p>'); setHtml('pc-table', ''); return; }
+    if (cmpOn().length) { renderCmpRead(); return; }
     const rows = P.rows, last = rows[rows.length - 1], c = P.cone, bt = P.bt, tile = (cls, k, v, s) => '<div class="tile' + (cls ? ' ' + cls : '') + '"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + (s ? '<div class="s">' + s + '</div>' : '') + '</div>';
     let h = '';
     if (c) {
@@ -191,16 +283,56 @@ function renderPcRead() {
     setHtml('pc-table', '<div style="overflow-x:auto"><table class="plain-table"><thead><tr><th scope="col">Waktu buka</th><th scope="col" class="r">Buka</th><th scope="col" class="r">Tertinggi</th><th scope="col" class="r">Terendah</th><th scope="col" class="r">Tutup</th><th scope="col" class="r">Volume (' + esc(P.sym) + ')</th></tr></thead><tbody>'
         + rows.slice(-24).reverse().map((r) => '<tr><td class="num">' + esc(pcTime(r.t, f.ms, true)) + '</td><td class="r num">' + pxTxt(r.o) + '</td><td class="r num">' + pxTxt(r.h) + '</td><td class="r num">' + pxTxt(r.l) + '</td><td class="r num">' + pxTxt(r.c) + '</td><td class="r num">' + nf(r.v, r.v >= 100 ? 0 : 2) + '</td></tr>').join('') + '</tbody></table></div>');
 }
+// Panel bacaan mode banding: koin terpilih diukur dalam tiap pembanding, pada jendela yang sedang tampil
+function renderCmpRead() {
+    const P = S.pc, f = tfOf(P.tf), rows = P.rows, C = cmpSeries(), me = C.ser[0], tile = (k, v, s) => '<div class="tile"><div class="k">' + k + '</div><div class="v">' + v + '</div><div class="s">' + s + '</div></div>';
+    let h = '';
+    C.on.forEach((sym) => {
+        const q = C.ser.find((z) => z.sym === sym), st = P.cmp[sym];
+        if (!q) { h += tile(esc(P.sym) + ' diukur dalam ' + esc(sym), st && st.st === 'err' ? 'gagal dimuat' : 'memuat…', st && st.st === 'err' ? 'Candle ' + esc(bnOf(sym)) + '/USDT tidak bisa dimuat: ' + esc(st.err) + '.' : 'Mengambil candle ' + esc(bnOf(sym)) + '/USDT pada rentang yang sama.'); return; }
+        if (C.base < 0) { h += tile(esc(P.sym) + ' diukur dalam ' + esc(sym), 'tidak ada candle bersama', 'Pada bagian yang tampil, ' + esc(sym) + ' tidak punya candle. Geser grafik ke kanan.'); return; }
+        let at = C.i1; while (at > C.base && !(q.cl[at] > 0)) at--;
+        const ch = cmpChange(me.cl, q.cl, C.base, at), ks = cmpStats(me.cl, q.cl), n = at - C.base + 1;
+        if (!ch) { h += tile(esc(P.sym) + ' diukur dalam ' + esc(sym), '–', 'Belum cukup candle bersama.'); return; }
+        const d = cmpDig(Math.abs(ch.rel) * 3), head = Math.abs(ch.rel) < 0.0005 ? 'setara' : (ch.rel > 0 ? 'unggul ' : 'kalah ') + nf(Math.abs(ch.rel) * 100, Math.max(1, d)) + '%';
+        h += tile(esc(P.sym) + ' diukur dalam ' + esc(sym), head, 'Sejak ' + esc(pcTime(rows[C.base].t, f.ms, true)) + ' (' + nf(n) + ' candle ' + esc(f.nama) + '): ' + esc(P.sym) + ' ' + pct(ch.a, Math.max(1, d)) + ', ' + esc(sym) + ' ' + pct(ch.b, Math.max(1, d)) + '. Satu ' + esc(P.sym) + ' kini membeli ' + (+(Math.abs(ch.rel) * 100).toFixed(Math.max(1, d)) === 0 ? 'hampir sama banyak ' : nf(Math.abs(ch.rel) * 100, Math.max(1, d)) + '% ' + (ch.rel < 0 ? 'lebih sedikit ' : 'lebih banyak ')) + esc(sym) + ' dibanding awal rentang itu.'
+            + (ks ? ' Dari ' + nf(ks.n) + ' candle yang dimuat: korelasi <b>' + nf(ks.corr, 2) + '</b>; tiap ' + esc(sym) + ' bergerak 1%, ' + esc(P.sym) + ' rata-rata bergerak ' + nf(Math.abs(ks.beta), 2) + '% ' + (ks.beta < 0 ? 'berlawanan arah' : 'searah') + '; gejolak ' + esc(P.sym) + ' ' + nf(ks.volRatio, 1) + '× ' + esc(sym) + '.' : ' Candle bersama belum cukup (kurang dari 30) untuk menghitung korelasi.'));
+    });
+    h += '<p class="small mute">Tiap garis mulai dari 0% di candle paling kiri yang tampil, jadi angkanya <b>berubah bila grafik digeser atau diperbesar</b>. Ini catatan apa yang sudah terjadi, bukan ramalan: korelasi dan beta berubah menurut masa. Untuk pegangan 5–10 tahun, pakai rentang 1 mgg. Sumber: candle ' + esc(C.ser.map((q) => bnOf(q.sym) + '/USDT').join(', ')) + ' Binance.</p>';
+    setHtml('pc-read', h);
+    if (C.base < 0) { setHtml('pc-table', ''); return; }
+    const idx = []; for (let i = C.i1; i >= C.base && idx.length < 24; i--) idx.push(i);
+    setHtml('pc-table', '<div style="overflow-x:auto"><table class="plain-table"><thead><tr><th scope="col">Waktu buka</th>' + C.ser.map((q) => '<th scope="col" class="r">' + esc(q.sym) + '</th>').join('') + '</tr></thead><tbody>'
+        + idx.map((i) => '<tr><td class="num">' + esc(pcTime(rows[i].t, f.ms, true)) + '</td>' + C.ser.map((q) => '<td class="r num">' + (q.cl[i] > 0 ? pct(q.cl[i] / q.cl[C.base] - 1, 2) : '–') + '</td>').join('') + '</tr>').join('') + '</tbody></table><p class="small mute mt4">Perubahan sejak ' + esc(pcTime(rows[C.base].t, f.ms, true)) + '.</p></div>');
+}
+// Baris tombol pembanding + rapor kriteria "mapan"
+function renderCmpBar() {
+    const P = S.pc, L = cmpList(), on = cmpOn();
+    if (P.st === 'none' || !L.length) { setHtml('pc-cmp', ''); return; }
+    const btn = (b) => '<button type="button" class="tool" data-cmp="' + esc(b.sym) + '" aria-pressed="' + (on.indexOf(b.sym) >= 0 ? 'true' : 'false') + '" title="' + (b.fixed ? 'Patokan' : 'Lolos ' + b.chk.n + ' dari 4 kriteria mapan') + '"><i style="background:var(' + cmpVar(b.sym) + ')"></i>' + esc(b.sym) + '</button>';
+    const fx = L.filter((b) => b.fixed), ex = L.filter((b) => !b.fixed), nm = { pulih: 'Pulih 2 kali dari jatuh ≥ 70%', besar: '10 besar dan volume ≥ US$500 juta', tenang: 'Gejolak ≤ 1,5× Bitcoin', utuh: 'Belum jatuh 90% dari puncak' };
+    const cell = (r) => { const m = r.ok === null ? '? ' : r.ok ? '✓ ' : '✕ '; return '<td class="num">' + m + (r.k === 'pulih' ? (r.rec == null ? 'tidak ada riwayat' : nf(r.rec) + ' kali') : r.k === 'besar' ? (r.rank == null ? 'tidak ada data' : '#' + nf(r.rank) + ' • ' + big(r.vol)) : r.k === 'tenang' ? (r.x == null ? 'riwayat kurang' : nf(r.x, 2) + '× (±' + nf(r.v * 100) + '% setahun)') : (r.dd == null ? 'tidak ada data' : pct(r.dd, 0))) + '</td>'; };
+    setHtml('pc-cmp', '<span class="small ink2 b">Bandingkan dengan</span>' + fx.map(btn).join('') + (ex.length ? '<span class="small mute">lolos kriteria mapan (satu saja):</span>' + ex.map(btn).join('') : '')
+        + (on.length ? '<button type="button" class="tool" data-cmp="-">Kembali ke candle</button>' : '')
+        + '<details style="flex:1 1 100%;min-width:0"><summary class="small">Kenapa koin-koin ini, dan apa arti "mapan"</summary><div class="small ink2 mt4"><p>"Mapan" di sini berarti <b>sudah terbukti bertahan</b>, bukan harganya tenang: Bitcoin sendiri bergejolak puluhan persen setahun. BTC dan ETH selalu tampil sebagai patokan. Koin lain tampil bila lolos sedikitnya ' + BENCH.PASS + ' dari 4 kriteria di bawah, dihitung ulang dari data yang baru ditarik.</p>'
+        + '<div style="overflow-x:auto"><table class="plain-table"><thead><tr><th scope="col">Koin</th>' + ['pulih', 'besar', 'tenang', 'utuh'].map((k) => '<th scope="col">' + nm[k] + '</th>').join('') + '<th scope="col" class="r">Lolos</th></tr></thead><tbody>'
+        + L.concat(coinOf(S.sel) && !L.some((b) => b.sym === S.sel) ? benchList(S.coins, (sym) => ({ mk: S.mk[sym], hist: S.hist[sym] })).filter((b) => b.sym === S.sel) : []).map((b) => '<tr><td class="b">' + esc(b.sym) + (b.fixed ? ' <span class="mute">patokan</span>' : '') + '</td>' + b.chk.rows.map(cell).join('') + '<td class="r num">' + b.chk.n + ' dari 4</td></tr>').join('') + '</tbody></table></div>'
+        + '<p class="mute mt4">Empat kriteria ditetapkan sebelum hasilnya dilihat; batas lulus 3 dari 4 dipilih sesudahnya. Puncak dan jatuhnya dihitung dari penutupan mingguan di Binance. Gejolak hanya melihat 104 minggu terakhir, jadi lonjakan yang lebih tua dari itu keluar dari hitungan dan nilainya bisa berubah tajam dari satu minggu ke minggu berikutnya. Pembanding tambahan hanya satu sekaligus, supaya warna garis tetap bisa dibedakan oleh mata buta warna.</p></div></details>');
+}
 function renderPc() {
     if (!$('pc')) return;
     const pref = S.cfg.pc, c = coinOf(S.sel);
     setText('pc-sym', (c ? c.name + ' • ' : '') + bnOf(S.sel) + '/USDT');
     setHtml('pc-tf', TF.map((f) => '<button type="button" data-tf="' + f.k + '"' + (f.k === tfOf(pref.tf).k ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + f.nama + '</button>').join(''));
-    const tg = (k, on, label, sw) => '<button type="button" class="tool" data-pc="' + k + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + (sw || '') + label + '</button>';
-    setHtml('pc-tools', '<div class="seg" role="group" aria-label="Bentuk grafik"><button type="button" data-pc="candle"' + (pref.tipe === 'candle' ? ' class="on"' : '') + '>Candle</button><button type="button" data-pc="garis"' + (pref.tipe === 'garis' ? ' class="on"' : '') + '>Garis</button></div>'
-        + tg('ema', pref.ema, 'Rata-rata 20 / 50', '<i style="background:var(--s2)"></i><i style="background:var(--s3)"></i>') + tg('cone', pref.cone, 'Kerucut ramalan', '<i style="background:var(--s1);opacity:.5;height:9px"></i>') + tg('log', pref.log, 'Skala log')
+    const tg = (k, on, label, sw) => '<button type="button" class="tool" data-pc="' + k + '" aria-pressed="' + (on ? 'true' : 'false') + '">' + (sw || '') + label + '</button>', banding = cmpOn().length > 0;
+    setHtml('pc-tools', (banding ? '<span class="chip inf">Mode banding: % sejak candle paling kiri</span>' + tg('log', pref.log, 'Skala log')
+        : '<div class="seg" role="group" aria-label="Bentuk grafik"><button type="button" data-pc="candle"' + (pref.tipe === 'candle' ? ' class="on"' : '') + '>Candle</button><button type="button" data-pc="garis"' + (pref.tipe === 'garis' ? ' class="on"' : '') + '>Garis</button></div>'
+        + tg('ema', pref.ema, 'Rata-rata 20 / 50', '<i style="background:var(--s2)"></i><i style="background:var(--s3)"></i>') + tg('cone', pref.cone, 'Kerucut ramalan', '<i style="background:var(--s1);opacity:.5;height:9px"></i>') + tg('log', pref.log, 'Skala log'))
         + '<span class="grow"></span><button type="button" class="tool" data-pc="out" aria-label="Perkecil (lebih banyak candle)" title="Lebih banyak candle">−</button><button type="button" class="tool" data-pc="in" aria-label="Perbesar (lebih sedikit candle)" title="Lebih sedikit candle">+</button><button type="button" class="tool" data-pc="reset" title="Kembali ke candle terbaru">Terbaru</button>');
-    pcStatus(); pcDraw(); renderPcRead();
+    renderCmpBar();
+    if (!banding && pcLegendMemo !== PC_LEGEND) { pcLegendMemo = PC_LEGEND; setHtml('pc-legend', PC_LEGEND); }
+    $('pc').setAttribute('aria-label', banding ? 'Grafik garis: perubahan persen koin terpilih dan pembandingnya sejak candle paling kiri; angkanya ada di tabel di bawah grafik' : 'Grafik candle koin terpilih dengan volume dan kerucut ramalan; angka terakhir ada di tabel di bawah grafik');
+    pcCmpKey = ''; pcStatus(); pcDraw(); renderPcRead();
 }
 // ---------- interaksi ----------
 function pcAt(e) {
@@ -236,5 +368,6 @@ export function pcWire() {
         saveCfg(); renderPc();
     };
     $('pc-tools').addEventListener('click', act); $('pc-read').addEventListener('click', act);
+    $('pc-cmp').addEventListener('click', (e) => { const b = e.target.closest('[data-cmp]'); if (!b) return; const k = b.getAttribute('data-cmp'); if (k === '-') S.cfg.pc.cmp = []; else cmpToggle(k); S.pc.hover = null; saveCfg(); cmpSync(); renderPc(); });
     pcWatch();
 }

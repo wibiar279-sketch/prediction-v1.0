@@ -16,7 +16,7 @@ Tidak ada langkah yang memakan biaya. Langkah 9 butuh kunci Claude API dan boleh
 | # | Lakukan | Lulus bila | Bila tidak |
 |---|---|---|---|
 | 1 | Tunggu sampai 30 detik, baca cip status di kanan atas | Tertulis "Data baru saja • 31 dari 31 koin" tanpa "sumber gagal" | Catat teks sesudah "sumber gagal:" |
-| 2 | Menu **Tentang** → **Uji diri** → **Jalankan uji** | "57 dari 57 uji hitungan lulus" dan 11 baris jangkauan sumber bertanda ✓ | "53 dari 53" berarti berkasnya versi lama. Untuk tiap ✕, lihat tabel tafsir di bawah |
+| 2 | Menu **Tentang** → **Uji diri** → **Jalankan uji** | "61 dari 61 uji hitungan lulus" dan 11 baris jangkauan sumber bertanda ✓ | Angka lain (57 atau 53) berarti berkasnya versi lama. Untuk tiap ✕, lihat tabel tafsir di bawah |
 | 3 | Di Daftar pantau klik **TON**, lalu menu **Grafik** | Judul "Gram (dulu Toncoin) • GRAM/USDT" dan candle tergambar | Tulisan "tidak diperdagangkan di Binance" berarti nama pasangan di API berbeda dari arsip: kabari saya |
 | 4 | Di grafik yang sama, baca status di samping judul selama 20 detik | "langsung" (titik hijau), atau "diperbarui berkala" | Masih "menyambung…" sesudah 20 detik adalah cacat |
 | 5 | Klik **SOL**, pilih rentang **1 dtk** | Candle paling kanan bergerak tiap detik | Bila status "diperbarui berkala", gerak tiap 2 detik masih wajar |
@@ -25,7 +25,11 @@ Tidak ada langkah yang memakan biaya. Langkah 9 butuh kunci Claude API dan boleh
 | 8 | Menu **Makro & dana** | Kartu The Fed bercip "otomatis • NY Fed"; kartu emas berisi harga; "Bitcoin di kas perusahaan" berisi angka | Cip "catatan 17 Des 2026" berarti NY Fed tidak terjangkau dan halaman memakai catatan cadangan |
 | 9 | (Opsional) Cip **AI** di kanan atas → tempel kunci → **Tes sambungan (gratis)** | Kotak hijau bertanda ✓ | Baca tiga bagian pesannya: apa yang terjadi, biaya, yang bisa dilakukan |
 
-Langkah tambahan bila sempat: buka rincian satu koin (misalnya SOL) → tab **Skor** → **Cek aktivitas pengembang di GitHub**.
+Langkah tambahan bila sempat (mode banding, v2.4): di **Grafik** dengan SOL terpilih, tekan **BTC** lalu **ETH** di baris
+"Bandingkan dengan". Lulus bila grafik berubah menjadi tiga garis persen dan panel kanan menulis "SOL diukur dalam BTC".
+Kotak bertulis "gagal dimuat" berarti candle pembanding tidak terambil dari Binance: kabari saya.
+
+Langkah tambahan kedua: buka rincian satu koin (misalnya SOL) → tab **Skor** → **Cek aktivitas pengembang di GitHub**.
 Lulus bila baris "Pengembang masih aktif" berubah dari "belum dicek" menjadi angka.
 
 ## Tafsir baris ✕ di Uji diri

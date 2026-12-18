@@ -13,6 +13,7 @@ import { FED_NOTE, fedNoteLate } from './content/coins.js';
 import { histFrom, histMerge, histPack, histStitch, histUnpack } from './data/history.js';
 import { depthOf, fedParse } from './data/macro.js';
 import { mkFromCp } from './data/markets.js';
+import { BENCH, alignCloses, benchCheck, benchList, cmpChange, cmpStats, recoveries } from './domain/benchmark.js';
 import { corrOf, downWeeks, relPerf, vsBtc } from './domain/relative.js';
 import { assess, floatOf, growthMath, histOf, llamaSum, planCalc, pxAt, stabTrend } from './domain/scoring.js';
 import { valueCase } from './domain/valuecase.js';
@@ -152,6 +153,18 @@ export function selfTestPure() {
     t('Sumbu waktu grafik: langkah bulat menurut jam perangkat (12 jam di WIB = 00:00 dan 12:00), tanggal di candle pertama tiap hari; zona setengah jam tetap bertanda',
         tq.length === 4 && tq.every((k) => new Date(jamS[k.i].t + 7 * 36e5).getUTCHours() % 12 === 0) && tq.filter((k) => k.day).length === 2 && tq.filter((k) => k.day).every((k) => new Date(jamS[k.i].t + 7 * 36e5).getUTCHours() === 0) && tqI.length === 59);
     t('Catatan The Fed: sesudah rapat berikutnya lewat, catatan ditandai belum memuat hasilnya', fedNoteLate(FED_NOTE.next - 1) === '' && /belum tercatat/.test(fedNoteLate(FED_NOTE.next + 1)) && FED_NOTE.hi - FED_NOTE.lo === 0.25);
+    // --- v2.4: pembanding mapan dan grafik banding ---
+    const ksOf = (a) => a.map((c, i) => [i * W, c]), dua = ksOf([100, 25, 120, 30, 150, 140]), satu = ksOf([100, 25, 120, 40, 90]);
+    t('Pembanding mapan: "pulih" hanya dihitung bila jatuh ≥ 70% lalu mencetak puncak baru', recoveries(dua) === 2 && recoveries(satu) === 1 && recoveries(ksOf([100, 40, 130])) === 0 && recoveries([]) === 0);
+    const naikTurun = (amp) => { const a = [100]; for (let i = 1; i < 140; i++) a.push(a[i - 1] * Math.exp(amp * (i % 2 ? 1 : -1) + (i === 5 || i === 15 ? -1.4 : i === 6 || i === 16 ? 1.6 : 0))); return { ks: ksOf(a) }; };
+    const hB = naikTurun(0.03), mkB = { rank: 1, vol: 3e10, price: 40, ath: 100 }, cB = benchCheck(mkB, hB, hB), cRibut = benchCheck({ rank: 30, vol: 1e8, price: 5, ath: 100 }, naikTurun(0.09), hB), cButa = benchCheck(null, null, hB);
+    t('Pembanding mapan: rapor empat kriteria; data yang tidak ada tidak dihitung lolos', cB.n === 4 && cRibut.n === 1 && cRibut.rows.find((r) => r.k === 'pulih').ok === true && cRibut.rows.find((r) => r.k === 'tenang').ok === false && cButa.n === 0 && cButa.known === 0);
+    const dB = { BTC: { mk: mkB, hist: hB }, ETH: { mk: { rank: 2, vol: 1e10, price: 5, ath: 100 }, hist: naikTurun(0.09) }, AAA: { mk: { rank: 4, vol: 9e8, price: 40, ath: 100 }, hist: naikTurun(0.03) }, BBB: { mk: { rank: 40, vol: 1e7, price: 5, ath: 100 }, hist: naikTurun(0.09) }, CCC: { mk: mkB, hist: { none: true } } };
+    const lB = benchList([{ sym: 'CCC' }, { sym: 'BBB' }, { sym: 'AAA' }, { sym: 'ETH' }, { sym: 'BTC' }], (x) => dB[x]);
+    t('Pembanding mapan: BTC dan ETH selalu tampil sebagai patokan; koin lain hanya bila lolos ' + BENCH.PASS + ' dari 4; koin tanpa riwayat tidak ikut', lB.map((b) => b.sym).join() === 'BTC,ETH,AAA' && lB[1].fixed && lB[1].chk.n < BENCH.PASS && !lB[2].fixed);
+    const rA = [{ t: 1, c: 10 }, { t: 2, c: 11 }, { t: 3, c: 12 }, { t: 4, c: 9 }], al = alignCloses(rA, [{ t: 2, c: 100 }, { t: 3, c: 100 }, { t: 4, c: 50 }]), chg = cmpChange(rA.map((r) => r.c), al, 1, 3);
+    const sxB = [], syB = [], rrB = rngOf(8); let pxB = 100, pyB = 50; for (let i = 0; i < 400; i++) { const e = (rrB() - 0.5) * 0.04; pxB *= Math.exp(e); pyB *= Math.exp(1.5 * e + (rrB() - 0.5) * 0.004); sxB.push(pxB); syB.push(pyB); } const ks2 = cmpStats(syB, sxB);
+    t('Grafik banding: candle diselaraskan menurut waktu, "diukur dalam pembanding" = (1 + a) / (1 + b) − 1, beta dan korelasi dikenali', al[0] === null && al[1] === 100 && Math.abs(chg.a - (9 / 11 - 1)) < 1e-12 && Math.abs(chg.b + 0.5) < 1e-12 && Math.abs(chg.rel - ((9 / 11) / 0.5 - 1)) < 1e-12 && cmpChange([1, 2], [null, 2], 0, 1) === null && Math.abs(ks2.beta - 1.5) < 0.03 && ks2.corr > 0.98 && Math.abs(ks2.volRatio - 1.5) < 0.05 && cmpStats([1, 2, 3], [1, 2, 3]) === null);
     return out;
 }
 const PROBES = [

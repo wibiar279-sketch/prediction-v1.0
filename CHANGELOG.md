@@ -1,5 +1,39 @@
 # Riwayat perubahan
 
+## 2.4.0 — 18 Des 2026
+
+### Ditambah
+- **Pembanding di grafik.** Di bawah tombol rentang ada baris "Bandingkan dengan": BTC, ETH, dan koin lain yang lolos
+  kriteria mapan. Menekan satu tombol mengubah grafik candle menjadi garis **persen perubahan sejak candle paling kiri
+  yang tampil**: koin terpilih (garis tebal warna tinta) melawan tiap pembanding, pada satu sumbu. Berlaku di ke-8
+  rentang (1 detik sampai 1 minggu), ikut diperbarui langsung, bisa digeser, diperbesar, dan memakai skala log.
+  "Kembali ke candle" mengembalikan grafik semula. Pilihan tersimpan di peramban.
+- **Bacaan mode banding.** Untuk tiap pembanding: koin terpilih unggul atau kalah berapa persen bila diukur dalam
+  pembanding itu, perubahan masing-masing, korelasi, beta, dan nisbah gejolak dari candle yang dimuat, plus tabel 24
+  candle terakhir sebagai pengganti grafik bagi pembaca layar.
+- **Kriteria "mapan" tertulis dan dihitung ulang tiap halaman dibuka** (`src/js/domain/benchmark.js`). "Mapan" berarti
+  sudah terbukti bertahan, **bukan** harganya tenang. Empat kriteria: (1) sudah dua kali jatuh ≥ 70% dari puncak
+  penutupan mingguan lalu mencetak puncak baru; (2) 10 besar nilai pasar dan volume sehari ≥ US$500 juta; (3) gejolak
+  104 minggu terakhir ≤ 1,5× Bitcoin; (4) belum jatuh 90% dari puncak. Rapor tiap koin bisa dibuka di halaman.
+  Hasil pada data 17 Des 2026: BTC 4 dari 4; XRP 4 dari 4; ETH 3 (gagal "tenang": 1,54× Bitcoin, ±69% setahun);
+  BNB 3 (volume US$478 juta, di bawah batas); SOL 3 (1,62×); TRX dan HYPE 2; 24 koin lain paling banyak 1.
+
+### Yang perlu diketahui
+- Empat kriteria ditetapkan sebelum hasilnya dilihat, tetapi **batas lulus 3 dari 4 dipilih sesudahnya**. BTC dan ETH
+  ditampilkan sebagai patokan karena diminta pemakai, bukan karena lolos: ETH sendiri gagal kriteria "tenang".
+- Kriteria "tenang" punya tepi tajam. XRP dihitung 1,67× Bitcoin dengan riwayat sampai 30 Nov 2026 dan 1,47× dua minggu
+  kemudian, semata karena lonjakan November 2024 (+58%, +31%, +47% dalam tiga minggu) keluar dari jendela 104 minggu.
+  XRP lolos batas di kedua hitungan (3 lalu 4 dari 4), tetapi angkanya bukan tanda XRP menjadi lebih tenang.
+- Angka persen di mode banding bergantung pada candle paling kiri yang tampil; menggeser grafik mengubahnya. Itu
+  catatan masa lalu, bukan ramalan.
+- Hanya satu pembanding tambahan sekaligus (di luar BTC dan ETH): dari palet yang diuji, hanya tiga warna yang tetap
+  bisa dibedakan semua pasangannya oleh mata buta warna. Enam warna gagal uji itu.
+- Diuji dengan candle asli dari arsip publik Binance dan potret pasar 17 Des 2026, layar lebar dan ponsel, gelap dan
+  terang. **Belum** diuji terhadap API langsung Binance dari peramban; lihat `docs/UJI-SAMBUNGAN.md`.
+
+### Diperbaiki sewaktu menguji fitur ini
+- Tabel rapor kriteria meluber 241 px keluar layar ponsel; kini bergulir di dalam kotaknya.
+
 ## 2.3.3 — 17 Des 2026
 
 QC menyeluruh dengan data nyata: 31 koin × 7 tab, semua bagian, 8 rentang grafik dengan candle asli dari arsip publik
