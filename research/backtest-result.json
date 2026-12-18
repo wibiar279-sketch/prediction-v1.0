@@ -1,0 +1,2997 @@
+{
+ "meta": {
+  "dibuat": "2026-12-17",
+  "dataSampai": "2026-12-07",
+  "dataDari": "2017-08-14",
+  "sumber": "Arsip publik Binance (data.binance.vision), candle mingguan semua pasangan USDT yang pernah ada",
+  "koin": 553,
+  "berhenti": 155,
+  "baris": 4129,
+  "tanggal": [
+   "Jul 2018",
+   "Jan 2019",
+   "Jul 2019",
+   "Jan 2020",
+   "Jul 2020",
+   "Jan 2021",
+   "Jul 2021",
+   "Jan 2022",
+   "Jul 2022",
+   "Jan 2023",
+   "Jul 2023",
+   "Jan 2024",
+   "Jul 2024",
+   "Jan 2025",
+   "Jul 2025",
+   "Jan 2026",
+   "Jul 2026"
+  ],
+  "catatanData": {
+   "buang": [
+    "1INCHDOWN",
+    "1INCHUP",
+    "AAVEDOWN",
+    "AAVEUP",
+    "ADADOWN",
+    "ADAUP",
+    "AEUR",
+    "AUD",
+    "BCHDOWN",
+    "BCHUP",
+    "BEAR",
+    "BETH",
+    "BFUSD",
+    "BKRW",
+    "BNBBEAR",
+    "BNBBULL",
+    "BNBDOWN",
+    "BNBUP",
+    "BNSOL",
+    "BTCDOWN",
+    "BTCUP",
+    "BULL",
+    "BUSD",
+    "DAI",
+    "DOTDOWN",
+    "DOTUP",
+    "EOSBEAR",
+    "EOSBULL",
+    "EOSDOWN",
+    "EOSUP",
+    "ETHBEAR",
+    "ETHBULL",
+    "ETHDOWN",
+    "ETHUP",
+    "EURI",
+    "EUR",
+    "FDUSD",
+    "FILDOWN",
+    "FILUP",
+    "GBP",
+    "LINKDOWN",
+    "LINKUP",
+    "LTCDOWN",
+    "LTCUP",
+    "PAXG",
+    "PAX",
+    "RLUSD",
+    "RWUSD",
+    "SUSD",
+    "SUSHIDOWN",
+    "SUSHIUP",
+    "SXPDOWN",
+    "SXPUP",
+    "TRXDOWN",
+    "TRXUP",
+    "TUSD",
+    "UNIDOWN",
+    "UNIUP",
+    "USD1",
+    "USDC",
+    "USDE",
+    "USDP",
+    "USDSB",
+    "USDS",
+    "USTC",
+    "UST",
+    "WBETH",
+    "WBTC",
+    "XAUT",
+    "XLMDOWN",
+    "XLMUP",
+    "XRPBEAR",
+    "XRPBULL",
+    "XRPDOWN",
+    "XRPUP",
+    "XTZDOWN",
+    "XTZUP",
+    "XUSD",
+    "YFIDOWN",
+    "YFIUP",
+    "VIDT"
+   ],
+   "sahamToken": [
+    "AAOIB",
+    "AAPLB",
+    "ADBEB",
+    "AGPUB",
+    "ALABB",
+    "AMATB",
+    "AMCB",
+    "AMDB",
+    "AMZNB",
+    "ANTB",
+    "APPB",
+    "ARMB",
+    "ARTYB",
+    "ASMLB",
+    "ASTSB",
+    "AVGOB",
+    "AXTIB",
+    "BABAB",
+    "BBB",
+    "BEB",
+    "BMNRB",
+    "BNCB",
+    "BOTB",
+    "BRKBB",
+    "BSPB",
+    "CBRSB",
+    "COHRB",
+    "COINB",
+    "CRCLB",
+    "CRDOB",
+    "CRMB",
+    "CRWDB",
+    "CRWVB",
+    "CYPHB",
+    "DELLB",
+    "DJTB",
+    "DRAMB",
+    "EWJB",
+    "EWTB",
+    "EWYB",
+    "EWZB",
+    "EWZSB",
+    "FLNCB",
+    "FRHCB",
+    "FWDIB",
+    "GEVB",
+    "GLWB",
+    "GMEB",
+    "GOOGLB",
+    "GPROB",
+    "GSB",
+    "HIMSB",
+    "HOODB",
+    "HPEB",
+    "IBITB",
+    "IBMB",
+    "IGVB",
+    "INTCB",
+    "INTWB",
+    "IRENB",
+    "IWMB",
+    "JPMB",
+    "KORUB",
+    "KSTRB",
+    "LITEB",
+    "LLYB",
+    "MDBB",
+    "MELIB",
+    "METAB",
+    "MINIMAXB",
+    "MRNAB",
+    "MRVLB",
+    "MSFTB",
+    "MSTRB",
+    "MUB",
+    "MUUB",
+    "MVLLB",
+    "NBISB",
+    "NFLXB",
+    "NOKB",
+    "NUB",
+    "NVDAB",
+    "ORCLB",
+    "PDDB",
+    "PENGB",
+    "PLTRB",
+    "PYPLB",
+    "QCOMB",
+    "QNTB",
+    "QQQB",
+    "RDDTB",
+    "RKLBB",
+    "SECZB",
+    "SHAZB",
+    "SKDDB",
+    "SKHYB",
+    "SKUUB",
+    "SMCIB",
+    "SMHB",
+    "SNDKB",
+    "SNXXB",
+    "SOXLB",
+    "SOXSB",
+    "SOXXB",
+    "SPCXB",
+    "SPYB",
+    "SQQQB",
+    "STXB",
+    "TENCENTB",
+    "TMFB",
+    "TQQQB",
+    "TSLAB",
+    "TSMB",
+    "TTWOB",
+    "USARB",
+    "USDEB",
+    "UVXYB",
+    "VSTB",
+    "WDCB",
+    "WENB",
+    "ZHIPUB",
+    "ZMB"
+   ],
+   "sambung": [
+    "BCC→BCHABC",
+    "BCHABC→BCH",
+    "MATIC→POL",
+    "FTM→S",
+    "RNDR→RENDER",
+    "EOS→A",
+    "ERD→EGLD",
+    "LEND→AAVE",
+    "VEN→VET",
+    "STRAT→STRAX",
+    "XZC→FIRO",
+    "TOMO→VIC",
+    "KLAY→KAIA",
+    "NPXS→PUNDIX",
+    "BTT→BTTC",
+    "MKR→SKY",
+    "COCOS→COMBO",
+    "NANO→XNO",
+    "ANY→MULTI",
+    "STORM→STMX",
+    "POLY→POLYX",
+    "TVK→VANRY",
+    "PLA→PDA",
+    "FRONT→SLF",
+    "ORN→LUMIA",
+    "DAR→D",
+    "LIT→HEI",
+    "BNX→FORM",
+    "STPT→AWE",
+    "TON→GRAM",
+    "MFT→HIFI",
+    "EPS→EPX",
+    "GAL→G",
+    "MC→BEAMX",
+    "OMNI→NOM",
+    "BZRX→OOKI",
+    "GXS→REI",
+    "RAMP→LEVER"
+   ],
+   "tidakSambung": [],
+   "potong": [
+    "VEN"
+   ],
+   "pecah": [
+    "BNX",
+    "QUICK",
+    "SUN",
+    "STRAX",
+    "DREP",
+    "COCOS"
+   ],
+   "lompat": [
+    [
+     "AMB",
+     "2025-02-17",
+     0.11
+    ],
+    [
+     "ANC",
+     "2022-05-09",
+     0.117
+    ],
+    [
+     "BANK",
+     "2026-07-27",
+     0.119
+    ],
+    [
+     "BETA",
+     "2025-04-07",
+     0.113
+    ],
+    [
+     "BTCST",
+     "2021-03-15",
+     0.105
+    ],
+    [
+     "DEXE",
+     "2026-07-20",
+     0.104
+    ],
+    [
+     "FTT",
+     "2022-11-07",
+     0.058
+    ],
+    [
+     "TUT",
+     "2026-08-03",
+     11.5
+    ],
+    [
+     "WRX",
+     "2021-03-29",
+     8.56
+    ],
+    [
+     "LUNA(lama)",
+     "2022-05-09",
+     7.78e-7
+    ]
+   ]
+  }
+ },
+ "harga": {
+  "dasar": {
+   "52": {
+    "n": 3143,
+    "hilang": 160,
+    "tanggal": 15,
+    "mati": 0.056,
+    "matiLo": 0.048,
+    "matiHi": 0.064,
+    "menang": 0.157,
+    "menangLo": 0.145,
+    "menangHi": 0.171,
+    "medianKali": 0.488
+   },
+   "104": {
+    "n": 2329,
+    "hilang": 230,
+    "tanggal": 13,
+    "mati": 0.115,
+    "matiLo": 0.103,
+    "matiHi": 0.129,
+    "menang": 0.125,
+    "menangLo": 0.112,
+    "menangHi": 0.139,
+    "medianKali": 0.262
+   },
+   "156": {
+    "n": 1620,
+    "hilang": 224,
+    "tanggal": 11,
+    "mati": 0.128,
+    "matiLo": 0.112,
+    "matiHi": 0.145,
+    "menang": 0.113,
+    "menangLo": 0.098,
+    "menangHi": 0.129,
+    "medianKali": 0.147
+   }
+  },
+  "uji": [
+   {
+    "k": "umur",
+    "bagian": "Daya tahan",
+    "label": "Umur dan penurunan yang sudah dilewati",
+    "poin": 10,
+    "feat": "umurPts",
+    "target": "mati",
+    "sign": -1,
+    "h": 156,
+    "klaim": "Koin yang lebih tua dan sudah melewati masa pasar turun lebih jarang mati.",
+    "mean": -0.124,
+    "lo": -0.153,
+    "hi": -0.095,
+    "tanggal": 6,
+    "tahun": 3,
+    "searah": 6,
+    "n": 1393,
+    "putusan": "didukung",
+    "kekuatan": "sedang",
+    "peka": {
+     "mean": -0.129,
+     "lo": -0.159,
+     "hi": -0.107,
+     "putusan": "didukung"
+    },
+    "perTanggal": [
+     [
+      "Jan 2021",
+      154,
+      -0.107
+     ],
+     [
+      "Jul 2021",
+      197,
+      -0.055
+     ],
+     [
+      "Jan 2022",
+      249,
+      -0.131
+     ],
+     [
+      "Jul 2022",
+      260,
+      -0.113
+     ],
+     [
+      "Jan 2023",
+      258,
+      -0.129
+     ],
+     [
+      "Jul 2023",
+      275,
+      -0.208
+     ]
+    ]
+   },
+   {
+    "k": "muda",
+    "bagian": "Saringan",
+    "label": "Umur di bawah 2 tahun menggugurkan",
+    "poin": null,
+    "feat": "muda",
+    "target": "mati",
+    "sign": 1,
+    "h": 156,
+    "klaim": "Koin di bawah 2 tahun lebih sering mati.",
+    "mean": 0.11,
+    "lo": 0.068,
+    "hi": 0.152,
+    "tanggal": 6,
+    "tahun": 3,
+    "searah": 6,
+    "n": 1393,
+    "putusan": "didukung",
+    "kekuatan": "sedang",
+    "peka": {
+     "mean": 0.093,
+     "lo": 0.089,
+     "hi": 0.095,
+     "putusan": "didukung"
+    },
+    "perTanggal": [
+     [
+      "Jan 2021",
+      154,
+      0.04
+     ],
+     [
+      "Jul 2021",
+      197,
+      0.067
+     ],
+     [
+      "Jan 2022",
+      249,
+      0.136
+     ],
+     [
+      "Jul 2022",
+      260,
+      0.057
+     ],
+     [
+      "Jan 2023",
+      258,
+      0.133
+     ],
+     [
+      "Jul 2023",
+      275,
+      0.228
+     ]
+    ]
+   },
+   {
+    "k": "sepi",
+    "bagian": "Daya tahan",
+    "label": "Likuiditas (volume perdagangan)",
+    "poin": 10,
+    "feat": "logVol",
+    "target": "mati",
+    "sign": -1,
+    "h": 156,
+    "klaim": "Koin yang ramai diperdagangkan lebih jarang mati.",
+    "mean": -0.017,
+    "lo": -0.038,
+    "hi": 0.003,
+    "tanggal": 6,
+    "tahun": 3,
+    "searah": 5,
+    "n": 1393,
+    "putusan": "belum terbukti",
+    "kekuatan": "sangat kecil",
+    "peka": {
+     "mean": -0.177,
+     "lo": -0.262,
+     "hi": -0.109,
+     "putusan": "didukung"
+    },
+    "perTanggal": [
+     [
+      "Jan 2021",
+      154,
+      -0.065
+     ],
+     [
+      "Jul 2021",
+      197,
+      -0.013
+     ],
+     [
+      "Jan 2022",
+      249,
+      0.096
+     ],
+     [
+      "Jul 2022",
+      260,
+      -0.052
+     ],
+     [
+      "Jan 2023",
+      258,
+      -0.044
+     ],
+     [
+      "Jul 2023",
+      275,
+      -0.026
+     ]
+    ]
+   },
+   {
+    "k": "jatuh",
+    "bagian": "Ruang naik sejak v2.3 (masuk sesudah hasil ini dilihat)",
+    "label": "Jatuh 90% atau lebih dari puncak",
+    "poin": 15,
+    "feat": "jatuhDalam",
+    "target": "x",
+    "sign": -1,
+    "h": 156,
+    "klaim": "Koin yang sudah jatuh sedalam itu jarang kembali.",
+    "mean": -0.128,
+    "lo": -0.165,
+    "hi": -0.101,
+    "tanggal": 9,
+    "tahun": 5,
+    "searah": 9,
+    "n": 1595,
+    "putusan": "didukung",
+    "kekuatan": "sedang",
+    "peka": null,
+    "perTanggal": [
+     [
+      "Jul 2019",
+      38,
+      -0.236
+     ],
+     [
+      "Jan 2020",
+      72,
+      -0.225
+     ],
+     [
+      "Jul 2020",
+      92,
+      -0.091
+     ],
+     [
+      "Jan 2021",
+      154,
+      -0.147
+     ],
+     [
+      "Jul 2021",
+      197,
+      -0.079
+     ],
+     [
+      "Jan 2022",
+      249,
+      -0.106
+     ],
+     [
+      "Jul 2022",
+      260,
+      -0.052
+     ],
+     [
+      "Jan 2023",
+      258,
+      -0.102
+     ],
+     [
+      "Jul 2023",
+      275,
+      -0.111
+     ]
+    ]
+   },
+   {
+    "k": "mom",
+    "bagian": "Dulu Ruang naik 5 poin; dicabut di v2.3",
+    "label": "Lebih kuat dari Bitcoin 6 dan 12 bulan terakhir",
+    "poin": null,
+    "feat": "momPts",
+    "target": "x",
+    "sign": 1,
+    "h": 52,
+    "klaim": "Yang baru saja mengungguli Bitcoin akan terus mengunggulinya setahun ke depan.",
+    "mean": -0.096,
+    "lo": -0.16,
+    "hi": -0.019,
+    "tanggal": 11,
+    "tahun": 6,
+    "searah": 3,
+    "n": 2314,
+    "putusan": "terbantah",
+    "kekuatan": "kecil",
+    "peka": null,
+    "perTanggal": [
+     [
+      "Jul 2020",
+      42,
+      0.037
+     ],
+     [
+      "Jan 2021",
+      79,
+      -0.179
+     ],
+     [
+      "Jul 2021",
+      107,
+      -0.095
+     ],
+     [
+      "Jan 2022",
+      171,
+      -0.316
+     ],
+     [
+      "Jul 2022",
+      206,
+      -0.095
+     ],
+     [
+      "Jan 2023",
+      255,
+      -0.3
+     ],
+     [
+      "Jul 2023",
+      290,
+      -0.047
+     ],
+     [
+      "Jan 2024",
+      286,
+      -0.11
+     ],
+     [
+      "Jul 2024",
+      288,
+      -0.103
+     ],
+     [
+      "Jan 2025",
+      298,
+      0.075
+     ],
+     [
+      "Jul 2025",
+      292,
+      0.081
+     ]
+    ]
+   },
+   {
+    "k": "mom3",
+    "bagian": "Dulu Ruang naik 5 poin; dicabut di v2.3",
+    "label": "Lebih kuat dari Bitcoin 6 dan 12 bulan terakhir (jangka 3 tahun)",
+    "poin": null,
+    "feat": "momPts",
+    "target": "x",
+    "sign": 1,
+    "h": 156,
+    "klaim": "Yang baru saja mengungguli Bitcoin akan terus mengunggulinya tiga tahun ke depan.",
+    "mean": -0.068,
+    "lo": -0.127,
+    "hi": -0.018,
+    "tanggal": 7,
+    "tahun": 4,
+    "searah": 2,
+    "n": 1017,
+    "putusan": "terbantah",
+    "kekuatan": "kecil",
+    "peka": null,
+    "perTanggal": [
+     [
+      "Jul 2020",
+      41,
+      -0.115
+     ],
+     [
+      "Jan 2021",
+      76,
+      -0.199
+     ],
+     [
+      "Jul 2021",
+      101,
+      0.111
+     ],
+     [
+      "Jan 2022",
+      161,
+      -0.171
+     ],
+     [
+      "Jul 2022",
+      179,
+      -0.116
+     ],
+     [
+      "Jan 2023",
+      214,
+      -0.008
+     ],
+     [
+      "Jul 2023",
+      245,
+      0.025
+     ]
+    ]
+   }
+  ],
+  "semua": [
+   [
+    "umurPts",
+    "mati",
+    52,
+    -0.063,
+    -0.108,
+    -0.01,
+    9
+   ],
+   [
+    "umurPts",
+    "mati",
+    104,
+    -0.108,
+    -0.171,
+    -0.049,
+    8
+   ],
+   [
+    "umurPts",
+    "mati",
+    156,
+    -0.124,
+    -0.153,
+    -0.095,
+    6
+   ],
+   [
+    "umurPts",
+    "x",
+    52,
+    0.13,
+    0.072,
+    0.184,
+    13
+   ],
+   [
+    "umurPts",
+    "x",
+    104,
+    0.121,
+    0.05,
+    0.191,
+    11
+   ],
+   [
+    "umurPts",
+    "x",
+    156,
+    0.082,
+    0,
+    0.149,
+    9
+   ],
+   [
+    "age",
+    "mati",
+    52,
+    -0.065,
+    -0.115,
+    -0.016,
+    9
+   ],
+   [
+    "age",
+    "mati",
+    104,
+    -0.124,
+    -0.189,
+    -0.063,
+    8
+   ],
+   [
+    "age",
+    "mati",
+    156,
+    -0.144,
+    -0.185,
+    -0.102,
+    6
+   ],
+   [
+    "age",
+    "x",
+    52,
+    0.174,
+    0.104,
+    0.232,
+    13
+   ],
+   [
+    "age",
+    "x",
+    104,
+    0.157,
+    0.072,
+    0.23,
+    11
+   ],
+   [
+    "age",
+    "x",
+    156,
+    0.115,
+    0.02,
+    0.191,
+    9
+   ],
+   [
+    "momPts",
+    "mati",
+    52,
+    0.027,
+    -0.041,
+    0.115,
+    8
+   ],
+   [
+    "momPts",
+    "mati",
+    104,
+    0.087,
+    0.05,
+    0.139,
+    7
+   ],
+   [
+    "momPts",
+    "mati",
+    156,
+    0.039,
+    -0.01,
+    0.072,
+    5
+   ],
+   [
+    "momPts",
+    "x",
+    52,
+    -0.096,
+    -0.16,
+    -0.019,
+    11
+   ],
+   [
+    "momPts",
+    "x",
+    104,
+    -0.125,
+    -0.161,
+    -0.08,
+    9
+   ],
+   [
+    "momPts",
+    "x",
+    156,
+    -0.068,
+    -0.127,
+    -0.018,
+    7
+   ],
+   [
+    "r26x",
+    "mati",
+    52,
+    0.012,
+    -0.073,
+    0.104,
+    9
+   ],
+   [
+    "r26x",
+    "mati",
+    104,
+    0.031,
+    -0.029,
+    0.113,
+    7
+   ],
+   [
+    "r26x",
+    "mati",
+    156,
+    -0.021,
+    -0.056,
+    0.014,
+    6
+   ],
+   [
+    "r26x",
+    "x",
+    52,
+    0.016,
+    -0.077,
+    0.125,
+    12
+   ],
+   [
+    "r26x",
+    "x",
+    104,
+    -0.051,
+    -0.081,
+    -0.021,
+    10
+   ],
+   [
+    "r26x",
+    "x",
+    156,
+    0.002,
+    -0.008,
+    0.012,
+    8
+   ],
+   [
+    "r52x",
+    "mati",
+    52,
+    0.002,
+    -0.08,
+    0.092,
+    8
+   ],
+   [
+    "r52x",
+    "mati",
+    104,
+    0.066,
+    0.038,
+    0.108,
+    7
+   ],
+   [
+    "r52x",
+    "mati",
+    156,
+    -0.022,
+    -0.056,
+    0.002,
+    5
+   ],
+   [
+    "r52x",
+    "x",
+    52,
+    -0.068,
+    -0.161,
+    0.048,
+    11
+   ],
+   [
+    "r52x",
+    "x",
+    104,
+    -0.098,
+    -0.132,
+    -0.056,
+    9
+   ],
+   [
+    "r52x",
+    "x",
+    156,
+    -0.021,
+    -0.071,
+    0.045,
+    7
+   ],
+   [
+    "dd",
+    "mati",
+    52,
+    0.014,
+    -0.032,
+    0.068,
+    9
+   ],
+   [
+    "dd",
+    "mati",
+    104,
+    0.028,
+    -0.013,
+    0.068,
+    8
+   ],
+   [
+    "dd",
+    "mati",
+    156,
+    -0.058,
+    -0.093,
+    -0.022,
+    6
+   ],
+   [
+    "dd",
+    "x",
+    52,
+    -0.02,
+    -0.064,
+    0.024,
+    13
+   ],
+   [
+    "dd",
+    "x",
+    104,
+    0.02,
+    -0.008,
+    0.055,
+    11
+   ],
+   [
+    "dd",
+    "x",
+    156,
+    0.089,
+    0.035,
+    0.164,
+    9
+   ],
+   [
+    "logVol",
+    "mati",
+    52,
+    -0.012,
+    -0.077,
+    0.07,
+    9
+   ],
+   [
+    "logVol",
+    "mati",
+    104,
+    0.028,
+    -0.009,
+    0.063,
+    8
+   ],
+   [
+    "logVol",
+    "mati",
+    156,
+    -0.017,
+    -0.038,
+    0.003,
+    6
+   ],
+   [
+    "logVol",
+    "x",
+    52,
+    -0.115,
+    -0.172,
+    -0.064,
+    13
+   ],
+   [
+    "logVol",
+    "x",
+    104,
+    -0.091,
+    -0.151,
+    -0.03,
+    11
+   ],
+   [
+    "logVol",
+    "x",
+    156,
+    -0.051,
+    -0.111,
+    0.014,
+    9
+   ]
+  ],
+  "kelompok": {
+   "umurPts": {
+    "52": [
+     {
+      "label": "0–2 poin",
+      "n": 505,
+      "tanggal": 12,
+      "dMati": 0.014,
+      "dMenang": -0.003,
+      "kali": 0.919,
+      "lebihBaik": 4
+     },
+     {
+      "label": "3–5 poin",
+      "n": 980,
+      "tanggal": 13,
+      "dMati": 0.018,
+      "dMenang": -0.003,
+      "kali": 0.864,
+      "lebihBaik": 2
+     },
+     {
+      "label": "6–7 poin",
+      "n": 1411,
+      "tanggal": 12,
+      "dMati": -0.013,
+      "dMenang": 0,
+      "kali": 1.073,
+      "lebihBaik": 10
+     },
+     {
+      "label": "8–10 poin",
+      "n": 219,
+      "tanggal": 6,
+      "dMati": -0.028,
+      "dMenang": 0.009,
+      "kali": 1.26,
+      "lebihBaik": 5
+     }
+    ],
+    "156": [
+     {
+      "label": "0–2 poin",
+      "n": 329,
+      "tanggal": 8,
+      "dMati": 0.014,
+      "dMenang": -0.03,
+      "kali": 0.893,
+      "lebihBaik": 2
+     },
+     {
+      "label": "3–5 poin",
+      "n": 720,
+      "tanggal": 9,
+      "dMati": 0.024,
+      "dMenang": 0.015,
+      "kali": 0.928,
+      "lebihBaik": 3
+     },
+     {
+      "label": "6–7 poin",
+      "n": 522,
+      "tanggal": 8,
+      "dMati": -0.034,
+      "dMenang": -0.006,
+      "kali": 1.01,
+      "lebihBaik": 5
+     },
+     {
+      "label": "8–10 poin",
+      "n": 21,
+      "tanggal": 2,
+      "dMati": -0.176,
+      "dMenang": 0.197,
+      "kali": 4.015,
+      "lebihBaik": 2
+     }
+    ]
+   },
+   "age": {
+    "52": [
+     {
+      "label": "di bawah 2 tahun",
+      "n": 1471,
+      "tanggal": 13,
+      "dMati": 0.02,
+      "dMenang": -0.005,
+      "kali": 0.881,
+      "lebihBaik": 2
+     },
+     {
+      "label": "2–4 tahun",
+      "n": 1121,
+      "tanggal": 12,
+      "dMati": -0.008,
+      "dMenang": -0.006,
+      "kali": 1.028,
+      "lebihBaik": 6
+     },
+     {
+      "label": "4 tahun atau lebih",
+      "n": 526,
+      "tanggal": 8,
+      "dMati": -0.044,
+      "dMenang": 0.037,
+      "kali": 1.222,
+      "lebihBaik": 7
+     }
+    ],
+    "156": [
+     {
+      "label": "di bawah 2 tahun",
+      "n": 1044,
+      "tanggal": 9,
+      "dMati": 0.026,
+      "dMenang": -0.003,
+      "kali": 0.924,
+      "lebihBaik": 3
+     },
+     {
+      "label": "2–4 tahun",
+      "n": 475,
+      "tanggal": 8,
+      "dMati": -0.026,
+      "dMenang": -0.009,
+      "kali": 0.98,
+      "lebihBaik": 4
+     },
+     {
+      "label": "4 tahun atau lebih",
+      "n": 76,
+      "tanggal": 4,
+      "dMati": -0.154,
+      "dMenang": 0.055,
+      "kali": 2.321,
+      "lebihBaik": 4
+     }
+    ]
+   },
+   "momPts": {
+    "52": [
+     {
+      "label": "kalah di 6 dan 12 bulan",
+      "n": 1527,
+      "tanggal": 11,
+      "dMati": -0.007,
+      "dMenang": 0.033,
+      "kali": 1.065,
+      "lebihBaik": 9
+     },
+     {
+      "label": "menang di salah satu",
+      "n": 471,
+      "tanggal": 11,
+      "dMati": -0.026,
+      "dMenang": -0.025,
+      "kali": 0.947,
+      "lebihBaik": 5
+     },
+     {
+      "label": "menang di keduanya",
+      "n": 314,
+      "tanggal": 10,
+      "dMati": 0.011,
+      "dMenang": -0.001,
+      "kali": 0.982,
+      "lebihBaik": 2
+     }
+    ],
+    "156": [
+     {
+      "label": "kalah di 6 dan 12 bulan",
+      "n": 556,
+      "tanggal": 7,
+      "dMati": -0.016,
+      "dMenang": 0.023,
+      "kali": 0.997,
+      "lebihBaik": 5
+     },
+     {
+      "label": "menang di salah satu",
+      "n": 251,
+      "tanggal": 7,
+      "dMati": -0.001,
+      "dMenang": -0.077,
+      "kali": 0.829,
+      "lebihBaik": 2
+     },
+     {
+      "label": "menang di keduanya",
+      "n": 210,
+      "tanggal": 7,
+      "dMati": 0.028,
+      "dMenang": 0.008,
+      "kali": 0.937,
+      "lebihBaik": 3
+     }
+    ]
+   },
+   "jatuhDalam": {
+    "52": [
+     {
+      "label": "belum jatuh 90%",
+      "n": 1652,
+      "tanggal": 13,
+      "dMati": -0.002,
+      "dMenang": 0.011,
+      "kali": 0.997,
+      "lebihBaik": 8
+     },
+     {
+      "label": "sudah jatuh 90% atau lebih",
+      "n": 1463,
+      "tanggal": 12,
+      "dMati": 0.009,
+      "dMenang": -0.012,
+      "kali": 0.96,
+      "lebihBaik": 4
+     }
+    ],
+    "156": [
+     {
+      "label": "belum jatuh 90%",
+      "n": 941,
+      "tanggal": 9,
+      "dMati": -0.018,
+      "dMenang": 0.018,
+      "kali": 1.08,
+      "lebihBaik": 9
+     },
+     {
+      "label": "sudah jatuh 90% atau lebih",
+      "n": 651,
+      "tanggal": 8,
+      "dMati": 0.039,
+      "dMenang": -0.06,
+      "kali": 0.737,
+      "lebihBaik": 0
+     }
+    ]
+   },
+   "logVol": {
+    "52": [
+     {
+      "label": "di bawah US$1 juta sehari",
+      "n": 529,
+      "tanggal": 10,
+      "dMati": 0.006,
+      "dMenang": 0.031,
+      "kali": 1.156,
+      "lebihBaik": 9
+     },
+     {
+      "label": "US$1–10 juta",
+      "n": 1655,
+      "tanggal": 13,
+      "dMati": -0.007,
+      "dMenang": -0.008,
+      "kali": 1.001,
+      "lebihBaik": 8
+     },
+     {
+      "label": "US$10–100 juta",
+      "n": 807,
+      "tanggal": 13,
+      "dMati": 0.003,
+      "dMenang": -0.003,
+      "kali": 0.902,
+      "lebihBaik": 3
+     },
+     {
+      "label": "di atas US$100 juta",
+      "n": 110,
+      "tanggal": 7,
+      "dMati": -0.017,
+      "dMenang": 0.046,
+      "kali": 1.315,
+      "lebihBaik": 5
+     }
+    ],
+    "156": [
+     {
+      "label": "di bawah US$1 juta sehari",
+      "n": 342,
+      "tanggal": 7,
+      "dMati": 0.006,
+      "dMenang": 0.03,
+      "kali": 1.187,
+      "lebihBaik": 6
+     },
+     {
+      "label": "US$1–10 juta",
+      "n": 795,
+      "tanggal": 9,
+      "dMati": -0.006,
+      "dMenang": -0.038,
+      "kali": 0.941,
+      "lebihBaik": 3
+     },
+     {
+      "label": "US$10–100 juta",
+      "n": 395,
+      "tanggal": 9,
+      "dMati": -0.002,
+      "dMenang": -0.003,
+      "kali": 0.933,
+      "lebihBaik": 3
+     },
+     {
+      "label": "di atas US$100 juta",
+      "n": 48,
+      "tanggal": 3,
+      "dMati": -0.008,
+      "dMenang": 0.071,
+      "kali": 2.07,
+      "lebihBaik": 3
+     }
+    ]
+   }
+  }
+ },
+ "fee": {
+  "uji": [
+   {
+    "k": "fee",
+    "bagian": "Daya tahan",
+    "label": "Ada yang membayar untuk memakainya (fee)",
+    "poin": 15,
+    "feat": "logFee",
+    "target": "mati",
+    "sign": -1,
+    "h": 104,
+    "minN": 15,
+    "klaim": "Koin yang feenya besar lebih jarang mati.",
+    "mean": 0.054,
+    "lo": -0.059,
+    "hi": 0.28,
+    "tanggal": 3,
+    "tahun": 2,
+    "searah": 2,
+    "n": 149,
+    "putusan": "data kurang",
+    "kekuatan": "kecil",
+    "peka": null
+   },
+   {
+    "k": "pakai",
+    "bagian": "Rantai nilai",
+    "label": "Mata rantai \"ada yang membayar\"",
+    "poin": null,
+    "feat": "logFee",
+    "target": "x",
+    "sign": 1,
+    "h": 104,
+    "minN": 15,
+    "klaim": "Koin yang feenya besar memberi hasil lebih baik dibanding Bitcoin.",
+    "mean": 0.06,
+    "lo": -0.031,
+    "hi": 0.164,
+    "tanggal": 7,
+    "tahun": 4,
+    "searah": 5,
+    "n": 287,
+    "putusan": "belum terbukti",
+    "kekuatan": "kecil",
+    "peka": null
+   },
+   {
+    "k": "tumbuh",
+    "bagian": "Rantai nilai",
+    "label": "Mata rantai \"pemakaian bertambah\"",
+    "poin": null,
+    "feat": "tren",
+    "target": "x",
+    "sign": 1,
+    "h": 52,
+    "minN": 15,
+    "klaim": "Koin yang feenya sedang naik memberi hasil lebih baik setahun ke depan.",
+    "mean": 0.052,
+    "lo": -0.056,
+    "hi": 0.142,
+    "tanggal": 9,
+    "tahun": 5,
+    "searah": 6,
+    "n": 464,
+    "putusan": "belum terbukti",
+    "kekuatan": "kecil",
+    "peka": null
+   },
+   {
+    "k": "revNol",
+    "bagian": "Rantai nilai",
+    "label": "Mata rantai \"bayaran sampai\": pendapatan nol",
+    "poin": null,
+    "feat": "revNol",
+    "target": "x",
+    "sign": -1,
+    "h": 104,
+    "minN": 15,
+    "klaim": "Protokol yang feenya ada tetapi pendapatannya nol memberi hasil lebih buruk.",
+    "mean": 0.071,
+    "lo": 0.008,
+    "hi": 0.135,
+    "tanggal": 6,
+    "tahun": 3,
+    "searah": 2,
+    "n": 255,
+    "putusan": "terbantah",
+    "kekuatan": "kecil",
+    "peka": null
+   },
+   {
+    "k": "stab",
+    "bagian": "Dulu Ruang naik 10 poin; dicabut di v2.3",
+    "label": "Stablecoin di jaringannya bertambah",
+    "poin": null,
+    "feat": "stabYoy",
+    "target": "x",
+    "sign": 1,
+    "h": 52,
+    "minN": 8,
+    "klaim": "Jaringan yang stablecoinnya bertambah memberi hasil lebih baik setahun ke depan.",
+    "mean": -0.305,
+    "lo": -0.342,
+    "hi": -0.267,
+    "tanggal": 6,
+    "tahun": 3,
+    "searah": 0,
+    "n": 86,
+    "putusan": "terbantah",
+    "kekuatan": "besar",
+    "peka": null
+   },
+   {
+    "k": "rantai",
+    "bagian": "Rantai nilai",
+    "label": "Putusan mengikuti mata rantai terlemah",
+    "poin": null,
+    "feat": "rantaiMin",
+    "target": "x",
+    "sign": 1,
+    "h": 104,
+    "minN": 15,
+    "klaim": "Makin kuat mata rantai terlemahnya, makin baik hasilnya dibanding Bitcoin.",
+    "mean": 0.076,
+    "lo": -0.008,
+    "hi": 0.153,
+    "tanggal": 7,
+    "tahun": 4,
+    "searah": 5,
+    "n": 287,
+    "putusan": "belum terbukti",
+    "kekuatan": "kecil",
+    "peka": null
+   }
+  ],
+  "banding": {
+   "terlemah": 0.076,
+   "rata": 0.054,
+   "selisih": 0.021,
+   "lo": -0.01,
+   "hi": 0.061,
+   "tanggal": 7,
+   "tahun": 4,
+   "lebihTajam": 5,
+   "putusan": "belum terbukti"
+  },
+  "kelompok": {
+   "lvPakai": [
+    {
+     "label": "fee di bawah US$5 juta setahun (lemah)",
+     "n": 111,
+     "tanggal": 7,
+     "dMati": 0.012,
+     "dMenang": -0.059,
+     "kali": 0.962,
+     "lebihBaik": 3
+    },
+    {
+     "label": "US$5–100 juta (sedang)",
+     "n": 107,
+     "tanggal": 7,
+     "dMati": 0,
+     "dMenang": 0.053,
+     "kali": 1.028,
+     "lebihBaik": 2
+    },
+    {
+     "label": "US$100 juta atau lebih (kuat)",
+     "n": 69,
+     "tanggal": 7,
+     "dMati": -0.042,
+     "dMenang": 0.042,
+     "kali": 1.293,
+     "lebihBaik": 4
+    }
+   ],
+   "lvTumbuh": [
+    {
+     "label": "fee menyusut (di bawah 0,7× laju setahun)",
+     "n": 192,
+     "tanggal": 7,
+     "dMati": 0.024,
+     "dMenang": 0.002,
+     "kali": 0.882,
+     "lebihBaik": 1
+    },
+    {
+     "label": "bertahan (0,7–1×)",
+     "n": 63,
+     "tanggal": 7,
+     "dMati": -0.05,
+     "dMenang": -0.037,
+     "kali": 1.031,
+     "lebihBaik": 3
+    },
+    {
+     "label": "bertambah (1× atau lebih)",
+     "n": 194,
+     "tanggal": 7,
+     "dMati": 0.003,
+     "dMenang": 0.012,
+     "kali": 1.056,
+     "lebihBaik": 4
+    }
+   ],
+   "revNol": [
+    {
+     "label": "pendapatan protokol ada",
+     "n": 201,
+     "tanggal": 6,
+     "dMati": 0,
+     "dMenang": 0.01,
+     "kali": 0.91,
+     "lebihBaik": 0
+    },
+    {
+     "label": "pendapatan nol",
+     "n": 54,
+     "tanggal": 6,
+     "dMati": 0.007,
+     "dMenang": -0.029,
+     "kali": 1.477,
+     "lebihBaik": 6
+    }
+   ],
+   "rantaiMin": [
+    {
+     "label": "mata rantai terlemah: lemah",
+     "n": 199,
+     "tanggal": 7,
+     "dMati": 0.023,
+     "dMenang": -0.03,
+     "kali": 0.994,
+     "lebihBaik": 3
+    },
+    {
+     "label": "sedang",
+     "n": 85,
+     "tanggal": 6,
+     "dMati": -0.042,
+     "dMenang": 0.053,
+     "kali": 1.039,
+     "lebihBaik": 3
+    },
+    {
+     "label": "kuat",
+     "n": 0,
+     "tanggal": 0,
+     "dMati": null,
+     "dMenang": null,
+     "kali": null,
+     "lebihBaik": 0
+    }
+   ]
+  },
+  "semua": [
+   [
+    "logFee",
+    "mati",
+    52,
+    -0.107,
+    -0.121,
+    -0.1,
+    3
+   ],
+   [
+    "logFee",
+    "mati",
+    104,
+    0.054,
+    -0.059,
+    0.28,
+    3
+   ],
+   [
+    "logFee",
+    "mati",
+    156,
+    0.135,
+    0.063,
+    0.28,
+    3
+   ],
+   [
+    "logFee",
+    "x",
+    52,
+    0.042,
+    -0.08,
+    0.137,
+    9
+   ],
+   [
+    "logFee",
+    "x",
+    104,
+    0.06,
+    -0.031,
+    0.164,
+    7
+   ],
+   [
+    "logFee",
+    "x",
+    156,
+    0.108,
+    0.009,
+    0.257,
+    5
+   ],
+   [
+    "tren",
+    "mati",
+    52,
+    0.062,
+    -0.055,
+    0.295,
+    3
+   ],
+   [
+    "tren",
+    "mati",
+    104,
+    -0.163,
+    -0.307,
+    -0.092,
+    3
+   ],
+   [
+    "tren",
+    "mati",
+    156,
+    -0.083,
+    -0.307,
+    0.028,
+    3
+   ],
+   [
+    "tren",
+    "x",
+    52,
+    0.052,
+    -0.056,
+    0.142,
+    9
+   ],
+   [
+    "tren",
+    "x",
+    104,
+    0.023,
+    -0.049,
+    0.08,
+    7
+   ],
+   [
+    "tren",
+    "x",
+    156,
+    0.084,
+    0.037,
+    0.131,
+    5
+   ],
+   [
+    "revNol",
+    "mati",
+    52,
+    -0.044,
+    -0.065,
+    -0.034,
+    3
+   ],
+   [
+    "revNol",
+    "mati",
+    104,
+    -0.019,
+    -0.147,
+    0.046,
+    3
+   ],
+   [
+    "revNol",
+    "mati",
+    156,
+    -0.134,
+    -0.147,
+    -0.127,
+    3
+   ],
+   [
+    "revNol",
+    "x",
+    52,
+    0.058,
+    0.036,
+    0.084,
+    8
+   ],
+   [
+    "revNol",
+    "x",
+    104,
+    0.071,
+    0.008,
+    0.135,
+    6
+   ],
+   [
+    "revNol",
+    "x",
+    156,
+    0.141,
+    0.001,
+    0.28,
+    4
+   ],
+   [
+    "revShare",
+    "mati",
+    52,
+    0.041,
+    -0.043,
+    0.209,
+    3
+   ],
+   [
+    "revShare",
+    "mati",
+    104,
+    0.105,
+    -0.004,
+    0.323,
+    3
+   ],
+   [
+    "revShare",
+    "mati",
+    156,
+    0.132,
+    0.037,
+    0.323,
+    3
+   ],
+   [
+    "revShare",
+    "x",
+    52,
+    -0.03,
+    -0.098,
+    0.042,
+    8
+   ],
+   [
+    "revShare",
+    "x",
+    104,
+    0.049,
+    -0.019,
+    0.117,
+    6
+   ],
+   [
+    "revShare",
+    "x",
+    156,
+    0.027,
+    -0.035,
+    0.09,
+    4
+   ],
+   [
+    "stabYoy",
+    "mati",
+    104,
+    0.358,
+    0.358,
+    0.358,
+    2
+   ],
+   [
+    "stabYoy",
+    "mati",
+    156,
+    0.648,
+    0.648,
+    0.648,
+    1
+   ],
+   [
+    "stabYoy",
+    "x",
+    52,
+    -0.305,
+    -0.342,
+    -0.267,
+    6
+   ],
+   [
+    "stabYoy",
+    "x",
+    104,
+    -0.368,
+    -0.502,
+    -0.234,
+    4
+   ],
+   [
+    "stabYoy",
+    "x",
+    156,
+    -0.414,
+    -0.414,
+    -0.414,
+    2
+   ],
+   [
+    "rantaiMin",
+    "mati",
+    52,
+    -0.108,
+    -0.119,
+    -0.087,
+    3
+   ],
+   [
+    "rantaiMin",
+    "mati",
+    104,
+    -0.211,
+    -0.217,
+    -0.2,
+    3
+   ],
+   [
+    "rantaiMin",
+    "mati",
+    156,
+    -0.021,
+    -0.2,
+    0.069,
+    3
+   ],
+   [
+    "rantaiMin",
+    "x",
+    52,
+    0.099,
+    0.049,
+    0.144,
+    9
+   ],
+   [
+    "rantaiMin",
+    "x",
+    104,
+    0.076,
+    -0.008,
+    0.153,
+    7
+   ],
+   [
+    "rantaiMin",
+    "x",
+    156,
+    0.081,
+    -0.035,
+    0.233,
+    5
+   ],
+   [
+    "rantaiRata",
+    "mati",
+    52,
+    -0.09,
+    -0.099,
+    -0.071,
+    3
+   ],
+   [
+    "rantaiRata",
+    "mati",
+    104,
+    -0.153,
+    -0.195,
+    -0.068,
+    3
+   ],
+   [
+    "rantaiRata",
+    "mati",
+    156,
+    0.052,
+    -0.068,
+    0.111,
+    3
+   ],
+   [
+    "rantaiRata",
+    "x",
+    52,
+    0.069,
+    -0.065,
+    0.177,
+    9
+   ],
+   [
+    "rantaiRata",
+    "x",
+    104,
+    0.054,
+    -0.068,
+    0.148,
+    7
+   ],
+   [
+    "rantaiRata",
+    "x",
+    156,
+    0.063,
+    -0.047,
+    0.228,
+    5
+   ]
+  ],
+  "cakupan": [
+   [
+    "Jul 2018",
+    2
+   ],
+   [
+    "Jan 2019",
+    2
+   ],
+   [
+    "Jul 2019",
+    3
+   ],
+   [
+    "Jan 2020",
+    5
+   ],
+   [
+    "Jul 2020",
+    5
+   ],
+   [
+    "Jan 2021",
+    10
+   ],
+   [
+    "Jul 2021",
+    15
+   ],
+   [
+    "Jan 2022",
+    26
+   ],
+   [
+    "Jul 2022",
+    33
+   ],
+   [
+    "Jan 2023",
+    43
+   ],
+   [
+    "Jul 2023",
+    50
+   ],
+   [
+    "Jan 2024",
+    60
+   ],
+   [
+    "Jul 2024",
+    70
+   ],
+   [
+    "Jan 2025",
+    86
+   ],
+   [
+    "Jul 2025",
+    91
+   ],
+   [
+    "Jan 2026",
+    118
+   ],
+   [
+    "Jul 2026",
+    130
+   ]
+  ],
+  "koin": 136,
+  "koinStab": 22,
+  "pemetaan": {
+   "koin": [
+    [
+     "BTC",
+     "rantai",
+     "bitcoin"
+    ],
+    [
+     "DOGE",
+     "rantai",
+     "doge"
+    ],
+    [
+     "LTC",
+     "rantai",
+     "litecoin"
+    ],
+    [
+     "ZEC",
+     "rantai",
+     "zcash"
+    ],
+    [
+     "AVAX",
+     "rantai",
+     "avalanche"
+    ],
+    [
+     "ETH",
+     "rantai",
+     "ethereum"
+    ],
+    [
+     "S",
+     "rantai",
+     "fantom"
+    ],
+    [
+     "INJ",
+     "rantai",
+     "injective"
+    ],
+    [
+     "OP",
+     "rantai",
+     "op-mainnet"
+    ],
+    [
+     "POL",
+     "rantai",
+     "polygon"
+    ],
+    [
+     "SOL",
+     "rantai",
+     "solana"
+    ],
+    [
+     "ADA",
+     "rantai",
+     "cardano"
+    ],
+    [
+     "APT",
+     "rantai",
+     "aptos"
+    ],
+    [
+     "HBAR",
+     "rantai",
+     "hedera"
+    ],
+    [
+     "NEAR",
+     "rantai",
+     "near"
+    ],
+    [
+     "STRK",
+     "rantai",
+     "starknet"
+    ],
+    [
+     "XLM",
+     "rantai",
+     "stellar"
+    ],
+    [
+     "SUI",
+     "rantai",
+     "sui"
+    ],
+    [
+     "XTZ",
+     "rantai",
+     "tezos"
+    ],
+    [
+     "GRAM",
+     "rantai",
+     "ton"
+    ],
+    [
+     "XRP",
+     "rantai",
+     "xrpl"
+    ],
+    [
+     "ICP",
+     "rantai",
+     "icp"
+    ],
+    [
+     "ARB",
+     "rantai",
+     "arbitrum"
+    ],
+    [
+     "TRX",
+     "rantai",
+     "tron"
+    ],
+    [
+     "SCR",
+     "rantai",
+     "scroll"
+    ],
+    [
+     "BNB",
+     "rantai",
+     "bsc"
+    ],
+    [
+     "LINEA",
+     "rantai",
+     "linea"
+    ],
+    [
+     "MON",
+     "rantai",
+     "monad"
+    ],
+    [
+     "CELO",
+     "rantai",
+     "celo"
+    ],
+    [
+     "FIL",
+     "rantai",
+     "filecoin"
+    ],
+    [
+     "PLUME",
+     "rantai",
+     "plume-mainnet"
+    ],
+    [
+     "RIF",
+     "rantai",
+     "rootstock"
+    ],
+    [
+     "ZK",
+     "rantai",
+     "zksync-era"
+    ],
+    [
+     "MOVR",
+     "rantai",
+     "moonriver"
+    ],
+    [
+     "HYPE",
+     "rantai",
+     "hyperliquid-l1"
+    ],
+    [
+     "AR",
+     "rantai",
+     "arweave"
+    ],
+    [
+     "TIA",
+     "rantai",
+     "celestia"
+    ],
+    [
+     "ATOM",
+     "rantai",
+     "cosmoshub"
+    ],
+    [
+     "G",
+     "rantai",
+     "gravity-by-galxe"
+    ],
+    [
+     "RUNE",
+     "rantai",
+     "thorchain"
+    ],
+    [
+     "WAVES",
+     "rantai",
+     "waves"
+    ],
+    [
+     "GNO",
+     "rantai",
+     "gnosis"
+    ],
+    [
+     "MANTA",
+     "rantai",
+     "manta"
+    ],
+    [
+     "XMR",
+     "rantai",
+     "monero"
+    ],
+    [
+     "CRV",
+     "protokol",
+     "parent#curve-finance"
+    ],
+    [
+     "AAVE",
+     "protokol",
+     "parent#aave"
+    ],
+    [
+     "YFI",
+     "protokol",
+     "parent#yearn"
+    ],
+    [
+     "COMP",
+     "protokol",
+     "parent#compound-finance"
+    ],
+    [
+     "SNX",
+     "protokol",
+     "parent#synthetix"
+    ],
+    [
+     "BAL",
+     "protokol",
+     "parent#balancer"
+    ],
+    [
+     "SKY",
+     "protokol",
+     "parent#maker"
+    ],
+    [
+     "SUSHI",
+     "protokol",
+     "parent#sushi"
+    ],
+    [
+     "KNC",
+     "protokol",
+     "parent#kyberswap"
+    ],
+    [
+     "DYDX",
+     "protokol",
+     "parent#dydx"
+    ],
+    [
+     "DODO",
+     "protokol",
+     "parent#dodo"
+    ],
+    [
+     "TORN",
+     "protokol",
+     "tornado-cash"
+    ],
+    [
+     "BNT",
+     "protokol",
+     "parent#bancor"
+    ],
+    [
+     "LDO",
+     "protokol",
+     "parent#lido"
+    ],
+    [
+     "CAKE",
+     "protokol",
+     "parent#pancakeswap"
+    ],
+    [
+     "ALCX",
+     "protokol",
+     "parent#alchemix"
+    ],
+    [
+     "XVS",
+     "protokol",
+     "parent#venus-finance"
+    ],
+    [
+     "RAY",
+     "protokol",
+     "parent#raydium"
+    ],
+    [
+     "LQTY",
+     "protokol",
+     "parent#liquity"
+    ],
+    [
+     "ANKR",
+     "protokol",
+     "ankr"
+    ],
+    [
+     "ORCA",
+     "protokol",
+     "parent#orca"
+    ],
+    [
+     "QUICK",
+     "protokol",
+     "parent#quickswap"
+    ],
+    [
+     "CVX",
+     "protokol",
+     "convex-finance"
+    ],
+    [
+     "BIFI",
+     "protokol",
+     "beefy"
+    ],
+    [
+     "GMX",
+     "protokol",
+     "parent#gmx"
+    ],
+    [
+     "SPELL",
+     "protokol",
+     "parent#abracadabra"
+    ],
+    [
+     "PERP",
+     "protokol",
+     "perpetual-protocol"
+    ],
+    [
+     "BSW",
+     "protokol",
+     "parent#biswap"
+    ],
+    [
+     "PENDLE",
+     "protokol",
+     "parent#pendle"
+    ],
+    [
+     "MET",
+     "protokol",
+     "parent#meteora"
+    ],
+    [
+     "OGN",
+     "protokol",
+     "parent#origin-defi"
+    ],
+    [
+     "ILV",
+     "protokol",
+     "illuvium"
+    ],
+    [
+     "QI",
+     "protokol",
+     "parent#benqi"
+    ],
+    [
+     "JOE",
+     "protokol",
+     "parent#trader-joe"
+    ],
+    [
+     "JST",
+     "protokol",
+     "parent#justlend"
+    ],
+    [
+     "SYRUP",
+     "protokol",
+     "parent#maple-finance"
+    ],
+    [
+     "RSR",
+     "protokol",
+     "reserve-protocol"
+    ],
+    [
+     "SYN",
+     "protokol",
+     "parent#synapse"
+    ],
+    [
+     "SUN",
+     "protokol",
+     "parent#sun"
+    ],
+    [
+     "RPL",
+     "protokol",
+     "rocket-pool"
+    ],
+    [
+     "GNS",
+     "protokol",
+     "gains-network"
+    ],
+    [
+     "ACX",
+     "protokol",
+     "across"
+    ],
+    [
+     "API3",
+     "protokol",
+     "api3"
+    ],
+    [
+     "WOO",
+     "protokol",
+     "parent#woofi"
+    ],
+    [
+     "W",
+     "protokol",
+     "portal"
+    ],
+    [
+     "STG",
+     "protokol",
+     "parent#stargate-finance"
+    ],
+    [
+     "AERO",
+     "protokol",
+     "parent#aero-protocol"
+    ],
+    [
+     "LISTA",
+     "protokol",
+     "parent#lista-dao"
+    ],
+    [
+     "KMNO",
+     "protokol",
+     "parent#kamino-finance"
+    ],
+    [
+     "JUP",
+     "protokol",
+     "parent#jupiter"
+    ],
+    [
+     "DOLO",
+     "protokol",
+     "dolomite"
+    ],
+    [
+     "UNI",
+     "protokol",
+     "parent#uniswap"
+    ],
+    [
+     "CETUS",
+     "protokol",
+     "parent#cetus"
+    ],
+    [
+     "JTO",
+     "protokol",
+     "parent#jito"
+    ],
+    [
+     "BLUR",
+     "protokol",
+     "parent#blur"
+    ],
+    [
+     "THE",
+     "protokol",
+     "parent#thena"
+    ],
+    [
+     "ENS",
+     "protokol",
+     "ens"
+    ],
+    [
+     "T",
+     "protokol",
+     "parent#threshold-network"
+    ],
+    [
+     "ONDO",
+     "protokol",
+     "parent#ondo-finance"
+    ],
+    [
+     "LINK",
+     "protokol",
+     "parent#chainlink"
+    ],
+    [
+     "ETHFI",
+     "protokol",
+     "parent#ether-fi"
+    ],
+    [
+     "COW",
+     "protokol",
+     "cowswap"
+    ],
+    [
+     "MAV",
+     "protokol",
+     "parent#maverick-protocol"
+    ],
+    [
+     "RDNT",
+     "protokol",
+     "parent#radiant"
+    ],
+    [
+     "SPK",
+     "protokol",
+     "parent#spark"
+    ],
+    [
+     "EIGEN",
+     "protokol",
+     "eigencloud"
+    ],
+    [
+     "BANANA",
+     "protokol",
+     "banana-gun"
+    ],
+    [
+     "HAEDAL",
+     "protokol",
+     "parent#haedal"
+    ],
+    [
+     "STO",
+     "protokol",
+     "parent#stakestone"
+    ],
+    [
+     "REZ",
+     "protokol",
+     "renzo"
+    ],
+    [
+     "KERNEL",
+     "protokol",
+     "parent#kelp-dao"
+    ],
+    [
+     "BANK",
+     "protokol",
+     "parent#lorenzo-protocol"
+    ],
+    [
+     "MORPHO",
+     "protokol",
+     "parent#morpho"
+    ],
+    [
+     "ENA",
+     "protokol",
+     "parent#ethena"
+    ],
+    [
+     "F",
+     "protokol",
+     "parent#synfutures"
+    ],
+    [
+     "PUMP",
+     "protokol",
+     "parent#pump"
+    ],
+    [
+     "SOLV",
+     "protokol",
+     "parent#solv-protocol"
+    ],
+    [
+     "ZRO",
+     "protokol",
+     "parent#layerzero"
+    ],
+    [
+     "USUAL",
+     "protokol",
+     "parent#usual"
+    ],
+    [
+     "GPS",
+     "protokol",
+     "parent#goplus-security"
+    ],
+    [
+     "GRT",
+     "protokol",
+     "the-graph"
+    ],
+    [
+     "EUL",
+     "protokol",
+     "parent#euler"
+    ],
+    [
+     "BARD",
+     "protokol",
+     "parent#lombard-finance"
+    ],
+    [
+     "TREE",
+     "protokol",
+     "treehouse-protocol"
+    ],
+    [
+     "LAYER",
+     "protokol",
+     "parent#solayer"
+    ],
+    [
+     "VIRTUAL",
+     "protokol",
+     "virtuals-protocol"
+    ],
+    [
+     "TWT",
+     "protokol",
+     "parent#trust-wallet"
+    ],
+    [
+     "RESOLV",
+     "protokol",
+     "parent#resolv"
+    ],
+    [
+     "CFG",
+     "protokol",
+     "parent#centrifuge"
+    ],
+    [
+     "MMT",
+     "protokol",
+     "momentum"
+    ],
+    [
+     "AXS",
+     "protokol",
+     "axie-infinity"
+    ],
+    [
+     "CHIP",
+     "protokol",
+     "usd-ai"
+    ],
+    [
+     "SSV",
+     "protokol",
+     "ssv-network"
+    ],
+    [
+     "LPT",
+     "protokol",
+     "livepeer"
+    ],
+    [
+     "HNT",
+     "protokol",
+     "helium-network"
+    ],
+    [
+     "ASTER",
+     "protokol",
+     "parent#astherus"
+    ],
+    [
+     "HYPER",
+     "protokol",
+     "hyperlane"
+    ],
+    [
+     "YB",
+     "protokol",
+     "yield-basis"
+    ],
+    [
+     "FF",
+     "protokol",
+     "falcon-finance"
+    ],
+    [
+     "PYTH",
+     "protokol",
+     "parent#pyth"
+    ],
+    [
+     "OPN",
+     "protokol",
+     "opinion"
+    ],
+    [
+     "2Z",
+     "protokol",
+     "parent#doublezero"
+    ],
+    [
+     "WLFI",
+     "protokol",
+     "world-liberty-financial"
+    ],
+    [
+     "HUMA",
+     "protokol",
+     "huma"
+    ],
+    [
+     "RENDER",
+     "protokol",
+     "render-network-bme"
+    ],
+    [
+     "KAITO",
+     "protokol",
+     "parent#kaito"
+    ]
+   ],
+   "tabrakan": [
+    [
+     "MET",
+     [
+      "parent#meteora",
+      "parent#metronome"
+     ]
+    ],
+    [
+     "QI",
+     [
+      "parent#benqi",
+      "qidao"
+     ]
+    ],
+    [
+     "COW",
+     [
+      "cowswap",
+      "fwog.fun"
+     ]
+    ],
+    [
+     "BANK",
+     [
+      "parent#lorenzo-protocol",
+      "bank-ai",
+      "parent#flarebank"
+     ]
+    ],
+    [
+     "EUL",
+     [
+      "parent#euler",
+      "euler-dao",
+      "eulerswap"
+     ]
+    ],
+    [
+     "TREE",
+     [
+      "treehouse-protocol",
+      "tree-news"
+     ]
+    ],
+    [
+     "HYPER",
+     [
+      "hyperlane",
+      "hypertek"
+     ]
+    ]
+   ],
+   "stablecoin": [
+    "ETH",
+    "TRX",
+    "BNB",
+    "SOL",
+    "HYPE",
+    "ARB",
+    "POL",
+    "AVAX",
+    "XRP",
+    "XPL",
+    "APT",
+    "OP",
+    "GRAM",
+    "SUI",
+    "MON",
+    "XLM",
+    "WAVES",
+    "SAGA",
+    "KAIA",
+    "NEAR",
+    "CELO",
+    "INJ",
+    "S",
+    "ALGO",
+    "ADA",
+    "GNO"
+   ]
+  }
+ }
+}

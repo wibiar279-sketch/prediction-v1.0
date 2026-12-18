@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>i2 • Koin untuk dipegang 5–10 tahun, diukur terhadap Bitcoin</title>
+    <!-- Berkas ini HASIL BUILD (npm run build) dari src/. Jangan disunting langsung.
+         Keamanan: tidak ada skrip, gaya, atau huruf dari luar. Skrip hanya jalan bila sidik jarinya (sha256) cocok dengan CSP di bawah,
+         dan halaman hanya boleh membuka koneksi ke alamat sumber data dan API AI yang terdaftar. -->
+    <meta http-equiv="Content-Security-Policy" content="{{CSP}}">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="color-scheme" content="dark light">
+    <style>{{CSS}}</style>
+</head>
+<body data-theme="gelap">
+    <a class="skip" href="#isi">Langsung ke isi</a>
+    <div id="live" class="sr" role="status" aria-live="polite"></div>
+
+    <header class="wrap row between wrapf top">
+        <div class="row grow" style="gap:10px">
+            <div class="logo" aria-hidden="true">i2</div>
+            <div class="grow">
+                <h1>i2 <span class="mute" style="font-size:13px;font-weight:500">meja kripto jangka panjang</span></h1>
+                <p class="ink2 small">Pegang 5–10 tahun: patokannya Bitcoin, koin lain harus membuktikan diri</p>
+            </div>
+        </div>
+        <div class="row wrapf" style="gap:8px">
+            <span id="stat" class="chip wait" role="status">Memuat data…</span>
+            <button type="button" id="ai-chip" class="chip-btn" aria-haspopup="dialog" title="Buka pengaturan AI: kunci, mode, batas belanja, tes sambungan">AI belum diatur</button>
+            <div class="seg" id="cur" role="group" aria-label="Mata uang tampilan">
+                <button type="button" data-cur="usd" title="Tampilkan harga dalam dolar AS">USD</button>
+                <button type="button" data-cur="idr" title="Tampilkan harga dalam rupiah, memakai kurs hari ini">IDR</button>
+            </div>
+            <div class="seg" id="themes" role="group" aria-label="Tampilan">
+                <button type="button" data-theme-btn="gelap" title="Tampilan gelap">Gelap</button>
+                <button type="button" data-theme-btn="terang" title="Tampilan terang">Terang</button>
+            </div>
+            <button type="button" id="btn-reload" class="icon-btn" title="Muat ulang semua data" aria-label="Muat ulang semua data">
+                <svg id="reload-ico" xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            </button>
+            <button type="button" id="set-open" class="icon-btn" title="Pengaturan" aria-label="Pengaturan" aria-haspopup="dialog">
+                <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10.3 4.3c.4-1.7 2.9-1.7 3.4 0a1.7 1.7 0 002.5 1.1c1.6-.9 3.3.8 2.4 2.4a1.7 1.7 0 001.1 2.5c1.7.4 1.7 2.9 0 3.4a1.7 1.7 0 00-1.1 2.5c.9 1.6-.8 3.3-2.4 2.4a1.7 1.7 0 00-2.5 1.1c-.4 1.7-2.9 1.7-3.4 0a1.7 1.7 0 00-2.5-1.1c-1.6.9-3.3-.8-2.4-2.4a1.7 1.7 0 00-1.1-2.5c-1.7-.4-1.7-2.9 0-3.4a1.7 1.7 0 001.1-2.5c-.9-1.6.8-3.3 2.4-2.4a1.7 1.7 0 002.5-1.1z"/><circle cx="12" cy="12" r="3" stroke-width="2"/></svg>
+            </button>
+        </div>
+    </header>
+
+    <nav id="nav" class="wrap nav" aria-label="Bagian halaman">
+        <a href="#sec-pasar">Ringkasan</a><a href="#sec-koin">Koin</a><a href="#det">Rincian koin</a><a href="#sec-grafik">Grafik</a><a href="#sec-rencana">Rencana beli</a><a href="#sec-risiko">Meja risiko</a><a href="#sec-kor">Korelasi</a><a href="#sec-arus">Makro &amp; dana</a><a href="#sec-lab">Lab kuantum</a><a href="#sec-uji">Uji mundur</a><a href="#sec-ai">Alat AI</a><a href="#sec-tentang">Tentang</a>
+    </nav>
+
+    <main id="isi">
+    <section id="mulai" class="wrap card start mt12" aria-label="Mulai dari sini" hidden></section>
+
+    <!-- 1. KEADAAN PASAR -->
+    <div id="sec-pasar" class="anchor"></div>
+    <section id="mk" class="wrap market mt12" aria-label="Keadaan pasar"></section>
+    <p id="mk-read" class="wrap ink2 mt8" style="padding:0 4px"></p>
+
+    <!-- 2. PERINGATAN DASAR -->
+    <section class="wrap flag a mt12" aria-label="Yang harus diketahui dulu">
+        <details>
+            <summary>Baca ini dulu: jangan membeli kripto kecuali Anda siap kehilangan seluruh uang yang dibelikan. Tidak ada yang bisa meramal pemenangnya, dan sebagian besar koin 100 besar akhirnya mati.</summary>
+            <ul class="plain" id="base"></ul>
+            <p class="mt8"><b>Cara pakai yang masuk akal:</b> buang dulu koin yang punya tanda bahaya, pilih beberapa (bukan satu) yang buktinya paling kuat, beli sedikit-sedikit selama 1–2 tahun, tulis syarat jualnya dari awal, dan tinjau tiap tiga bulan. Halaman ini membantu langkah-langkah itu; ia tidak menjanjikan hasil.</p>
+        </details>
+    </section>
+
+    <!-- 3. KANDIDAT TERATAS -->
+    <section class="wrap mt16" aria-label="Kandidat teratas">
+        <div class="row between wrapf" style="padding:0 4px;margin-bottom:6px">
+            <div><h2>Kandidat teratas</h2><p id="picks-sub" class="sub">Koin yang lolos saringan, diurutkan menurut jumlah bukti. Bukan anjuran beli.</p></div>
+            <div class="row small ink2 wrapf"><span class="lg"><i style="background:var(--up)"></i> hijau: daya tahan</span><span class="lg"><i style="background:var(--info)"></i> biru: ruang naik</span></div>
+        </div>
+        <div id="picks" class="picks"></div>
+    </section>
+
+    <div id="sec-koin" class="anchor"></div>
+    <div class="wrap grid2 mt12">
+        <div class="col">
+            <!-- 4. PETA KOIN -->
+            <section class="card" aria-label="Peta koin">
+                <div class="row between wrapf"><div><h2>Peta koin</h2><p class="sub">Makin ke kanan makin kuat bukti bertahannya; makin ke atas makin lebar ruang naiknya. Makin besar lingkaran, makin besar nilai pasarnya (ukuran memakai skala logaritma, tidak sebanding lurus).</p></div></div>
+                <div class="chart-box mt8"><canvas id="map" class="chart" role="img" aria-label="Peta semua koin menurut daya tahan dan ruang naik" aria-describedby="map-alt"></canvas><div id="map-tip" class="tip"></div></div>
+                <div class="row wrapf mt8" style="gap:12px"><span class="lg"><i class="dot" style="background:var(--accent)"></i> lolos saringan</span><span class="lg"><i class="ring"></i> gugur</span><span class="small mute" id="map-alt">Sentuh atau klik lingkaran untuk membuka koinnya. Angka yang sama ada di tabel Daftar pantau di bawah.</span></div>
+            </section>
+
+            <!-- 5. DAFTAR PANTAU -->
+            <section class="card" aria-label="Daftar koin">
+                <div class="row between wrapf">
+                    <div><h2>Daftar pantau</h2><p class="sub">Daftar untuk diperiksa, bukan daftar anjuran beli.</p></div>
+                    <div class="seg" role="group" aria-label="Saring daftar" id="flt">
+                        <button type="button" class="on" data-f="semua">Semua</button>
+                        <button type="button" data-f="lolos">Lolos</button>
+                        <button type="button" data-f="gugur">Gugur</button>
+                    </div>
+                </div>
+                <div class="scroll-y mt8">
+                    <table>
+                        <thead><tr>
+                            <th scope="col">Koin</th><th scope="col" class="r hm">Harga</th><th scope="col" class="r hm">Nilai pasar</th><th scope="col" class="r hm">Dari puncak</th>
+                            <th scope="col" title="Seberapa kuat bukti koin ini bisa bertahan 5–10 tahun">Daya tahan</th><th scope="col" title="Seberapa besar ruang naiknya bila bertahan">Ruang naik</th><th scope="col" class="r" title="Hasil memegang koin ini dibanding memegang Bitcoin (3 tahun; 1 tahun bila riwayatnya pendek). 1,00× = sama.">vs BTC</th>
+                        </tr></thead>
+                        <tbody id="tbl"><tr><td colspan="7" class="mute">Memuat…</td></tr></tbody>
+                    </table>
+                </div>
+                <p class="small mute mt8">"Daya tahan" dan "Ruang naik" sengaja dipisah dan tidak dijumlah: koin yang ruang naiknya besar biasanya justru yang paling mungkin mati. Angka kedua = poin yang datanya tersedia. Urutan: yang lolos saringan dulu, lalu menurut jumlah poin (data yang tidak tersedia tidak menambah poin). Di layar sempit kolom harga disembunyikan; ketuk koinnya untuk melihat harga. Singkatan: T = triliun, M = miliar, jt = juta; ⚠ = jumlah peringatan; ★ = ada di keranjang rencana beli.</p>
+                <details class="mt12">
+                    <summary>Tambah koin sendiri</summary>
+                    <div class="tiles mt8" style="grid-template-columns:repeat(2,minmax(0,1fr))">
+                        <label>Simbol (seperti di Binance, mis. INJ)<input id="add-sym" type="text" maxlength="12" autocomplete="off" spellcheck="false"></label>
+                        <label>Nama<input id="add-name" type="text" maxlength="30" autocomplete="off"></label>
+                        <label>ID di CoinGecko (mis. injective-protocol)<input id="add-cg" type="text" maxlength="60" autocomplete="off" spellcheck="false"></label>
+                        <label>Nama di DefiLlama (boleh kosong)<input id="add-ll" type="text" maxlength="40" autocomplete="off"></label>
+                        <label>Jenis<select id="add-type"><option value="rantai">Jaringan (blockchain)</option><option value="aplikasi">Aplikasi di atas jaringan</option><option value="uang">Alat bayar / penyimpan nilai</option></select></label>
+                        <div class="row" style="align-items:flex-end"><button type="button" id="add-go" class="btn">Tambahkan</button></div>
+                    </div>
+                    <p id="add-note" class="small mute mt4"></p>
+                </details>
+            </section>
+        </div>
+
+        <!-- 6. RINCIAN KOIN -->
+        <section class="card" id="det" aria-label="Rincian koin"><p class="mute">Pilih koin di daftar.</p></section>
+    </div>
+
+    <!-- 7. GRAFIK MULTI-RENTANG: candle detik sampai minggu, langsung, dengan kerucut ramalan yang diuji maju -->
+    <div id="sec-grafik" class="anchor"></div>
+    <section class="wrap card mt16" aria-label="Grafik harga multi-rentang">
+        <div class="row between wrapf">
+            <div class="grow"><h2><span class="hico bg-accent" aria-hidden="true">◫</span> Grafik <span id="pc-sym" class="num"></span> <span id="pc-live" class="chip wait" role="status" style="vertical-align:middle">menunggu</span></h2><p class="sub">Dari 1 detik sampai 1 minggu, diperbarui langsung. Kerucut di kanan meramal <b>lebar</b> gerakan berikutnya, bukan arahnya, dan diuji terhadap masa lalu di panel samping. Tekan pembanding (BTC, ETH) untuk melihat koin ini diukur terhadapnya.</p></div>
+            <div class="seg" id="pc-tf" role="group" aria-label="Rentang tiap candle"></div>
+        </div>
+        <div class="tools mt8" id="pc-tools"></div>
+        <div class="tools mt8" id="pc-cmp"></div>
+        <div class="pc-grid mt8">
+            <div>
+                <div class="chart-box"><div id="pc-ohlc" class="pc-ohlc num" aria-live="off"></div><canvas id="pc" class="chart" tabindex="0" role="img" aria-label="Grafik candle koin terpilih dengan volume dan kerucut ramalan; angka terakhir ada di tabel di bawah grafik"></canvas></div>
+                <div class="row wrapf mt8" style="gap:12px"><span id="pc-legend" class="row wrapf" style="gap:12px"></span><span class="small mute">Seret untuk menggeser • Ctrl + roda atau tombol −/+ untuk memperbesar • panah kiri/kanan saat grafik terfokus</span></div>
+                <details class="mt8"><summary>24 candle terakhir dalam tabel</summary><div id="pc-table" class="mt8"></div></details>
+            </div>
+            <div id="pc-read" class="pc-read"></div>
+        </div>
+    </section>
+
+    <!-- 8. RENCANA BELI -->
+    <div id="sec-rencana" class="anchor"></div>
+    <section class="wrap card mt16" aria-label="Rencana pembelian">
+        <h2><span class="hico bg-up" aria-hidden="true">Rp</span> Rencana beli bertahap <span class="chip wait" style="vertical-align:middle">tanpa AI</span></h2>
+        <p class="sub">Menghitung berapa rupiah per bulan untuk tiap koin. Semua angka bisa Anda ubah; bawaannya mengikuti anjuran lembaga besar.</p>
+        <div class="tiles mt8">
+            <label>Seluruh dana investasi Anda (Rp)<input id="pl-dana" type="number" min="0" step="1000000"></label>
+            <label>Porsi untuk kripto (%)<input id="pl-kripto" type="number" min="0" max="100" step="0.5"></label>
+            <label>Dari porsi kripto, untuk BTC dan ETH (%)<input id="pl-inti" type="number" min="0" max="100" step="5"></label>
+            <label>Dibeli bertahap selama (bulan)<input id="pl-bulan" type="number" min="1" max="60" step="1"></label>
+        </div>
+        <div class="row wrapf mt8"><button type="button" id="pl-auto" class="btn">Isi keranjang dengan 6 koin teratas yang lolos</button><span id="pl-bkt" class="small ink2"></span></div>
+        <div id="plan" class="mt12"></div>
+    </section>
+
+    <!-- 9. MEJA RISIKO: seluruh rencana sebagai satu portofolio -->
+    <div id="sec-risiko" class="anchor"></div>
+    <section class="wrap card mt16" aria-label="Meja risiko">
+        <h2><span class="hico bg-warn" aria-hidden="true">Σ</span> Meja risiko <span class="chip ok" style="vertical-align:middle">dihitung otomatis</span> <span class="chip wait" style="vertical-align:middle">tanpa AI</span></h2>
+        <p class="sub">Rencana beli Anda dilihat sebagai satu kesatuan, seperti cara meja risiko lembaga besar bekerja: siapa penyumbang risiko, seberapa dalam jatuhnya pada krisis yang sungguh terjadi, dan seberapa lebar kemungkinan tiga tahun ke depan.</p>
+        <div id="risk" class="mt12"></div>
+    </section>
+
+    <!-- 10. KORELASI -->
+    <div id="sec-kor" class="anchor"></div>
+    <section class="wrap card mt16" aria-label="Korelasi">
+        <h2><span class="hico bg-accent" aria-hidden="true">ρ</span> Korelasi: apa yang benar-benar berkaitan <span class="chip ok" style="vertical-align:middle">dihitung otomatis</span> <span class="chip wait" style="vertical-align:middle">tanpa AI</span></h2>
+        <p class="sub">Empat pertanyaan: Bitcoin, The Fed, emas dan perak, dana masuk. Tiap angka di bawah dihitung halaman ini sendiri dari data yang baru ditarik, dengan selang ketidakpastiannya. Korelasi bukan sebab-akibat dan berubah menurut masa.</p>
+        <div id="kor" class="mt12"></div>
+    </section>
+
+    <!-- 11. MAKRO DAN DANA BESAR -->
+    <div id="sec-arus" class="anchor"></div>
+    <section class="wrap card mt16" aria-label="Makro dan dana besar">
+        <h2><span class="hico bg-info" aria-hidden="true">⇄</span> Makro dan dana besar <span class="chip wait" style="vertical-align:middle">tidak masuk skor</span></h2>
+        <p class="sub">Suasana pasar: suku bunga, emas, dan uang besar yang masuk atau keluar. Ini menjelaskan keadaan, bukan waktu terbaik untuk membeli: daya ramalnya kecil dan berubah menurut masa.</p>
+        <div id="arus" class="mt12"></div>
+    </section>
+
+    <!-- 12. LAB KUANTUM -->
+    <div id="sec-lab" class="anchor"></div>
+    <section class="wrap card mt16" aria-label="Lab kuantum">
+        <h2><span class="hico bg-accent" aria-hidden="true">ψ</span> Lab kuantum <span class="chip wrn" style="vertical-align:middle">simulasi, bukan komputer kuantum</span> <span class="chip wait" style="vertical-align:middle">tidak masuk skor</span> <span class="chip wait" style="vertical-align:middle">tanpa AI</span></h2>
+        <p class="sub">Tiga percobaan algoritma kuantum pada data Anda sendiri: meramal (diadu dengan tebakan paling sederhana), memilih keranjang, dan mengukur ekor rugi rencana. Bila kalah, halaman ini mengatakannya.</p>
+        <div id="lab" class="mt12"></div>
+    </section>
+
+    <div id="sec-uji" class="anchor"></div>
+    <section class="wrap card mt16" aria-label="Rapor uji mundur">
+        <h2><span class="hico bg-accent" aria-hidden="true">↺</span> Rapor uji mundur <span class="chip wait" style="vertical-align:middle">tanpa AI</span> <span class="chip wait" style="vertical-align:middle">hasil bertanggal</span></h2>
+        <p class="sub">Apakah kriteria halaman ini pernah benar? Tiap klaim diadu dengan sejarah harga semua koin yang pernah ada di Binance, termasuk yang sudah mati, dan dengan riwayat fee dari DefiLlama. Bila sebuah kriteria terbantah, halaman ini mengatakannya.</p>
+        <div id="bt" class="mt12"></div>
+    </section>
+
+    <div id="sec-ai" class="anchor"></div>
+    <section class="wrap card mt16" aria-label="Cari kandidat baru">
+        <div class="row between wrapf">
+            <div class="grow"><h2><span class="hico bg-ai" aria-hidden="true">✦</span> Cari kandidat di luar daftar <span class="chip ai" style="vertical-align:middle">✦ AI + pencarian web</span></h2><p class="sub">AI mengusulkan paling banyak lima koin yang belum ada di daftar, dengan alasan dan sumber. Usulan AI bukan anjuran beli; koin baru tetap harus melewati saringan.</p></div>
+            <button type="button" id="cand-go" class="btn ai-main">Cari kandidat</button>
+        </div>
+        <div id="cand" class="mt8"></div>
+    </section>
+
+    <section class="wrap card mt16" aria-label="Rapor ramalan AI">
+        <h2><span class="hico bg-ai" aria-hidden="true">✓</span> Rapor ramalan AI</h2>
+        <p class="sub">Tiap kali AI meriset sebuah koin, ia wajib memberi tiga peluang. Halaman ini menyimpannya dan menilainya sendiri setelah jatuh tempo, supaya ketahuan apakah ramalannya lebih baik dari menebak.</p>
+        <div id="fc" class="mt8"></div>
+    </section>
+
+    <div id="sec-tentang" class="anchor"></div>
+    <section class="wrap card mt16" aria-label="Arti istilah">
+        <details><summary>Arti istilah</summary><div id="glos" class="mt8 ink2"></div></details>
+        <details class="mt8"><summary>Cara menilai: saringan, daya tahan, ruang naik</summary><div id="how" class="mt8 ink2"></div></details>
+        <details class="mt8"><summary>Sumber dan batasan</summary><div id="src" class="mt8 ink2 srcs"></div></details>
+        <details class="mt8"><summary>Uji diri</summary>
+            <p class="small mute mt4">Memeriksa hitungan halaman ini dan apakah tiap sumber data bisa dijangkau dari jaringan Anda.</p>
+            <button type="button" id="test-go" class="btn mt8">Jalankan uji</button><div id="test" class="mt8 small"></div>
+        </details>
+    </section>
+
+    </main>
+    <footer class="wrap small mute mt16" style="text-align:center"><p>i2 adalah alat bantu berpikir, bukan nasihat keuangan dan bukan jaminan untung. Kripto bisa turun 75% atau lebih, dan sebagian besar koin akhirnya mati. Pakai hanya uang yang siap hilang.</p><p class="mt4">Versi <b id="app-ver"></b>. <span id="app-ver-note"></span></p></footer>
+
+    <!-- PENGATURAN: laci di kanan, dibuka dari tombol AI atau tombol roda gigi di kepala halaman -->
+    <dialog id="set" class="drawer" aria-labelledby="set-h">
+        <div class="row between"><h2 id="set-h">Pengaturan</h2><button type="button" id="set-close" class="icon-btn" aria-label="Tutup pengaturan">✕</button></div>
+        <div class="pn mt12" style="border-left:4px solid var(--ai)">
+            <h3><span class="ai">✦</span> AI (opsional, kunci Claude API milik Anda)</h3>
+            <p class="small mute mt4">Semua saringan, skor, grafik, korelasi, dan data makro tetap jalan tanpa AI. AI hanya dipanggil saat Anda menekan tombolnya; biayanya ditagih Anthropic langsung ke akun Anda.</p>
+            <p id="ai-note" class="small ink2 mt8"></p>
+            <div id="ai-bud" class="mt4"></div>
+            <label class="mt12">Kunci API<input id="ai-key" type="password" autocomplete="new-password" spellcheck="false" placeholder="tempel kunci di sini (sk-ant-…)"></label>
+            <label class="chk mt8"><input id="ai-keep" type="checkbox"><span>Simpan kunci di browser ini. Tersimpan tanpa sandi; jangan dicentang di komputer yang dipakai bersama. Bila tidak dicentang, kunci hilang saat tab ditutup.</span></label>
+            <p class="small b ink2 mt12" id="ai-mode-lbl">Mode</p>
+            <div class="seg mt4" id="ai-mode" role="group" aria-labelledby="ai-mode-lbl"></div>
+            <p id="ai-mode-note" class="small mute mt4"></p>
+            <details class="mt8"><summary class="small">Nama model lain</summary><label class="mt4">Model<input id="ai-model" type="text" spellcheck="false" autocomplete="off"></label></details>
+            <label class="mt8">Batas belanja AI per bulan (US$, menurut hitungan halaman ini)<input id="ai-cap" type="number" min="0" max="500" step="0.5"></label>
+            <div class="row wrapf mt12"><button type="button" id="ai-save" class="btn main">Simpan</button><button type="button" id="ai-test" class="btn">Tes sambungan (gratis)</button><button type="button" id="ai-forget" class="btn">Hapus kunci</button></div>
+            <div id="ai-test-res" class="mt8" aria-live="polite"></div>
+            <div id="ai-costs" class="mt12"></div>
+        </div>
+        <div class="pn mt12">
+            <h3>Data</h3>
+            <label class="mt8">Kunci demo CoinGecko (boleh kosong; gratis di coingecko.com, membuat data pasar dan kas perusahaan lebih jarang ditolak)<input id="cg-key" type="password" autocomplete="new-password" spellcheck="false"></label>
+            <label class="mt8">Kurs rupiah per US$ (kosongkan = diambil otomatis)<input id="fx-man" type="number" min="1000" max="100000" step="1"></label>
+            <div class="row wrapf mt8"><button type="button" id="data-save" class="btn">Simpan</button><button type="button" id="data-export" class="btn">Unduh semua catatan (JSON)</button></div>
+            <h3 class="mt16">Keadaan sumber data</h3>
+            <p id="src-stat" class="small ink2 mt8"></p>
+        </div>
+    </dialog>
+    <script>{{JS}}</script>
+</body>
+</html>

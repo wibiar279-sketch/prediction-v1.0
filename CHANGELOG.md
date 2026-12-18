@@ -1,0 +1,224 @@
+# Riwayat perubahan
+
+## 2.4.2 — 18 Des 2026
+
+### Ditambah
+- **Alur penerbitan ke GitHub Pages** (`.github/workflows/pages.yml`). Tiap cabang `main` berubah, `dist/index.html`
+  diperiksa dengan langkah yang sama seperti CI lalu diterbitkan ke `https://wibiar279-sketch.github.io/prediction-v1.0/`.
+  Alur ini baru hidup setelah dua hal dilakukan pemilik repo: Settings → Pages → Source = "GitHub Actions", dan kode
+  digabung ke `main`. Lihat README.
+- Kaki halaman membedakan dua cara membuka: berkas unduhan ("tidak memperbarui dirinya") dan alamat web ("terbitan
+  terakhir"). Simpanan browser terpisah per alamat, jadi catatan di berkas unduhan tidak ikut ke alamat web. Catatan
+  bisa diunduh sebagai cadangan (JSON) di Pengaturan, tetapi **belum ada tombol impor** untuk memasukkannya kembali.
+- `<meta name="robots" content="noindex, nofollow">`: halaman yang terbit tidak diminta masuk mesin pencari. Ini
+  permintaan sopan, bukan kunci: siapa pun yang tahu alamatnya tetap bisa membukanya.
+
+## 2.4.1 — 18 Des 2026
+
+### Ditambah
+- **Nomor versi di kaki halaman.** Sebelumnya versi hanya tertulis di berkas ekspor, jadi tidak ada cara mengetahui
+  berkas mana yang sedang terbuka. Kaki halaman kini menulis versinya dan mengingatkan bahwa berkas ini tidak
+  memperbarui dirinya sendiri.
+- `docs/i2-cara-kerja.pptx`: penjelasan cara kerja dalam 9 salindia (alur proses, DFD level 0 dan 1, ETL, sumber data).
+
+## 2.4.0 — 18 Des 2026
+
+### Ditambah
+- **Pembanding di grafik.** Di bawah tombol rentang ada baris "Bandingkan dengan": BTC, ETH, dan koin lain yang lolos
+  kriteria mapan. Menekan satu tombol mengubah grafik candle menjadi garis **persen perubahan sejak candle paling kiri
+  yang tampil**: koin terpilih (garis tebal warna tinta) melawan tiap pembanding, pada satu sumbu. Berlaku di ke-8
+  rentang (1 detik sampai 1 minggu), ikut diperbarui langsung, bisa digeser, diperbesar, dan memakai skala log.
+  "Kembali ke candle" mengembalikan grafik semula. Pilihan tersimpan di peramban.
+- **Bacaan mode banding.** Untuk tiap pembanding: koin terpilih unggul atau kalah berapa persen bila diukur dalam
+  pembanding itu, perubahan masing-masing, korelasi, beta, dan nisbah gejolak dari candle yang dimuat, plus tabel 24
+  candle terakhir sebagai pengganti grafik bagi pembaca layar.
+- **Kriteria "mapan" tertulis dan dihitung ulang tiap halaman dibuka** (`src/js/domain/benchmark.js`). "Mapan" berarti
+  sudah terbukti bertahan, **bukan** harganya tenang. Empat kriteria: (1) sudah dua kali jatuh ≥ 70% dari puncak
+  penutupan mingguan lalu mencetak puncak baru; (2) 10 besar nilai pasar dan volume sehari ≥ US$500 juta; (3) gejolak
+  104 minggu terakhir ≤ 1,5× Bitcoin; (4) belum jatuh 90% dari puncak. Rapor tiap koin bisa dibuka di halaman.
+  Hasil pada data 17 Des 2026: BTC 4 dari 4; XRP 4 dari 4; ETH 3 (gagal "tenang": 1,54× Bitcoin, ±69% setahun);
+  BNB 3 (volume US$478 juta, di bawah batas); SOL 3 (1,62×); TRX dan HYPE 2; 24 koin lain paling banyak 1.
+
+### Yang perlu diketahui
+- Empat kriteria ditetapkan sebelum hasilnya dilihat, tetapi **batas lulus 3 dari 4 dipilih sesudahnya**. BTC dan ETH
+  ditampilkan sebagai patokan karena diminta pemakai, bukan karena lolos: ETH sendiri gagal kriteria "tenang".
+- Kriteria "tenang" punya tepi tajam. XRP dihitung 1,67× Bitcoin dengan riwayat sampai 30 Nov 2026 dan 1,47× dua minggu
+  kemudian, semata karena lonjakan November 2024 (+58%, +31%, +47% dalam tiga minggu) keluar dari jendela 104 minggu.
+  XRP lolos batas di kedua hitungan (3 lalu 4 dari 4), tetapi angkanya bukan tanda XRP menjadi lebih tenang.
+- Angka persen di mode banding bergantung pada candle paling kiri yang tampil; menggeser grafik mengubahnya. Itu
+  catatan masa lalu, bukan ramalan.
+- Hanya satu pembanding tambahan sekaligus (di luar BTC dan ETH): dari palet yang diuji, hanya tiga warna yang tetap
+  bisa dibedakan semua pasangannya oleh mata buta warna. Enam warna gagal uji itu.
+- Diuji dengan candle asli dari arsip publik Binance dan potret pasar 17 Des 2026, layar lebar dan ponsel, gelap dan
+  terang. **Belum** diuji terhadap API langsung Binance dari peramban; lihat `docs/UJI-SAMBUNGAN.md`.
+
+### Diperbaiki sewaktu menguji fitur ini
+- Tabel rapor kriteria meluber 241 px keluar layar ponsel; kini bergulir di dalam kotaknya.
+
+## 2.3.3 — 17 Des 2026
+
+QC menyeluruh dengan data nyata: 31 koin × 7 tab, semua bagian, 8 rentang grafik dengan candle asli dari arsip publik
+Binance, di layar lebar (1440 px) dan ponsel (390 px). Uji otomatis tidak menemukan teks rusak, kanvas kosong, luberan,
+atau galat konsol; enam cacat di bawah ini baru terlihat saat isinya dibaca.
+
+### Diperbaiki
+- **Kipas "3 tahun ke depan" di Meja risiko tidak sungguh tanpa arah.** Tertulis "arah sengaja dinolkan", tetapi pada
+  data 17 Des 2026 nilai tengahnya naik dari Rp15,0 juta ke Rp19,1 juta dan peluang berakhir di bawah modal hanya 41%.
+  Sebabnya: acak-ulang blok yang tidak melingkar jarang mengambil minggu-minggu di kedua ujung jendela, dan pada jendela
+  pendek (62 minggu, dibatasi SKY) yang kedua ujungnya sedang turun itu menyisakan arah naik palsu. Blok kini melingkar,
+  jadi tiap minggu terambil sama sering: nilai tengah Rp14,9 juta, di bawah modal 51%, kasus buruk 1 dari 20 turun dari
+  Rp4,0 juta ke Rp2,9 juta. Contoh untuk VaR di Lab kuantum memakai cara yang sama dan ikut diperbaiki.
+- **Grafik berhenti di "menyambung…" bila WebSocket menggantung.** Jaringan yang menelan paket (bukan menolaknya) tidak
+  pernah mengirim "tutup", sehingga halaman tidak pernah pindah ke pembaruan berkala. Kini sambungan yang belum terbuka
+  dalam 8 detik dianggap gagal; sesudah kedua alamat gagal, candle diperbarui lewat REST.
+- **Sumbu waktu grafik intrahari.** Labelnya "tiap sekian candle" (02:00, 20:00, 14:00) tanpa tanggal, dan di ponsel
+  sering kosong. Kini langkahnya bulat menurut jam perangkat (15 menit, 1 jam, 6 jam, 12 jam, 1 hari) dan candle pertama
+  tiap hari ditulis tanggalnya.
+- **Catatan The Fed usang.** Masih menulis hasil rapat 8–9 Des "BELUM keluar". Diperbarui: target 4,00–4,25% sejak
+  9 Des 2026. Catatan kini menyimpan tanggal rapat berikutnya, dan sesudah tanggal itu lewat halaman menulis bahwa hasil
+  rapat tersebut belum tercatat (hanya terlihat bila data NY Fed tidak terjangkau).
+- **Keterangan sumber grafik TON** masih menulis TON/USDT; kini GRAM/USDT seperti judulnya.
+
+### Ditambah
+- **Riwayat sebelum ganti nama disambung** (isian `bnOld`): TON dari `TONUSDT` (sejak Agu 2024) dan Render dari
+  `RNDRUSDT` (sejak Nov 2021). Hanya disambung bila pasangan lama berakhir paling lama 2 minggu sebelum pasangan baru
+  mulai dan harganya bersambung (beda di bawah 1,5 kali); MKR → SKY sengaja tidak disambung. Pada data 17 Des 2026 TON
+  kembali punya beta, korelasi, dan perbandingan 1 tahun dengan Bitcoin; Render kembali punya angka 3 dan 5 tahun.
+  **Skor tidak berubah** (31 dari 31 koin sama). Simpanan riwayat di browser dibuang sekali supaya sambungan terambil.
+- Empat uji diri baru (57 seluruhnya): kipas tanpa arah, sambungan riwayat, sumbu waktu, catatan The Fed.
+
+### Yang perlu diingat
+- Sambungan riwayat diuji dengan data arsip Binance, **bukan** dengan API Binance yang hidup: belum dipastikan API itu
+  masih melayani candle pasangan lama. Bila tidak, halaman memakai riwayat pasangan baru saja, seperti sebelumnya.
+- Sambungan langsung dari browser ke Binance, CoinGecko, CoinPaprika, kurs, NY Fed, dan Anthropic tidak bisa diuji dari
+  lingkungan pengembangan ini (jaringannya dibatasi). Tombol "Uji diri" di halaman memeriksanya dari jaringan pemakai.
+
+## 2.3.2 — 17 Des 2026
+
+### Diubah (skor "Daya tahan", kriteria fee)
+- Kriteria fee tetap 15 poin = besaran fee setahun (sampai 8) + arahnya (sampai 7), tetapi **poin arah kini tidak boleh
+  melebihi poin besaran**. Sebelumnya fee yang sedang naik dari hampir nol mendapat poin arah penuh: Polkadot dengan
+  fee US$6 ribu setahun mendapat 8 dari 15. Baris kriterianya menulis bila poin arah dibatasi.
+- Pada data 17 Des 2026: Daya tahan turun di 21 dari 31 koin (1 sampai 6 poin), tidak naik di satu pun. Tiga koin
+  pindah dari "tahan banting" ke "lemah di keduanya": AVAX, DOT, SUI. Ruang naik tidak berubah.
+
+### Yang perlu diingat
+- Ini perbaikan nalar, **bukan** hasil uji mundur. Uji mundur menguji besaran fee dan arah fee secara terpisah dan
+  belum bisa memastikan keduanya; gabungan keduanya menjadi poin tidak pernah diuji, sebelum maupun sesudah perubahan ini.
+- Koin alat bayar yang punya data fee (XRP, DOGE, LTC, BCH) ikut turun, padahal fee murah adalah tujuan rancangannya.
+  Koin alat bayar tanpa data fee (KAS) tidak dinilai di kriteria ini. Ketidakseragaman itu sudah ada sebelumnya dan
+  belum diputuskan.
+
+## 2.3.1 — 17 Des 2026
+
+Halaman untuk pertama kalinya dijalankan dengan data nyata (bukan data tiruan uji asap). Tiga cacat terlihat dan diperbaiki.
+
+### Diperbaiki
+- **TON berganti nama jadi Gram di Binance (29 Jun 2026).** Halaman masih meminta `TONUSDT`, sehingga riwayat harga,
+  candle langsung, dan kedalaman pasarnya kosong. Koin kini punya isian `bn` (simbol pasangan di Binance); `sym` tetap
+  `TON` supaya catatan dan isian tersimpan tetap terbaca. Riwayat di bawah nama baru baru 25 minggu.
+- **Fee Render tidak ditemukan.** DefiLlama mencatatnya sebagai "Render Network BME"; nama itu ditambahkan.
+
+### Ditambah
+- **Catatan "dekat batas" pada kriteria "belum jatuh 90% dari puncak".** Kriteria ini hanya dua tingkat (15 atau 0).
+  Bila harga kurang dari 2 poin persen dari batas, barisnya menulis bahwa poin itu bisa berbalik dalam sehari.
+  Pada 17 Des 2026, 9 dari 31 koin berada di jarak itu.
+- `research/README.md`: pergeseran skor v2.2 → v2.3 pada data nyata 31 koin, beserta sumbernya.
+
+## 2.3 — 17 Des 2026
+
+### Diubah (skor "Ruang naik")
+- Dua kriteria yang terbantah uji mundur dicabut poinnya: **"lebih kuat dari Bitcoin 6 dan 12 bulan" (5)** dan
+  **"stablecoin di jaringannya bertambah" (10)**. Datanya tetap ditampilkan di tab Skor sebagai keterangan bertanda
+  "terbantah uji mundur", tidak masuk pembagi.
+- Lima belas poin itu dipindah ke kriteria baru **"belum jatuh 90% dari puncak" (15)**: 15 bila belum, 0 bila sudah.
+  Dua tingkat saja, persis seperti yang diuji (didukung di 9 dari 9 tanggal).
+- Rantai nilai: stablecoin tidak lagi menentukan status mata rantai "pemakaian bertambah" (hanya laju fee); untuk koin
+  jenis uang, "tidak kalah dari Bitcoin" tetap dibaca dari hasil 6 dan 12 bulan tetapi ditulis sebagai keadaan
+  sekarang, bukan ramalan.
+
+### Yang perlu diingat
+- Penggantian ini dibuat **sesudah** hasil uji mundur dilihat. Rapor uji mundur karena itu bukan lagi bukti bebas
+  untuk kriteria pengganti; halaman menuliskannya di kriteria itu, di rapor, dan di metodologi.
+- Skor Ruang naik semua koin bergeser. Koin yang sudah jatuh 90% dari puncaknya kehilangan sampai 15 poin; jaringan
+  yang dulu mendapat poin dari stablecoin yang tumbuh kehilangan poin itu.
+
+## 2.2 — 17 Des 2026
+
+### Baru
+- **Rapor uji mundur**: klaim halaman diadu dengan sejarah, tanpa bias selamat dan tanpa mengintip masa depan. Sumber:
+  candle mingguan semua pasangan USDT yang pernah ada di Binance (553 koin, 155 sudah berhenti; 2017–2026) dan riwayat
+  harian fee, pendapatan, dan stablecoin dari DefiLlama (136 koin ber-fee, 22 jaringan). Dua belas klaim ditulis di
+  muka dengan aturan putusan tetap:
+  - **didukung**: umur, saringan di bawah 2 tahun, peringatan jatuh 90% dari puncak;
+  - **terbantah**: "lebih kuat dari Bitcoin 6 dan 12 bulan" (5 poin), "stablecoin bertambah" (10 poin; sampel kecil),
+    dan "pendapatan nol = rantai putus";
+  - **belum terbukti**: likuiditas, besar fee, arah fee, dan "mata rantai terlemah lebih tajam daripada rata-rata".
+- Angka dasar ditampilkan di halaman: dalam 3 tahun 11,3% koin mengalahkan Bitcoin, 12,8% turun 90% atau lebih.
+- `tools/backtest/` (unduh, mesin murni, uji fee, penjalan) dan `research/README.md` (cara, hasil, batas, cara mengulang).
+
+### Diubah
+- Keterangan tiap kriteria yang punya klaim teruji (umur, likuiditas, fee, stablecoin, momentum) kini menyebut hasil
+  uji mundurnya. Bobot **belum** diubah: itu keputusan pemakai, dan menyetel bobot pada data yang sama akan menipu.
+- Catatan kaki tab "Kenapa naik?" menyebut bahwa rantai nilai belum terbukti lewat uji mundur.
+- Metodologi tidak lagi menyebut semua bobot "belum diuji balik"; ditulis mana yang sudah dan mana yang belum.
+
+### Diperbaiki
+- Chip status di kepala halaman melipat di layar sempit (daftar sumber yang gagal tidak lagi melebarkan halaman).
+
+### Belum
+- Harga dibanding pendapatan, pengenceran, ETF, dan unlock tidak bisa diuji: tidak ada catatan jumlah koin beredar dan
+  status tiap koin dari waktu ke waktu.
+
+## 2.1 — 17 Des 2026
+
+### Baru
+- **Rantai nilai** (tab pertama di rincian koin, "Kenapa naik?"): tiap koin dibaca sebagai rantai sebab-akibat dari
+  pemakaian berbayar sampai harga, dengan status per mata rantai, alasan nilainya bisa naik, yang menahannya, syarat
+  yang harus terjadi, dan tanda alasannya patah. Koin jenis uang memakai rantai tersendiri (kelangkaan dan pemegang).
+  Sebelumnya kolom "Kenapa bisa naik" hanya terisi untuk 5 dari 31 koin.
+- Tombol "Salin ke catatan tesis" mengisi kolom catatan yang masih kosong dari rantai nilai, tanpa menimpa tulisan.
+- Lembar data yang dikirim ke AI kini memuat rantai nilai, jadi komentar dan riset AI bisa merujuknya.
+
+### Diperbaiki
+- Grafik garis di layar sempit: label ujung diganti baris legenda dan label sumbu x tidak lagi bertabrakan.
+
+## 2.0 — 16 Des 2026
+
+### Struktur
+- Satu berkas 3.385 baris dipecah menjadi modul ES berlapis (`src/js/…`) dan dirakit kembali oleh `build.mjs` menjadi
+  satu berkas mandiri `dist/index.html` dengan hash CSP yang dihitung saat build.
+- Lapisan data, AI, dan kuantum tidak lagi memanggil UI; mereka mengumumkan peristiwa lewat `core/bus.js`.
+- Ditambah: ESLint, uji unit (`node:test`), penjaga lapisan, uji asap Chromium dengan jaringan tiruan, dan CI.
+
+### Baru
+- **Grafik multi-rentang**: candle 1 detik – 1 minggu, pembaruan langsung lewat WebSocket (cadangan: tanya ulang
+  berkala), volume, rata-rata 20/50, skala log, geser dan perbesar, garis silang, tabel data.
+- **Kerucut ramalan** (simulasi historis tersaring, gejolak EWMA) dengan **uji maju** yang hasilnya ditulis di samping
+  grafik: cakupan pita 90% dan 50%, dibanding pita gejolak-tetap, plus uji "apakah arah bisa ditebak".
+- **Meja risiko**: sumbangan risiko per koin, beta dan porsi gerak yang dijelaskan Bitcoin, VaR/CVaR dari sejarah,
+  penurunan terdalam, uji tekanan pada enam krisis nyata dan tiga guncangan andaian, kipas tiga tahun.
+- **Lab kuantum**: VaR portofolio lewat estimasi amplitudo + bagi dua, diadu dengan hitungan pasti dan Monte Carlo,
+  dan percobaan skala galat. Kalimat hasilnya mengikuti kemiringan yang terukur.
+- Tampilan gelap dan terang dengan token warna; palet deret grafik diuji untuk buta warna pada kedua permukaan.
+
+### Diperbaiki
+- Klien AI: jawaban dialirkan (SSE) dengan batas waktu total dan batas diam; alat pencarian web versi terbaru dengan
+  mundur otomatis; model cadangan sisi-server untuk penolakan pengaman; biaya dihitung menurut model yang benar-benar
+  melayani dan token cache dihargai benar; `effort` rendah untuk langkah merapikan.
+- Warna tidak lagi ditulis tangan di JS (palet donat 17 warna, biru/jingga korelasi, putih di kanvas): semuanya token.
+- Ruas rencana beli diwarnai menurut peran (Bitcoin, Ethereum, satelit), bukan menurut urutan.
+- Daftar pantau digulung di tempat dengan kepala tabel menempel; rincian koin ikut terlihat saat daftar digulir.
+
+### Dihapus
+- Huruf hias Fredoka (±37 KB), tiga tema warna lama, latar bergradasi dan bercak dekoratif.
+- Gaya CSS yang tidak dipakai (`.flow`, `.news`, lingkar skor lama, `--ma1/--ma2`).
+- Nama dan rujukan lama di komentar dan teks ("i1", nama berkas pra-modul).
+
+### Tetap
+- Kunci penyimpanan di browser tidak berubah: isian, tesis, riset AI, ramalan, keranjang, dan rencana dari versi 1.x
+  terbaca apa adanya.
+- Saringan, dua skor, putusan aturan, korelasi, dan lab uji maju menghitung angka yang sama (47 uji diri tetap lulus).
+
+## 1.1 dan sebelumnya
+Versi satu-berkas. Catatan rancangannya tersimpan sebagai komentar di modul yang bersangkutan.

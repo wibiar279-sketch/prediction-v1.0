@@ -1,0 +1,32 @@
+/* TOKEN — satu-satunya tempat warna ditulis. Komponen dan grafik kanvas hanya memakai nama peran di bawah ini.
+   Warna PERAN sama di kedua tema: hijau = baik/daya tahan, merah = buruk, kuning = hati-hati, biru = keterangan/ruang naik, ungu = buatan AI.
+   Warna deret grafik (--s1…--s4) diambil berurutan dari palet yang sudah diuji untuk buta warna; urutannya tidak boleh diacak. */
+:root, body[data-theme="gelap"] {
+    color-scheme: dark;
+    --bg: #0d0d0e; --card: #191919; --soft: #212123; --track: #303032; --canvas: #141415; --line: #2c2c2f; --axis: #474749; --field: #55555a;
+    --ink: #efefef; --ink2: #c2c2c6; --mute: #9c9ca1;
+    --accent: #338ced; --accent-solid: #2370cd; --accent-bg: #15263a; --accent-ink: #84b9f3; --accent-line: #24466f;
+    --up: #0aac23; --up-bg: #11291a; --up-ink: #53c556; --up-line: #1d4a2b;
+    --dn: #dc3c3d; --dn-bg: #341718; --dn-ink: #f28b8c; --dn-line: #5c2526;
+    --warn: #fbb315; --warn-bg: #33290f; --warn-ink: #fbc94f; --warn-line: #5a4614;
+    --info: #338ced; --info-bg: #15263a; --info-ink: #84b9f3; --info-line: #24466f;
+    --ai: #9887ef; --ai-solid: #6a4ce2; --ai-bg: #211d3a; --ai-ink: #b9adf5; --ai-line: #3d3570;
+    --s1: #338ced; --s2: #e76624; --s3: #00a888; --s4: #d28e05;
+    --div-neg: #e76624; --div-pos: #338ced; --div-mid: #383838;
+    --tip-bg: #efefef; --tip-ink: #191919; --shadow: 0 1px 0 rgba(0, 0, 0, .4); --glass: rgba(25, 25, 25, .88);
+}
+body[data-theme="terang"] {
+    color-scheme: light;
+    --bg: #f4f4f5; --card: #ffffff; --soft: #f3f3f4; --track: #e4e4e7; --canvas: #fcfcfc; --line: #e4e4e7; --axis: #c2c2c2; --field: #8f8f96;
+    --ink: #191919; --ink2: #45454a; --mute: #66666b;
+    --accent: #257de0; --accent-solid: #1b64be; --accent-bg: #e6f1fd; --accent-ink: #1757ac; --accent-line: #b6d5f8;
+    --up: #0aac23; --up-bg: #e5f6e8; --up-ink: #006c10; --up-line: #b5e2bc;
+    --dn: #dc3c3d; --dn-bg: #fdeaea; --dn-ink: #a82425; --dn-line: #f3c0c0;
+    --warn: #d99500; --warn-bg: #fff4d6; --warn-ink: #7a5200; --warn-line: #f1d68a;
+    --info: #257de0; --info-bg: #e6f1fd; --info-ink: #1757ac; --info-line: #b6d5f8;
+    --ai: #6a4ce2; --ai-solid: #6a4ce2; --ai-bg: #efecfd; --ai-ink: #4c33b8; --ai-line: #cfc7f7;
+    --s1: #257de0; --s2: #f47230; --s3: #00b894; --s4: #f2a600;
+    --div-neg: #f47230; --div-pos: #257de0; --div-mid: #efefef;
+    --tip-bg: #191919; --tip-ink: #ffffff; --shadow: 0 1px 2px rgba(20, 20, 30, .06); --glass: rgba(255, 255, 255, .92);
+}
+:root { --r-card: 10px; --r-box: 8px; --r-ctl: 6px; --font: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif; --mono: 'DM Mono', ui-monospace, 'SFMono-Regular', Menlo, monospace; }
