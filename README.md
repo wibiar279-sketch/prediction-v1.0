@@ -102,6 +102,9 @@ npm run smoke
 | `npm run backtest:fetch` lalu `npm run backtest` | unduh sejarah harga dari arsip publik Binance dan hitung ulang Rapor uji mundur (lihat `research/README.md`) |
 | `npm run smoke` | buka hasil build di Chromium dengan jaringan tiruan (butuh Playwright); tambah `-- --mobile` untuk lebar ponsel |
 
+Sambungan langsung dari browser ke sumber data tidak tercakup uji di atas (uji asap memakai jaringan tiruan). Untuk memeriksanya dari
+jaringan sendiri, ikuti `docs/UJI-SAMBUNGAN.md` (5 menit, tanpa biaya).
+
 CI (`.github/workflows/ci.yml`) menjalankan semuanya dan menolak bila `dist/index.html` tidak sama dengan hasil build dari `src/`.
 
 ## Sumber data
