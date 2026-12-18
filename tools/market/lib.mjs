@@ -72,3 +72,49 @@ export function flagsOf(weekly, stats, benchLastDay, fixed = 0) {
     if (weekly.filled > c.length * 0.05) f.push('bolong:' + weekly.filled);
     return f;
 }
+
+// ---------- laporan keuangan ----------
+// Pos yang diambil, dengan nama cadangan bila nama pertama kosong. ALIR = selama satu periode (tahunan dan 12 bulan terakhir);
+//  POSISI = pada satu tanggal neraca (tahunan dan kuartal terakhir).
+export const F_KEYS = {
+    rev: ['TotalRevenue', 'OperatingRevenue'], ni: ['NetIncomeCommonStockholders', 'NetIncome'], eps: ['DilutedEPS', 'BasicEPS'], ocf: ['OperatingCashFlow'], fcf: ['FreeCashFlow'],
+    debt: ['TotalDebt'], cash: ['CashCashEquivalentsAndShortTermInvestments', 'CashAndCashEquivalents'], eq: ['StockholdersEquity'], sh: ['OrdinarySharesNumber', 'ShareIssued'],
+};
+export const F_FLOW = ['rev', 'ni', 'eps', 'ocf', 'fcf'], F_STOCK = ['debt', 'cash', 'eq', 'sh'];
+export const fundTypes = () => [
+    ...[...F_FLOW, ...F_STOCK].flatMap((k) => F_KEYS[k].map((n) => 'annual' + n)),
+    ...F_FLOW.flatMap((k) => F_KEYS[k].map((n) => 'trailing' + n)),
+    ...F_STOCK.flatMap((k) => F_KEYS[k].map((n) => 'quarterly' + n)),
+];
+
+// Jawaban Yahoo (fundamentals-timeseries) → { cur, fy: [{ d, rev, ni, eps, ocf, fcf, debt, cash, eq, sh }], ttm, bs }.
+//  fy  = sampai 5 tahun buku terakhir, urut lama → baru; d = tanggal tutup buku.
+//  ttm = pos alir 12 bulan terakhir (bila sumber punya); bs = pos neraca kuartal terakhir (bila ada).
+//  cur = mata uang LAPORAN, yang bisa berbeda dari mata uang harga saham. Angka dalam mata uang lain dibuang, tidak dicampur.
+export function parseTimeseries(json) {
+    const res = json && json.timeseries && json.timeseries.result;
+    if (!Array.isArray(res)) {
+        const e = (json && json.timeseries && json.timeseries.error) || (json && json.finance && json.finance.error);
+        throw new Error((e && (e.description || e.code)) || 'jawaban tanpa deret laporan');
+    }
+    const got = new Map();
+    for (const r of res) {
+        const type = r && r.meta && Array.isArray(r.meta.type) && r.meta.type[0], arr = type && r[type];
+        if (!Array.isArray(arr)) continue;
+        const rows = arr.filter((e) => e && e.reportedValue && Number.isFinite(e.reportedValue.raw) && /^\d{4}-\d\d-\d\d$/.test(e.asOfDate))
+            .map((e) => ({ d: e.asOfDate, v: e.reportedValue.raw, cur: e.currencyCode || '', p: e.periodType || '' })).sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : 0));
+        if (rows.length) got.set(type, rows);
+    }
+    const pick = (prefix, key, period) => { for (const n of F_KEYS[key]) { const a = (got.get(prefix + n) || []).filter((e) => !period || !e.p || e.p === period); if (a.length) return a; } return []; };
+    const all = [...F_FLOW, ...F_STOCK], ann = Object.fromEntries(all.map((k) => [k, pick('annual', k, '12M')]));
+    const lead = ann.ni.length ? ann.ni : ann.rev;
+    if (!lead.length) throw new Error('tanpa laporan tahunan');
+    const cur = lead[lead.length - 1].cur, ok = (e) => e && e.cur === cur, val = (a, d) => { const e = a.find((x) => x.d === d); return ok(e) ? sig(e.v, 5) : null; };
+    const dates = [...new Set([...ann.ni, ...ann.rev].filter(ok).map((e) => e.d))].sort().slice(-5);
+    const fy = dates.map((d) => ({ d, ...Object.fromEntries(all.map((k) => [k, val(ann[k], d)])) }));
+    const tr = Object.fromEntries(F_FLOW.map((k) => [k, pick('trailing', k)])), tLead = tr.ni.length ? tr.ni : tr.rev, tD = tLead.length ? tLead[tLead.length - 1].d : null;
+    const ttm = tD && tD >= dates[dates.length - 1] ? { d: tD, ...Object.fromEntries(F_FLOW.map((k) => [k, val(tr[k], tD)])) } : null;
+    const qt = Object.fromEntries(F_STOCK.map((k) => [k, pick('quarterly', k)])), qD = qt.eq.length ? qt.eq[qt.eq.length - 1].d : null;
+    const bs = qD && qD >= dates[dates.length - 1] && ok(qt.eq[qt.eq.length - 1]) ? { d: qD, ...Object.fromEntries(F_STOCK.map((k) => [k, val(qt[k], qD)])) } : null;
+    return { cur, fy, ttm, bs };
+}

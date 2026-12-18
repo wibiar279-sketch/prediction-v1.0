@@ -17,6 +17,7 @@
     "smoke": "node tools/smoke.mjs",
     "smoke:saham": "node tools/smoke-saham.mjs",
     "market:fetch": "node tools/market/fetch.mjs",
+    "market:fund": "node tools/market/fundamentals.mjs",
     "backtest:fetch": "node tools/backtest/fetch.mjs",
     "backtest": "node tools/backtest/run.mjs",
     "check": "npm run lint && npm run layers && npm test && npm run build"

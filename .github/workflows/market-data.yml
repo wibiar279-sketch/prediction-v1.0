@@ -42,6 +42,13 @@ jobs:
             node tools/market/fetch.mjs "$id" || failed="$failed $id"
           done
           echo "failed=$failed" >> "$GITHUB_OUTPUT"
+      # Laporan keuangan berubah tiap kuartal: pengambilnya melewati pasar yang berkasnya belum berumur 6 hari, jadi sumbernya diketuk
+      # kira-kira seminggu sekali. Bila sumber menolak, alur tidak gagal: laporan terakhir tetap dipakai dan halaman menulis tanggalnya.
+      - name: Ambil laporan keuangan tiap pasar
+        run: |
+          for f in markets/*.json; do
+            node tools/market/fundamentals.mjs "$(basename "$f" .json)" || true
+          done
       - name: Bangun ulang halaman
         run: npm run build
       - name: Simpan bila ada perubahan

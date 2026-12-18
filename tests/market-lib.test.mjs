@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dailyStats, despike, despikeWeekly, flagsOf, parseChart, toWeekly, weekMonday, weekOf } from '../tools/market/lib.mjs';
+import { dailyStats, despike, despikeWeekly, flagsOf, fundTypes, parseChart, parseTimeseries, toWeekly, weekMonday, weekOf } from '../tools/market/lib.mjs';
 
 const D = 86400, OFF = 25200;                                    // jam Jakarta = UTC+7
 const ts = (day) => day * D - OFF + 9 * 3600;                    // pukul 09.00 waktu bursa pada hari itu
@@ -66,4 +66,39 @@ test('dailyStats dan flagsOf', () => {
     assert.ok(flagsOf(w, s, 420).some((f) => f === 'basi:21'));
     assert.ok(flagsOf({ c: [100, 300, 310], filled: 0 }, s, 399, 2).includes('lompat:1'));
     assert.equal(flagsOf({ c: [100, 300, 310], filled: 0 }, s, 399, 2)[0], 'tambal:2');
+});
+
+// Bentuk jawaban fundamentals-timeseries: satu butir per pos; pos tanpa data hanya punya meta.
+const ts1 = (type, rows) => ({ meta: { symbol: ['UJI'], type: [type] }, ...(rows ? { [type]: rows.map((r) => (r ? { asOfDate: r[0], periodType: r[3] || '12M', currencyCode: r[2] || 'USD', reportedValue: { raw: r[1], fmt: 'x' } } : null)) } : {}) });
+test('parseTimeseries: tahun buku, 12 bulan terakhir, neraca kuartalan, dan nama cadangan', () => {
+    const json = { timeseries: { error: null, result: [
+        ts1('annualTotalRevenue', [['2023-12-31', 1000], ['2024-12-31', 1100], ['2025-12-31', 1234567]]),
+        ts1('annualNetIncomeCommonStockholders'),                                                  // kosong → pakai NetIncome
+        ts1('annualNetIncome', [['2025-12-31', 130], ['2024-12-31', 110], null, ['2023-12-31', 100]]),
+        ts1('annualDilutedEPS', [['2025-12-31', 1.3], ['2024-12-31', 1.1, 'EUR']]),                // mata uang lain dibuang
+        ts1('annualStockholdersEquity', [['2025-12-31', 900]]),
+        ts1('annualTotalDebt', [['2025-12-31', 400], ['2025-06-30', 999, 'USD', '6M']]),           // bukan periode 12 bulan → tidak dipakai
+        ts1('trailingNetIncome', [['2026-06-30', 150, 'USD', 'TTM']]),
+        ts1('trailingTotalRevenue', [['2026-06-30', 1300, 'USD', 'TTM'], ['2026-03-31', 1, 'USD', 'TTM']]),
+        ts1('quarterlyStockholdersEquity', [['2026-06-30', 950, 'USD', '3M']]),
+        ts1('quarterlyOrdinarySharesNumber', [['2026-06-30', 100, 'USD', '3M']]),
+        ts1('quarterlyTotalDebt', [['2026-03-31', 410, 'USD', '3M']]),                             // tanggal lain → tidak dicampur
+    ] } };
+    const f = parseTimeseries(json);
+    assert.equal(f.cur, 'USD');
+    assert.deepEqual(f.fy.map((y) => y.d), ['2023-12-31', '2024-12-31', '2025-12-31']);
+    assert.deepEqual(f.fy.map((y) => y.ni), [100, 110, 130]);
+    assert.equal(f.fy[2].rev, 1234600, 'dibulatkan ke 5 angka penting');
+    assert.deepEqual(f.fy.map((y) => y.eps), [null, null, 1.3]);
+    assert.equal(f.fy[2].debt, 400); assert.equal(f.fy[1].eq, null);
+    assert.deepEqual(f.ttm, { d: '2026-06-30', rev: 1300, ni: 150, eps: null, ocf: null, fcf: null });
+    assert.deepEqual(f.bs, { d: '2026-06-30', debt: null, cash: null, eq: 950, sh: 100 });
+});
+test('parseTimeseries: tanpa laporan tahunan atau jawaban penolakan → galat yang terbaca', () => {
+    assert.throws(() => parseTimeseries({ timeseries: { result: [ts1('annualNetIncome')], error: null } }), /tanpa laporan tahunan/);
+    assert.throws(() => parseTimeseries({ finance: { result: null, error: { code: 'Unauthorized', description: 'Invalid Crumb' } } }), /Invalid Crumb/);
+    assert.throws(() => parseTimeseries(null), /tanpa deret laporan/);
+    const old = parseTimeseries({ timeseries: { result: [ts1('annualNetIncome', [['2024-12-31', 5]]), ts1('trailingNetIncome', [['2024-06-30', 9, 'USD', 'TTM']])] } });
+    assert.equal(old.ttm, null, 'angka 12 bulan yang lebih tua dari tahun buku terakhir tidak dipakai');
+    assert.ok(fundTypes().includes('annualTotalRevenue') && fundTypes().includes('trailingDilutedEPS') && fundTypes().includes('quarterlyTotalDebt') && !fundTypes().includes('quarterlyTotalRevenue'));
 });
