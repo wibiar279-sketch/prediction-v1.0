@@ -22,3 +22,19 @@ export function fixtureMarket() {
         failed: [],
     };
 }
+
+// Laporan keuangan tiruan untuk pasar tiruan di atas (bentuk `fund` yang ditempelkan build ke data pasar).
+//  AAAA bank sehat (PER 12×) • BBBB bank yang 12 bulan terakhir rugi • CCCC melapor dalam USD, laba baik tetapi utangnya besar
+//  DDDD tidak punya laporan • EEEE laba per saham dan jumlah sahamnya tidak cocok, jadi PER tidak boleh ditulis.
+export function fixtureFund(data) {
+    const px = Object.fromEntries(data.stocks.map((s) => [s.code, s.last])), yrs = ['2022-12-31', '2023-12-31', '2024-12-31', '2025-12-31'], blank = { rev: null, ni: null, eps: null, ocf: null, fcf: null, debt: null, cash: null, eq: null, sh: null };
+    const fy = (rows) => rows.map((r, i) => ({ ...blank, d: yrs[i], ...r }));
+    const SH = 1e9, FX = 16000;
+    const a = px.AAAA / 12, c = px.CCCC / FX / 10, N = c * SH, K = px.BBBB * SH, e = px.EEEE / 15;
+    return { ...data, fund: { fetchedAt: '2026-01-02T00:00:00.000Z', base: 'IDR', source: 'data tiruan', fx: { USD: { rate: FX, day: data.lastDay } }, stocks: {
+        AAAA: { cur: 'IDR', fy: fy([{ rev: 40e12, ni: 0.8 * a * SH, eq: 5 * a * SH, sh: SH }, { rev: 44e12, ni: 0.9 * a * SH, eq: 5.4 * a * SH, sh: SH }, { rev: 47e12, ni: 0.95 * a * SH, eq: 5.8 * a * SH, sh: SH }, { rev: 50e12, ni: a * SH, eps: a, eq: 6 * a * SH, sh: SH }]), ttm: { d: '2026-09-30', rev: 52e12, ni: a * SH, eps: a, ocf: null, fcf: null }, bs: { d: '2026-09-30', debt: null, cash: null, eq: 6 * a * SH, sh: SH } },
+        BBBB: { cur: 'IDR', fy: fy([[1.5, 0.15], [1.4, 0.1], [1.25, 0.05], [1.1, 0.01]].map(([r, n]) => ({ rev: r * K, ni: n * K, eq: 2 * K, sh: SH }))), ttm: { d: '2026-09-30', rev: K, ni: -0.075 * K, eps: -0.075 * px.BBBB, ocf: null, fcf: null }, bs: null },
+        CCCC: { cur: 'USD', fy: fy([0.6, 0.75, 0.9, 1].map((k, i) => ({ rev: 10 * k * N, ni: k * N, ...(k === 1 ? { eps: c } : {}), fcf: i === 2 ? -0.1 * N : 0.5 * k * N, ocf: 1.2 * k * N, debt: 11 * N, cash: N, eq: 5 * N, sh: SH }))), ttm: null, bs: null },
+        EEEE: { cur: 'IDR', fy: fy([{ rev: 10e12, ni: 1e12, fcf: 0.5e12, debt: 1e12, cash: 2e12, eq: 8e12, sh: SH }, { rev: 11e12, ni: e * SH, eps: e, fcf: 0.6e12, debt: 1e12, cash: 2e12, eq: 9e12, sh: SH * 40 }]), ttm: null, bs: null },
+    } } };
+}

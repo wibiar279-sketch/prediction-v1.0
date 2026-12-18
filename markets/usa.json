@@ -69,7 +69,7 @@
         {"code": "CVS", "name": "CVS Health", "sector": "Kesehatan"},
         {"code": "MDT", "name": "Medtronic", "sector": "Kesehatan"},
         {"code": "ISRG", "name": "Intuitive Surgical", "sector": "Kesehatan"},
-        {"code": "BRK.B", "name": "Berkshire Hathaway (kelas B)", "sector": "Keuangan", "symbol": "BRK-B"},
+        {"code": "BRK.B", "name": "Berkshire Hathaway (kelas B)", "sector": "Keuangan", "symbol": "BRK-B", "unitsPerShare": 1500},
         {"code": "JPM", "name": "JPMorgan Chase", "sector": "Keuangan"},
         {"code": "BAC", "name": "Bank of America", "sector": "Keuangan"},
         {"code": "WFC", "name": "Wells Fargo", "sector": "Keuangan"},

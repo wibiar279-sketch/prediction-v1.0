@@ -40,7 +40,7 @@
     <main id="isi">
     <section class="wrap flag a mt12" aria-label="Yang harus diketahui dulu">
         <details>
-            <summary>Baca ini dulu: “murah terhadap sejarahnya sendiri” bukan berarti akan naik. Halaman ini hanya melihat harga; ia tidak membaca laporan keuangan.</summary>
+            <summary id="base-sum">Baca ini dulu: “murah terhadap sejarahnya sendiri” bukan berarti akan naik.</summary>
             <ul class="plain" id="base"></ul>
         </details>
     </section>
@@ -63,6 +63,7 @@
                     <button type="button" data-sort="harga" title="Yang paling murah terhadap sejarahnya sendiri di atas">Termurah</button>
                     <button type="button" data-sort="jejak" title="Yang paling jauh mengalahkan indeks dalam 5 tahun di atas">Terkuat 5 th</button>
                     <button type="button" data-sort="dividen" title="Dividen 12 bulan terakhir dibagi harga, terbesar di atas">Dividen</button>
+                    <button type="button" data-sort="laporan" id="sort-lap" title="Yang lolos paling banyak pemeriksaan laporan keuangan di atas; di antara yang sama, yang termurah dulu" hidden>Laporan</button>
                     <button type="button" data-sort="abjad">A–Z</button>
                 </div>
             </div>

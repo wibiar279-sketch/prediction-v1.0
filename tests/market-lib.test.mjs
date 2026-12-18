@@ -100,5 +100,7 @@ test('parseTimeseries: tanpa laporan tahunan atau jawaban penolakan → galat ya
     assert.throws(() => parseTimeseries(null), /tanpa deret laporan/);
     const old = parseTimeseries({ timeseries: { result: [ts1('annualNetIncome', [['2024-12-31', 5]]), ts1('trailingNetIncome', [['2024-06-30', 9, 'USD', 'TTM']])] } });
     assert.equal(old.ttm, null, 'angka 12 bulan yang lebih tua dari tahun buku terakhir tidak dipakai');
+    const bare = parseTimeseries({ timeseries: { result: [ts1('annualNetIncome', [['2024-12-31', 5]]), { meta: { type: ['annualDilutedEPS'] }, annualDilutedEPS: [{ asOfDate: '2024-12-31', periodType: '12M', reportedValue: { raw: 0.5 } }] }] } });
+    assert.equal(bare.fy[0].eps, 0.5, 'pos tanpa kode mata uang ikut mata uang laporannya');
     assert.ok(fundTypes().includes('annualTotalRevenue') && fundTypes().includes('trailingDilutedEPS') && fundTypes().includes('quarterlyTotalDebt') && !fundTypes().includes('quarterlyTotalRevenue'));
 });

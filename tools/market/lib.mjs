@@ -77,7 +77,7 @@ export function flagsOf(weekly, stats, benchLastDay, fixed = 0) {
 // Pos yang diambil, dengan nama cadangan bila nama pertama kosong. ALIR = selama satu periode (tahunan dan 12 bulan terakhir);
 //  POSISI = pada satu tanggal neraca (tahunan dan kuartal terakhir).
 export const F_KEYS = {
-    rev: ['TotalRevenue', 'OperatingRevenue'], ni: ['NetIncomeCommonStockholders', 'NetIncome'], eps: ['DilutedEPS', 'BasicEPS'], ocf: ['OperatingCashFlow'], fcf: ['FreeCashFlow'],
+    rev: ['TotalRevenue', 'OperatingRevenue'], ni: ['NetIncomeCommonStockholders', 'NetIncome'], eps: ['DilutedEPS', 'BasicEPS'], ocf: ['OperatingCashFlow', 'CashFlowFromContinuingOperatingActivities'], fcf: ['FreeCashFlow'],
     debt: ['TotalDebt'], cash: ['CashCashEquivalentsAndShortTermInvestments', 'CashAndCashEquivalents'], eq: ['StockholdersEquity'], sh: ['OrdinarySharesNumber', 'ShareIssued'],
 };
 export const F_FLOW = ['rev', 'ni', 'eps', 'ocf', 'fcf'], F_STOCK = ['debt', 'cash', 'eq', 'sh'];
@@ -109,7 +109,8 @@ export function parseTimeseries(json) {
     const all = [...F_FLOW, ...F_STOCK], ann = Object.fromEntries(all.map((k) => [k, pick('annual', k, '12M')]));
     const lead = ann.ni.length ? ann.ni : ann.rev;
     if (!lead.length) throw new Error('tanpa laporan tahunan');
-    const cur = lead[lead.length - 1].cur, ok = (e) => e && e.cur === cur, val = (a, d) => { const e = a.find((x) => x.d === d); return ok(e) ? sig(e.v, 5) : null; };
+    // Pos tanpa kode mata uang (sumbernya tidak selalu menulisnya, misalnya pada laba per saham) dianggap semata uang dengan laporannya.
+    const cur = lead[lead.length - 1].cur, ok = (e) => e && (e.cur === cur || e.cur === ''), val = (a, d) => { const e = a.find((x) => x.d === d); return ok(e) ? sig(e.v, 5) : null; };
     const dates = [...new Set([...ann.ni, ...ann.rev].filter(ok).map((e) => e.d))].sort().slice(-5);
     const fy = dates.map((d) => ({ d, ...Object.fromEntries(all.map((k) => [k, val(ann[k], d)])) }));
     const tr = Object.fromEntries(F_FLOW.map((k) => [k, pick('trailing', k)])), tLead = tr.ni.length ? tr.ni : tr.rev, tD = tLead.length ? tLead[tLead.length - 1].d : null;

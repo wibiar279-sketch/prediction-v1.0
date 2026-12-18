@@ -37,7 +37,7 @@
         {"code": "ALD", "name": "Ampol", "sector": "Energi"},
         {"code": "CSL", "name": "CSL Limited", "sector": "Kesehatan"},
         {"code": "COH", "name": "Cochlear", "sector": "Kesehatan"},
-        {"code": "RMD", "name": "ResMed", "sector": "Kesehatan"},
+        {"code": "RMD", "name": "ResMed (CDI: 10 unit = 1 saham)", "sector": "Kesehatan", "unitsPerShare": 10},
         {"code": "SHL", "name": "Sonic Healthcare", "sector": "Kesehatan"},
         {"code": "RHC", "name": "Ramsay Health Care", "sector": "Kesehatan"},
         {"code": "PME", "name": "Pro Medicus", "sector": "Kesehatan"},

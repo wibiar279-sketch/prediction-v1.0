@@ -65,6 +65,14 @@ export async function buildHtml({ minify = true, markets = [] } = {}) {
     return { html, bytes: { js: code.length, css: css.length, html: html.length } };
 }
 
+// Laporan keuangan (data/fund/<pasar>.json, lihat tools/market/fundamentals.mjs) ditempelkan ke data harga pasar yang sama sebagai `fund`.
+//  Hanya emiten yang harganya ada yang ikut; tanpa berkas laporan, halaman tetap jadi dan menulis bahwa laporannya tidak ada.
+export function withFund(data, fund) {
+    if (!fund || (fund.v !== 1 && fund.v !== 2) || fund.market !== data.market || !fund.stocks) return data;
+    const stocks = Object.fromEntries(data.stocks.filter((s) => fund.stocks[s.code]).map((s) => [s.code, fund.stocks[s.code]]));
+    return { ...data, fund: { fetchedAt: fund.fetchedAt, base: fund.base, fx: fund.fx || {}, source: fund.source, stocks } };
+}
+
 // Halaman saham satu pasar. `data` = isi data/<pasar>.json (lihat tools/market/fetch.mjs). Tidak ada alamat yang boleh dihubungi.
 export async function buildMarketHtml(data, { minify = true, markets = [] } = {}) {
     const code = await bundle(src('js', 'saham.js'), minify), css = await styles(minify);
@@ -79,7 +87,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const minify = !process.argv.includes('--dev'), kb = (n) => (n / 1024).toFixed(0) + ' KB';
     await mkdir(path.join(ROOT, 'dist'), { recursive: true });
     const files = (await readdir(path.join(ROOT, 'data')).catch(() => [])).filter((f) => /^[a-z0-9-]+\.json$/.test(f)).sort();
-    const all = []; for (const f of files) all.push(JSON.parse(await readFile(path.join(ROOT, 'data', f), 'utf8')));
+    const all = []; for (const f of files) all.push(withFund(JSON.parse(await readFile(path.join(ROOT, 'data', f), 'utf8')), await readFile(path.join(ROOT, 'data', 'fund', f), 'utf8').then(JSON.parse, () => null)));
     // Urutan tombol antarhalaman: IDX dulu (pasar asal pemakainya), lalu menurut abjad nama.
     all.sort((x, y) => (y.market === 'idx') - (x.market === 'idx') || String(x.short).localeCompare(String(y.short), 'id'));
     const markets = all.map((d) => ({ market: d.market, short: d.short }));
