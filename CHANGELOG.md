@@ -1,5 +1,54 @@
 # Riwayat perubahan
 
+## 2.8.0 — 18 Des 2026
+
+### Ditambah
+- **Tujuh pasar baru**, jadi sepuluh semuanya: Jepang (72 saham, Nikkei 225), Hong Kong (68, Hang Seng), Singapura
+  (41, Straits Times), Australia (68, S&P/ASX 200), India (69, Nifty 50), Inggris (77, FTSE 100, harga dalam pence),
+  dan Jerman (67, DAX Kursindex). Semua daftar dipilih tangan dan bukan daftar resmi indeks.
+- **Ringkasan uji mundur sepuluh pasar** (2015–2025, data per 17–18 Des 2026):
+
+  | Pasar | Klaim 1, 1 th | Klaim 2, 1 th | Klaim 2, 3 th | Saham murah yang mengalahkan indeks, 1 th |
+  |---|---|---|---|---|
+  | IDX | didukung | tidak jelas | tidak jelas | 44% |
+  | USA | didukung | tidak jelas | tidak jelas | 45% |
+  | Kanada | didukung | tidak jelas | didukung | 55% |
+  | Australia | didukung | tidak jelas | tidak jelas | 54% |
+  | Singapura | didukung | tidak jelas | terbantah | 37% |
+  | Inggris | tidak jelas | tidak jelas | tidak jelas | 50% |
+  | Jerman | tidak jelas | tidak jelas | tidak jelas | 43% |
+  | Jepang | tidak jelas | terbantah | terbantah | 44% |
+  | Hong Kong | tidak jelas | terbantah | tidak jelas | 45% |
+  | India | tidak jelas | terbantah | terbantah | 47% |
+
+  Klaim 1 = untuk saham yang sama, membeli saat murah lebih baik daripada waktu lain. Klaim 2 = pada tahun yang sama,
+  saham murah mengalahkan saham lain. Bacaan jujurnya: ukuran "murah terhadap sejarahnya" **bukan hukum umum**. Ia
+  membantu memilih waktu di separuh pasar, tidak membantu memilih saham di hampir semua pasar, dan di Jepang, Hong Kong,
+  dan India saham "murah" justru lebih sering kalah.
+- **Sesi yang belum tutup dibuang.** Pengambil data membaca jam bursa dari sumbernya dan tidak memakai batang harga hari
+  yang masih berjalan. Satu kali jalan per malam memberi tiap pasar penutupan final terakhirnya, dan pengambilan yang
+  dipicu di tengah hari tidak lagi menyimpan harga sementara.
+- **Penjaga mata uang.** Saham yang harganya dalam mata uang lain dari pasarnya ditolak. Ini menangkap empat saham
+  berdolar AS di bursa Singapura dan dua di London yang sebelumnya akan tertulis sebagai S$ atau pence.
+- **Pembanding cadangan dan catatan pembanding.** Jerman memakai DAX Kursindex karena DAX biasa menghitung dividen dan
+  membuat semua saham tampak kalah (selisih tengah 3 tahun −21% dengan DAX biasa, −13% dengan indeks harga).
+- **Deret tombol antarhalaman** menggantikan tautan di bilah navigasi, supaya sepuluh pasar tetap muat di ponsel.
+- Tanda tanya pada imbal dividen di atas 15%. Mata uang baru: yen, dolar Hong Kong, Singapura, Australia, rupee, euro,
+  dan pence.
+
+### Batas yang diketahui
+- Daftar saham tujuh pasar baru disusun dari ingatan penyusunnya lalu disaring oleh hasil pengambilan: simbol yang tidak
+  ada, berriwayat terlalu pendek, atau berdolar AS dikeluarkan (Hang Seng Bank, Phoenix, Schroders, Ashtead, ICICI
+  Prudential, Jardine Matheson, Hongkong Land, DFI, HPH Trust, Compass, IHG). Daftarnya tidak diperiksa terhadap
+  keanggotaan indeks resmi.
+- Mutu data diperiksa otomatis (lompatan harga, riwayat pendek, data basi, satuan dividen) dan dengan membuka tiap
+  halaman, bukan saham demi saham. Yang masih bertanda "data ?": CITIC (0267), NatWest (NWG), Bajaj Finserv, Nestlé
+  India, Vedanta; sebagian kejadian asli (pemisahan usaha), sebagian tidak bisa dipastikan.
+- DAX Kursindex di sumber baru ada sejak 2013, jadi rentang pembanding Jerman lebih pendek daripada pasar lain.
+- Sepuluh pasar berarti sekitar 700 permintaan ke sumber tak resmi tiap malam; kemungkinan ditolak ikut naik. Pasar yang
+  gagal memakai data terakhirnya dan alur ditandai gagal.
+- Halaman tidak menghitung kurs. Hasil dalam rupiah untuk pasar luar negeri bergantung pada kurs, dan itu tidak ada di sini.
+
 ## 2.7.0 — 18 Des 2026
 
 ### Ditambah

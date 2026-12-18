@@ -9,6 +9,13 @@ berkas HTML mandiri**: tanpa server, tanpa skrip dari luar, bisa dibuka langsung
 | `dist/saham-idx.html` | Saham Bursa Efek Indonesia (61 saham) | IHSG |
 | `dist/saham-usa.html` | Saham Amerika Serikat (103 saham) | S&P 500 |
 | `dist/saham-can.html` | Saham Kanada, Bursa Toronto (72 saham) | S&P/TSX |
+| `dist/saham-jpn.html` | Saham Jepang, Bursa Tokyo (72 saham) | Nikkei 225 |
+| `dist/saham-hkg.html` | Saham Hong Kong (68 saham) | Hang Seng |
+| `dist/saham-sgp.html` | Saham Singapura (41 saham) | Straits Times |
+| `dist/saham-aus.html` | Saham Australia (68 saham) | S&P/ASX 200 |
+| `dist/saham-ind.html` | Saham India, NSE (69 saham) | Nifty 50 |
+| `dist/saham-gbr.html` | Saham Inggris, Bursa London, harga dalam pence (77 saham) | FTSE 100 |
+| `dist/saham-deu.html` | Saham Jerman, Xetra (67 saham) | DAX Kursindex (indeks harga) |
 
 > Bukan nasihat keuangan dan bukan jaminan untung. Kripto bisa turun 75% atau lebih, dan sebagian besar koin akhirnya
 > mati. Saham bisa turun lebih dari separuh dan bertahun-tahun tidak kembali.
@@ -23,7 +30,7 @@ tanpa AI dan tanpa kunci apa pun. AI bersifat opsional: tempel kunci Claude API 
 | Cara | Alamat | Kapan berubah |
 |---|---|---|
 | Berkas unduhan | `dist/index.html` dan `dist/saham-<pasar>.html` di perangkat Anda | Tidak pernah, sampai diunduh ulang |
-| Alamat web (GitHub Pages) | `https://wibiar279-sketch.github.io/prediction-v1.0/` (kripto), `…/saham-idx.html`, `…/saham-usa.html`, `…/saham-can.html` (saham) | Tiap cabang `main` berubah dan lolos pemeriksaan; halaman saham juga tiap malam hari bursa |
+| Alamat web (GitHub Pages) | `https://wibiar279-sketch.github.io/prediction-v1.0/` (kripto) dan `…/saham-<pasar>.html` untuk tiap pasar saham | Tiap cabang `main` berubah dan lolos pemeriksaan; halaman saham juga tiap malam hari bursa |
 
 Alamat web baru hidup setelah dua langkah sekali saja oleh pemilik repo:
 
@@ -67,8 +74,8 @@ Tidak ada angka lab yang masuk saringan, skor, putusan, meja risiko, atau AI. Ka
 ## Halaman saham per pasar
 
 Satu pasar = satu berkas HTML (`dist/saham-<pasar>.html`), supaya tiap pasar punya indeks pembanding, mata uang, dan
-daftar sahamnya sendiri. Yang sudah ada: **IDX**, **USA**, dan **Kanada**. Halaman-halaman itu saling bertaut lewat bilah
-navigasi, asal berkasnya berada di folder yang sama. Halaman saham menjawab dua pertanyaan secara terpisah:
+daftar sahamnya sendiri. Yang sudah ada: sepuluh pasar (lihat tabel di atas). Halaman-halaman itu saling bertaut lewat
+deret tombol di bawah bilah navigasi, asal berkasnya berada di folder yang sama. Halaman saham menjawab dua pertanyaan secara terpisah:
 
 1. **Harga:** dibanding sejarahnya sendiri, saham ini sedang murah atau mahal? Ukurannya harga dibagi rata-rata 200
    minggu, lalu dicari persentilnya dalam seluruh sejarah nisbah itu. 20% terendah = "murah", 20% tertinggi = "mahal".
@@ -86,8 +93,9 @@ markets/idx.json ──► tools/market/fetch.mjs ──► data/idx.json ──
   indeks pembanding)   malam hari bursa)           mingguan 20 th)    ke dalam HTML)    ke mana pun)
 ```
 
-Alur `.github/workflows/market-data.yml` berjalan tiap malam hari bursa di cabang `main` (11.23 UTC: bursa Jakarta
-sudah tutup, bursa AS belum buka, jadi harga terakhir keduanya sudah final), menyimpan data dan halaman yang berubah ke
+Alur `.github/workflows/market-data.yml` berjalan tiap malam hari bursa di cabang `main` (11.23 UTC). Pengambil data
+membuang batang harga sesi yang belum tutup, jadi tiap pasar selalu memakai penutupan final terakhirnya: bursa Asia
+hari itu, bursa Eropa dan Amerika hari sebelumnya. Alur itu menyimpan data dan halaman yang berubah ke
 repositori, lalu memanggil alur penerbitan Pages. Bila sumber menolak satu pasar, data terakhir pasar itu tetap dipakai,
 pasar lain tetap diperbarui, dan kepala halaman menulis umur datanya.
 
@@ -96,6 +104,16 @@ saham, lalu dorong. Alur data mengambil semua berkas di `markets/`, jadi tidak a
 Saham yang simbolnya di sumber berbeda dari kode tampilnya diberi isian `symbol` berisi simbol lengkap (contoh:
 `BRK.B` ditulis `BRK-B`, `RCI.B` ditulis `RCI-B.TO`). Sesudah pengambilan pertama, baca catatan alurnya: saham yang
 riwayatnya tidak ada di sumber sebaiknya dikeluarkan dari daftar.
+
+Tiga penjaga yang berlaku untuk semua pasar:
+
+- **Mata uang.** Saham yang diperdagangkan dalam mata uang lain dari pasarnya ditolak (contoh: Jardine Matheson di
+  Singapura dan Compass di London berdolar AS). Harga London ditulis dalam pence; `sourceCurrency` di profil pasar
+  menyebut nama mata uang menurut sumbernya bila berbeda dari yang ditampilkan.
+- **Indeks pembanding harus indeks harga.** Harga saham di sini tidak menghitung dividen, jadi pembandingnya juga tidak
+  boleh. DAX yang biasa dikutip menghitung dividen; karena itu Jerman memakai DAX Kursindex. Profil pasar boleh memberi
+  pembanding cadangan (`benchmark.fallback`) dan catatan (`benchmark.note`) yang ikut tampil di halaman.
+- **Imbal dividen di atas 15%** diberi tanda tanya: hampir selalu dividen khusus sekali bayar atau galat data.
 
 **Batas yang harus diketahui sebelum memakainya:**
 
