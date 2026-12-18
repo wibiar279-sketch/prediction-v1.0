@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FN, checks, fundamentals, gradeOf, isFinancial, isoDay, readingOf, valuation } from '../src/js/domain/fundamental.js';
+import { FN, checks, fundamentals, gradeOf, isFinancial, isoDay, lookBack, readingOf, valuation } from '../src/js/domain/fundamental.js';
 import { withFund } from '../build.mjs';
 import { fixtureFund, fixtureMarket } from './fixtures/market.mjs';
 
@@ -64,7 +64,7 @@ test('golongan: data kurang, laporan basi, dan ekuitas negatif', () => {
     assert.equal(gradeOf(checks(two, 'Ritel'), two, isoDay('2026-06-30')).key, 'lolos');
     assert.equal(gradeOf(checks(two, 'Ritel'), two, isoDay('2025-12-31') + FN.STALE + 1).key, 'kurang');
     const neg = { ...two, fy: two.fy.map((y) => ({ ...y, eq: -3 })) }, c = checks(neg, 'Ritel');
-    assert.equal(c.list.find((q) => q.key === 'utang').ok, false); assert.equal(c.list.find((q) => q.key === 'roe').ok, false);
+    assert.equal(c.list.find((q) => q.key === 'utang').ok, false); assert.equal(c.list.find((q) => q.key === 'roe').ok, null, 'ekuitas negatif dihitung sekali saja');
     assert.equal(isFinancial('Bank'), true); assert.equal(isFinancial('Keuangan'), true); assert.equal(isFinancial('Teknologi'), false);
     assert.equal(fundamentals(null, st('AAAA'), env), null); assert.equal(fundamentals({ fy: [] }, st('AAAA'), env), null);
 });
@@ -79,4 +79,18 @@ test('withFund hanya menempelkan laporan pasar yang sama dan emiten yang hargany
     assert.deepEqual(Object.keys(withFund(base, fund).fund.stocks), ['AAAA']);
     assert.equal(withFund(base, { ...fund, market: 'lain' }).fund, undefined);
     assert.equal(withFund(base, null), base); assert.equal(withFund(base, { ...fund, v: 9 }), base);
+});
+
+test('lookBack: golongan dari tahun buku sebelumnya, tidak mengintip tahun buku terakhir', () => {
+    const lb = lookBack(D.stocks, D.bench, D.fund.stocks);
+    assert.equal(lb.n, 3, 'DDDD tanpa laporan dan EEEE (2 tahun buku) tidak ikut');
+    assert.deepEqual(lb.rows.map((r) => r.key), ['lolos', 'campuran', 'lemah']);
+    assert.equal(lb.rows.reduce((a, r) => a + r.n, 0), 3); assert.equal(lb.edge, null, 'kurang dari lima saham per golongan → tanpa selisih');
+    assert.ok(lb.weeks > 60 && lb.weeks < 100, String(lb.weeks));
+    const changed = JSON.parse(JSON.stringify(D.fund.stocks));
+    for (const f of Object.values(changed)) { const L = f.fy[f.fy.length - 1]; L.ni = -9e15; L.rev = 1; L.eq = -1; f.ttm = null; }
+    assert.deepEqual(lookBack(D.stocks, D.bench, changed), lb, 'mengubah tahun buku terakhir tidak mengubah hasil');
+    const many = Array.from({ length: 12 }, (_, i) => ({ ...st(i < 6 ? 'AAAA' : 'BBBB'), code: 'S' + i })), fs = Object.fromEntries(many.map((s, i) => [s.code, i < 6 ? D.fund.stocks.AAAA : { ...D.fund.stocks.BBBB, fy: D.fund.stocks.BBBB.fy.map((y, k) => (k === 2 ? { ...y, ni: -1 } : y)) }]));
+    const big = lookBack(many, D.bench, fs);
+    assert.equal(big.rows[0].n, 6); assert.equal(big.rows[2].n, 6); assert.ok(Number.isFinite(big.edge));
 });

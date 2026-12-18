@@ -75,11 +75,13 @@ Tidak ada angka lab yang masuk saringan, skor, putusan, meja risiko, atau AI. Ka
 
 Satu pasar = satu berkas HTML (`dist/saham-<pasar>.html`), supaya tiap pasar punya indeks pembanding, mata uang, dan
 daftar sahamnya sendiri. Yang sudah ada: sepuluh pasar (lihat tabel di atas). Halaman-halaman itu saling bertaut lewat
-deret tombol di bawah bilah navigasi, asal berkasnya berada di folder yang sama. Halaman saham menjawab dua pertanyaan secara terpisah:
+deret tombol di bawah bilah navigasi, asal berkasnya berada di folder yang sama. Halaman saham menjawab tiga pertanyaan secara terpisah:
 
 1. **Harga:** dibanding sejarahnya sendiri, saham ini sedang murah atau mahal? Ukurannya harga dibagi rata-rata 200
    minggu, lalu dicari persentilnya dalam seluruh sejarah nisbah itu. 20% terendah = "murah", 20% tertinggi = "mahal".
 2. **Rekam jejak:** dalam 3, 5, dan 10 tahun, hasil harganya mengalahkan indeks pasarnya atau tidak?
+3. **Laporan keuangan:** murahnya karena pasar sedang takut, atau karena bisnisnya memburuk? Enam pemeriksaan dibaca dari
+   beberapa tahun buku terakhir (lihat "Laporan keuangan" di bawah).
 
 Lalu halaman itu **menguji dirinya sendiri**: bagian "Uji mundur" memeriksa, tanpa mengintip ke depan, apakah "murah"
 menurut ukuran (1) pernah berarti sesuatu di pasar itu. Hasilnya ditulis apa adanya, termasuk bila tidak mendukung.
@@ -98,6 +100,54 @@ membuang batang harga sesi yang belum tutup, jadi tiap pasar selalu memakai penu
 hari itu, bursa Eropa dan Amerika hari sebelumnya. Alur itu menyimpan data dan halaman yang berubah ke
 repositori, lalu memanggil alur penerbitan Pages. Bila sumber menolak satu pasar, data terakhir pasar itu tetap dipakai,
 pasar lain tetap diperbarui, dan kepala halaman menulis umur datanya.
+
+### Laporan keuangan
+
+Tujuannya satu: membedakan "murah" dari "bermasalah". Untuk tiap emiten diambil empat tahun buku terakhir, angka 12
+bulan terakhir, dan neraca kuartal terakhir (`tools/market/fundamentals.mjs` → `data/fund/<pasar>.json`), lalu
+`src/js/domain/fundamental.js` menjalankan enam pemeriksaan:
+
+| Pemeriksaan | Lolos bila | Catatan |
+|---|---|---|
+| Laba di setiap tahun buku | semua tahun buku dan 12 bulan terakhir laba | |
+| Daya tahan laba | laba 12 bulan terakhir ≥ 70% rata-rata tahun-tahun sebelumnya | |
+| Pendapatan | tahun buku terakhir ≥ tahun buku pertama yang ada | nominal, tanpa penyesuaian inflasi |
+| Arus kas bebas | positif di lebih dari separuh tahun | dilewati untuk bank dan lembaga keuangan |
+| Utang | utang bersih ≤ ekuitas | dilewati untuk bank dan lembaga keuangan |
+| ROE | laba ÷ ekuitas ≥ 8% | |
+
+Golongannya: **lolos semua**, **campuran**, **lemah** (12 bulan terakhir rugi, atau separuh lebih gagal), atau **data
+kurang**. Ringkasan pasar lalu memisahkan saham murah menjadi "murah, laporan lolos semua" dan "murah, laporan lemah".
+
+PER dan PBV ditulis **hanya bila bisa dipercaya**. PER dihitung dua jalan (harga ÷ laba per saham, dan nilai pasar ÷
+laba bersih); bila keduanya berselisih lebih dari 20%, hasilnya di bawah 1,5×, atau ada stock split dalam 90 hari
+terakhir, PER tidak ditulis dan halaman menyebut alasannya. Emiten yang melapor dalam mata uang lain dari harga sahamnya
+(batu bara Indonesia berdolar AS, saham Tiongkok di Hong Kong, dan seterusnya) dikonversi dengan kurs penutupan terakhir.
+Saham yang satu unitnya di bursa bukan satu saham di laporan diberi isian `unitsPerShare` di profil pasar (CDI ResMed di
+Australia: 10; Berkshire Hathaway kelas B: 1.500).
+
+Yang harus diketahui:
+
+- **Ambangnya dipilih sebelum melihat hasil dan tidak diuji mundur.** Sumbernya hanya memuat empat tahun buku dan tidak
+  mencatat kapan tiap angka terbit, jadi uji tanpa mengintip ke depan tidak bisa dibuat. Ini pemeriksaan kewajaran,
+  bukan sinyal yang terbukti.
+- **Satu kali tengok ke belakang** ditanam di bagian Uji mundur tiap halaman: emiten digolongkan hanya dari tahun-tahun
+  buku sebelum yang terakhir, lalu hasil harganya terhadap indeks dicatat sampai sekarang. Per 18 Des 2026, golongan
+  "lolos semua" unggul atas "lemah" di empat pasar, seri di satu, dan kalah di empat (lihat `CHANGELOG.md`). Jadi
+  **lolos semua tidak berarti hasil harga yang lebih baik**: pemeriksaan ini menggambarkan apa yang dibeli dan seberapa
+  rapuh, bukan meramal hasil.
+- Angkanya ringkasan pihak ketiga, bukan laporan asli emiten. Aksi korporasi (pemisahan anak usaha, penjualan unit)
+  membuat pendapatan tampak "menyusut" padahal bisnisnya tidak memburuk; satu kali rugi karena penurunan nilai aset
+  membuat laba tampak "anjlok". Pemeriksaan yang gagal berarti "baca laporan aslinya", bukan "hindari".
+- Aturan utang ≤ ekuitas keras terhadap usaha padat modal (utilitas, jalan tol, menara, properti sewa), terhadap
+  pabrikan yang punya lengan pembiayaan (otomotif), dan terhadap perusahaan yang ekuitasnya habis karena pembelian
+  kembali saham. Ekuitas negatif menggagalkan pemeriksaan utang saja; ROE-nya tidak dihitung.
+- Sumbernya tidak memberi laba per saham, jadi PER di sini = nilai pasar ÷ laba bersih 12 bulan terakhir, dan pemeriksaan
+  silang dua jalan baru bekerja bila angka itu tersedia. Penjaga yang tersisa: batas kewajaran, jumlah saham kuartalan
+  yang harus cocok dengan tahunan, dan jeda 90 hari sesudah stock split.
+- Laporan keuangan disegarkan kira-kira seminggu sekali (berkas yang umurnya belum 6 hari dilewati). Bila sumber menolak,
+  alur tidak gagal: halaman memakai laporan terakhir dan menulis tanggalnya; tanpa berkas laporan, halaman kembali
+  menjadi halaman harga saja.
 
 **Menambah pasar** (misalnya Australia): buat `markets/<pasar>.json` berisi akhiran simbol, indeks pembanding, dan daftar
 saham, lalu dorong. Alur data mengambil semua berkas di `markets/`, jadi tidak ada kode atau alur yang perlu diubah.
@@ -122,7 +172,8 @@ Tiga penjaga yang berlaku untuk semua pasar:
 - Penyesuaian stock split dari sumber kadang keliru. Titik yang jelas salah (melompat lalu langsung kembali) ditambal
   otomatis; lompatan yang menetap ditandai "data ?" dan sahamnya tidak ikut uji mundur. Tanda itu juga mengenai
   kejadian asli seperti pemisahan anak usaha (contoh: Altria melepas Philip Morris International pada 2008).
-- **Tidak ada laporan keuangan.** "Harga bagus" di halaman ini hanya berarti "rendah dibanding masa lalunya sendiri".
+- **Laporan keuangan hanya pemeriksaan kasar** atas empat tahun terakhir dan belum diuji mundur (lihat di atas). Tata
+  kelola, mutu aset, dan prospek usaha tidak terbaca dari angka ringkasan.
 - Daftar sahamnya dipilih tangan dan berisi saham yang masih ada hari ini, jadi uji mundurnya terlalu optimistis.
 - Dividen tidak dihitung dalam hasil, hanya ditampilkan sebagai imbal 12 bulan terakhir.
 
@@ -145,14 +196,14 @@ src/
     ai/               klien Claude (streaming SSE), anggaran, prompt, riset dua langkah, fakta makro
     ui/               tiap bagian halaman + grafik kanvas
     main.js           penyambung peristiwa dan titik mulai halaman kripto
-    saham.js          titik mulai halaman saham (hitungan: domain/equity.js; tampilan: ui/equity.js)
+    saham.js          titik mulai halaman saham (hitungan: domain/equity.js dan domain/fundamental.js; tampilan: ui/equity.js)
     selftest.js       61 uji hitungan yang bisa dijalankan dari halaman ("Uji diri")
 markets/              satu berkas per pasar saham: indeks pembanding, akhiran simbol, daftar saham
-data/                 potret harga per pasar (ditulis GitHub Actions; jangan disunting tangan)
+data/                 potret harga per pasar, dan laporan keuangan di data/fund/ (ditulis GitHub Actions; jangan disunting tangan)
 tests/                uji unit (node:test) untuk ramalan, risiko, kuantum, AI/SSE, inti, saham, pengolah data pasar
 tools/                check-layers (penjaga arsitektur), smoke dan smoke-saham (Chromium), mock-network,
                       backtest/ (uji mundur skor kripto; hasilnya ditanam lewat src/js/content/backtest.js),
-                      market/ (pengambil dan pembersih harga saham)
+                      market/ (pengambil dan pembersih harga saham, pengambil laporan keuangan)
 research/             cara, hasil, dan batas uji mundur (README.md) + hasil lengkap (backtest-result.json)
 build.mjs             esbuild → satu berkas per halaman; menghitung hash CSP
 dist/                 hasil build (ikut di-commit supaya bisa langsung dibuka)
@@ -191,8 +242,9 @@ npm run smoke
 | `npm run check` | lint + lapisan + uji + build |
 | `npm run backtest:fetch` lalu `npm run backtest` | unduh sejarah harga dari arsip publik Binance dan hitung ulang Rapor uji mundur (lihat `research/README.md`) |
 | `npm run smoke` | buka hasil build di Chromium dengan jaringan tiruan (butuh Playwright); tambah `-- --mobile` untuk lebar ponsel |
-| `npm run smoke:saham` | bangun halaman saham dari data tiruan dan buka di Chromium, layar lebar dan ponsel |
+| `npm run smoke:saham` | bangun halaman saham dari data tiruan dan buka di Chromium, layar lebar dan ponsel, dengan dan tanpa laporan keuangan |
 | `npm run market:fetch -- idx` | ambil ulang harga satu pasar ke `data/` (butuh jaringan ke sumbernya; biasanya dijalankan GitHub Actions) |
+| `npm run market:fund -- idx` | ambil ulang laporan keuangan satu pasar ke `data/fund/`; `FUND_FORCE=1` untuk mengabaikan batas umur 6 hari |
 
 Sambungan langsung dari browser ke sumber data tidak tercakup uji di atas (uji asap memakai jaringan tiruan). Untuk memeriksanya dari
 jaringan sendiri, ikuti `docs/UJI-SAMBUNGAN.md` (5 menit, tanpa biaya).

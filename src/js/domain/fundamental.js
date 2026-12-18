@@ -8,8 +8,9 @@
 //  mencatat kapan tiap angka terbit. Jadi ini pemeriksaan kewajaran, bukan sinyal yang terbukti.
 // ====================================================================
 import { fin } from '../core/util.js';
+import { at, lastW, median } from './equity.js';
 
-export const FN = { ROE: 0.08, DEBT: 1, KEEP: 0.7, TOL: 0.2, PER_MIN: 1.5, PER_MAX: 300, PBV_MIN: 0.05, SPLIT_DAYS: 90, STALE: 550, MIN_CHECKS: 3, PAYOUT: 1 };
+export const FN = { LAG: 17, MIN_GROUP: 5, ROE: 0.08, DEBT: 1, KEEP: 0.7, TOL: 0.2, PER_MIN: 1.5, PER_MAX: 300, PBV_MIN: 0.05, SPLIT_DAYS: 90, STALE: 550, MIN_CHECKS: 3, PAYOUT: 1 };
 // Bank, asuransi, dan lembaga keuangan: utang adalah bahan baku usahanya dan arus kas bebas tidak bermakna sama, jadi dua pemeriksaan itu dilewati.
 export const isFinancial = (sector) => /^(bank|keuangan)/i.test(sector || '');
 export const isoDay = (iso) => Math.floor(Date.parse(iso + 'T00:00:00Z') / 864e5);
@@ -48,6 +49,8 @@ export function valuation(f, ctx) {
 }
 
 // Enam pemeriksaan. ok = true (lolos), false (gagal), atau null (tidak berlaku / datanya tidak ada); null tidak dihitung ke mana pun.
+//  Ekuitas nol atau negatif (rugi menumpuk, atau pembelian kembali saham yang besar) menggagalkan pemeriksaan utang SAJA: ROE-nya
+//  tidak bisa dihitung, dan menghitung fakta yang sama dua kali akan menggolongkan perusahaan yang sangat untung sebagai "lemah".
 export function checks(f, sector) {
     const fy = f.fy, L = fy[fy.length - 1], flow = f.ttm && fin(f.ttm.ni) ? f.ttm : L, bal = f.bs && fin(f.bs.eq) ? f.bs : L, bank = isFinancial(sector);
     const nis = fy.map((y) => y.ni).filter(fin), prior = fy.slice(0, -1).map((y) => y.ni).filter(fin), pm = mean(prior);
@@ -59,7 +62,7 @@ export function checks(f, sector) {
         { key: 'rev', name: 'Pendapatan tidak menyusut', ok: revs.length >= 2 && revs[0].rev > 0 ? revs[revs.length - 1].rev >= revs[0].rev : null, change: revs.length >= 2 && revs[0].rev > 0 ? revs[revs.length - 1].rev / revs[0].rev - 1 : null, from: revs.length ? revs[0].d : null, to: revs.length ? revs[revs.length - 1].d : null },
         { key: 'kas', name: 'Arus kas bebas positif di lebih dari separuh tahun', ok: bank || fcfs.length < 2 ? null : fcfs.filter((x) => x > 0).length * 2 > fcfs.length, years: fcfs.filter((x) => x > 0).length, of: fcfs.length },
         { key: 'utang', name: 'Utang bersih tidak melebihi ekuitas', ok: bank || !fin(bal.eq) ? null : bal.eq <= 0 ? false : nd == null ? null : nd <= FN.DEBT * bal.eq, ratio: nd != null && bal.eq > 0 ? nd / bal.eq : null, netDebt: nd },
-        { key: 'roe', name: `Laba terhadap ekuitas (ROE) paling sedikit ${FN.ROE * 100}%`, ok: !fin(flow.ni) || !fin(bal.eq) ? null : bal.eq <= 0 ? false : roe >= FN.ROE, ratio: roe },
+        { key: 'roe', name: `Laba terhadap ekuitas (ROE) paling sedikit ${FN.ROE * 100}%`, ok: roe == null ? null : roe >= FN.ROE, ratio: roe },
     ];
     return { list, bank, roe, netDebt: nd, ndEq: nd != null && bal.eq > 0 ? nd / bal.eq : null };
 }
@@ -91,4 +94,23 @@ export function readingOf(zone, grade) {
     if (zone === 'mahal') return grade === 'lemah' ? { tone: 'dn', text: 'Mahal terhadap sejarahnya, padahal laporan keuangannya lemah.' }
         : grade === 'lolos' ? { tone: 'acc', text: 'Laporan keuangannya lolos semua pemeriksaan, tetapi harganya sedang mahal terhadap sejarahnya.' } : { tone: 'warn', text: 'Mahal terhadap sejarahnya, dengan laporan keuangan campuran.' };
     return grade === 'lolos' ? { tone: 'acc', text: 'Laporan keuangannya lolos semua pemeriksaan.' } : grade === 'lemah' ? { tone: 'dn', text: 'Laporan keuangannya lemah.' } : { tone: 'mute', text: 'Laporan keuangannya campuran.' };
+}
+
+// TENGOK KE BELAKANG, SATU PERIODE (bukan uji mundur). Tiap emiten digolongkan hanya dari tahun-tahun buku SEBELUM yang terakhir, lalu
+//  dicatat hasil harganya terhadap pembanding sejak LAG minggu sesudah tutup buku itu (jeda terbit laporan) sampai data terakhir.
+//  Gunanya menjawab dengan jujur: apakah golongan ini pernah membedakan hasil? Keterbatasannya besar dan tidak bisa dihapus dari sini:
+//  hanya satu periode; angkanya angka yang diketahui HARI INI (penyajian kembali ikut terbawa); dan daftar sahamnya daftar hari ini,
+//  jadi emiten lemah yang sudah bangkrut atau keluar bursa tidak ikut dan golongan "lemah" tampak lebih baik daripada kenyataan.
+export function lookBack(stocks, bench, fundStocks) {
+    const g = { lolos: [], campuran: [], lemah: [] }, spans = [];
+    for (const s of stocks) {
+        const f = fundStocks[s.code]; if (!f || !Array.isArray(f.fy) || f.fy.length < 3) continue;
+        const past = { cur: f.cur, fy: f.fy.slice(0, -1), ttm: null, bs: null }, L = past.fy[past.fy.length - 1], w = Math.floor((isoDay(L.d) + 3) / 7) + FN.LAG, end = lastW(s);
+        const key = gradeOf(checks(past, s.sector), past, isoDay(L.d)).key, a = at(s, w), b = at(bench, w), a1 = at(s, end), b1 = at(bench, end);
+        if (!g[key] || !(a > 0) || !(b > 0) || !(a1 > 0) || !(b1 > 0) || end - w < 26) continue;
+        g[key].push(a1 / a / (b1 / b) - 1); spans.push(end - w);
+    }
+    const rows = Object.entries(g).map(([key, x]) => ({ key, n: x.length, median: median(x), hit: x.length ? x.filter((v) => v > 0).length / x.length : null }));
+    const enough = g.lolos.length >= FN.MIN_GROUP && g.lemah.length >= FN.MIN_GROUP;
+    return { rows, n: spans.length, weeks: median(spans), edge: enough ? median(g.lolos) - median(g.lemah) : null };
 }

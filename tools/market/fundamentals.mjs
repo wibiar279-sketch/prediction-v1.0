@@ -28,12 +28,7 @@ async function get(url) {
     }
     throw err;
 }
-let sample = '';
-async function statements(symbol, p1, p2) {
-    const json = await get(`https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(symbol)}?symbol=${encodeURIComponent(symbol)}&type=${fundTypes().join('%2C')}&period1=${p1}&period2=${p2}`);
-    if (!sample) for (const r of (json.timeseries && json.timeseries.result) || []) { const t = r.meta && r.meta.type && r.meta.type[0]; if (/DilutedEPS$/.test(t) && Array.isArray(r[t]) && r[t].length) sample += ' ' + t + '=' + JSON.stringify(r[t][r[t].length - 1]).slice(0, 220); }
-    return parseTimeseries(json);
-}
+const statements = async (symbol, p1, p2) => parseTimeseries(await get(`https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(symbol)}?symbol=${encodeURIComponent(symbol)}&type=${fundTypes().join('%2C')}&period1=${p1}&period2=${p2}`));
 // Kurs penutupan terakhir: 1 satuan `from` = berapa `to`. Dipakai hanya untuk PER dan PBV emiten yang melapor dalam mata uang lain.
 async function fxRate(from, to, now) {
     const d = parseChart(await get(`https://query1.finance.yahoo.com/v8/finance/chart/${from}${to}%3DX?period1=${now - 12 * DAY}&period2=${now}&interval=1d`));
@@ -79,6 +74,6 @@ await writeFile(file, JSON.stringify({ ...body, fetchedAt: new Date().toISOStrin
 
 const list = Object.values(stocks), withTtm = list.filter((s) => s.ttm).length, withBs = list.filter((s) => s.bs).length, years = list.map((s) => s.fy.length).sort((a, b) => a - b)[list.length >> 1];
 const foreign = Object.entries(stocks).filter(([, s]) => s.cur !== base).length;
-note('notice', 'Laporan keuangan ' + profile.short, `${got} dari ${codes.length} emiten; nilai tengah ${years} tahun buku; ${withTtm} punya angka 12 bulan terakhir; ${withBs} punya neraca kuartalan; ${foreign} melapor dalam mata uang selain ${base}${Object.keys(fx).length ? ' (kurs: ' + Object.entries(fx).map(([c, x]) => c + ' ' + x.rate).join(', ') + ')' : ''}; ${list.filter((s) => s.fy[s.fy.length - 1].eps != null).length} punya laba per saham.${id === 'idx' ? ' Contoh mentah:' + sample : ''}`);
+note('notice', 'Laporan keuangan ' + profile.short, `${got} dari ${codes.length} emiten; nilai tengah ${years} tahun buku; ${withTtm} punya angka 12 bulan terakhir; ${withBs} punya neraca kuartalan; ${foreign} melapor dalam mata uang selain ${base}${Object.keys(fx).length ? ' (kurs: ' + Object.entries(fx).map(([c, x]) => c + ' ' + x.rate).join(', ') + ')' : ''}; ${list.filter((s) => s.fy[s.fy.length - 1].eps != null).length} punya laba per saham.`);
 if (failed.length) note('warning', 'Laporan keuangan gagal diambil', profile.short + ': ' + failed.map((f) => f.code + ': ' + f.error).join('; ').slice(0, 900));
 if (fxFailed.length) note('warning', 'Kurs gagal diambil', profile.short + ': ' + fxFailed.join('; '));

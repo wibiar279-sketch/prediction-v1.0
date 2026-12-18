@@ -1,5 +1,65 @@
 # Riwayat perubahan
 
+## 2.9.0 — 18 Des 2026
+
+### Ditambah
+- **Laporan keuangan di semua halaman saham.** Untuk tiap emiten diambil empat tahun buku terakhir, angka 12 bulan
+  terakhir, dan neraca kuartal terakhir: 698 dari 698 emiten di sepuluh pasar terambil. Tujuannya satu: membedakan
+  "murah" dari "bermasalah".
+- **Enam pemeriksaan dengan ambang yang dipilih sebelum melihat hasil**: laba di setiap tahun buku, daya tahan laba
+  (≥ 70% rata-rata tahun sebelumnya), pendapatan tidak menyusut, arus kas bebas positif di lebih dari separuh tahun,
+  utang bersih ≤ ekuitas, ROE ≥ 8%. Dua pemeriksaan (arus kas, utang) dilewati untuk bank dan lembaga keuangan.
+  Golongan: lolos semua, campuran, lemah, data kurang.
+- **Di halaman**: kolom "Laporan" (berapa pemeriksaan yang lolos) dan PER di tabel, urutan "Laporan", dua petak
+  ringkasan ("murah, laporan lolos semua" dan "murah, laporan lemah"), dan bagian "Laporan keuangan" di rincian tiap
+  saham: bacaan gabungan dengan harga, PER, PBV, ROE, dividen ÷ laba, hasil tiap pemeriksaan, dan angka per tahun buku.
+- **PER dan PBV hanya ditulis bila bisa dipercaya.** Tidak ditulis bila hasilnya di bawah 1,5× atau di atas 300×, bila
+  jumlah saham kuartalan dan tahunan berselisih lebih dari 2×, bila ada stock split dalam 90 hari terakhir, atau bila
+  kurs mata uang laporannya tidak ada. Halaman menulis alasannya.
+- **Mata uang laporan yang berbeda dari mata uang harga** (139 emiten: batu bara Indonesia berdolar AS, saham Tiongkok di
+  Hong Kong, dan lain-lain) dikonversi dengan kurs penutupan terakhir. `unitsPerShare` di profil pasar menangani unit
+  yang bukan satu saham: CDI ResMed di Australia (10 unit = 1 saham) dan Berkshire Hathaway kelas B (1.500 = 1 kelas A).
+  Tanpa itu PER keduanya salah 10× dan 1.500×.
+- **Satu kali tengok ke belakang, ditanam di tiap halaman** (bagian Uji mundur). Tiap emiten digolongkan hanya dari
+  tahun-tahun buku sebelum yang terakhir, lalu dicatat hasil harganya terhadap indeks sampai sekarang (nilai tengah 59–85
+  minggu). Hasil per 18 Des 2026:
+
+  | Pasar | Lolos semua: saham | hasil tengah vs indeks | Lemah: saham | hasil tengah vs indeks | Selisih |
+  |---|---|---|---|---|---|
+  | IDX | 27 | −4% | 9 | +30% | −35% |
+  | USA | 37 | −7% | 8 | −9% | +2% |
+  | Kanada | 25 | +1% | 13 | −10% | +11% |
+  | Australia | 27 | −4% | 18 | +3% | −8% |
+  | Singapura | 11 | −13% | 6 | −13% | 0% |
+  | Inggris | 20 | −6% | 21 | +6% | −12% |
+  | Jerman | 22 | −5% | 19 | −20% | +15% |
+  | Jepang | 36 | −8% | 4 | −10% | terlalu sedikit |
+  | Hong Kong | 31 | +1% | 9 | +8% | −7% |
+  | India | 42 | +7% | 6 | +6% | +1% |
+
+  Bacaan jujurnya: **lolos semua pemeriksaan tidak berarti hasil harga yang lebih baik.** Golongan itu unggul di empat
+  pasar, seri di satu, dan kalah di empat; di IDX saham yang laporannya lemah justru jauh lebih baik pada periode ini.
+  Pemeriksaan laporan keuangan menggambarkan apa yang dibeli dan seberapa rapuh, bukan meramal hasil.
+
+### Diubah
+- Alur data punya langkah baru "Ambil laporan keuangan tiap pasar". Berkas yang umurnya belum 6 hari dilewati, jadi
+  sumbernya diketuk kira-kira seminggu sekali. Langkah itu tidak pernah menggagalkan alur: bila sumber menolak, laporan
+  terakhir tetap dipakai, dan tanpa berkas laporan halaman kembali menjadi halaman harga saja.
+- Teks "halaman ini tidak membaca laporan keuangan" kini hanya tampil bila datanya memang tidak ada.
+
+### Batas yang diketahui
+- **Tidak diuji mundur.** Sumbernya hanya memuat empat tahun buku dan tidak mencatat kapan tiap angka terbit. Tengok ke
+  belakang di atas hanya satu periode, memakai angka yang diketahui hari ini (termasuk penyajian kembali), dan daftar
+  sahamnya daftar hari ini: emiten lemah yang sudah bangkrut tidak ikut, jadi golongan "lemah" tampak lebih baik
+  daripada kenyataan.
+- Sumbernya tidak memberi laba per saham, jadi PER = nilai pasar ÷ laba bersih 12 bulan terakhir, dan pemeriksaan silang
+  dua jalan yang sudah ditulis belum bekerja. Perusahaan dengan kelas saham atau unit yang tidak lazim bisa lolos dari
+  penjaga yang ada; dua yang diketahui sudah ditangani dengan `unitsPerShare`.
+- Angkanya ringkasan pihak ketiga. Aksi korporasi membuat pemeriksaan gagal tanpa bisnisnya memburuk (contoh: Adaro
+  sesudah melepas AADI, pendapatannya tampak turun 77%). Aturan utang keras terhadap usaha padat modal dan pabrikan
+  berlengan pembiayaan; ekuitas negatif karena pembelian kembali saham menggagalkan pemeriksaan utang.
+- Ukuran halaman naik 50–110 KB per pasar (IDX 533 KB, USA 1.043 KB).
+
 ## 2.8.0 — 18 Des 2026
 
 ### Ditambah

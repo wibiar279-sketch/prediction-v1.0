@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { buildMarketHtml } from '../build.mjs';
-import { fixtureMarket } from '../tests/fixtures/market.mjs';
+import { fixtureFund, fixtureMarket } from '../tests/fixtures/market.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const data = fixtureMarket(), { html } = await buildMarketHtml(data);
@@ -40,6 +40,7 @@ for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], 
     check((await page.locator('#tbl tbody tr').first().getAttribute('data-code')) === 'AAAA', `${label}: urutan A–Z salah`);
     await page.locator('#f-sektor').selectOption('Energi');
     check((await page.locator('#tbl tbody tr').count()) === 2, `${label}: saringan sektor salah`);
+    check((await page.locator('#sort-lap').isHidden()) && /tidak membaca laporan keuangan/.test(await page.locator('#base-sum').innerText()) && !(await page.locator('#lap').count()), `${label}: tanpa data laporan keuangan, halaman tidak kembali ke mode harga saja`);
     check(/Klaim 1/.test(await t('#uji')) && /Klaim 2/.test(await t('#uji')) && /EEEE/.test(await t('#uji')), `${label}: uji mundur tidak lengkap`);
     await page.locator('[data-theme-btn="terang"]').click();
     check((await page.getAttribute('body', 'data-theme')) === 'terang', `${label}: tema tidak berganti`);
@@ -69,7 +70,36 @@ for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], 
     check(!errs.length, `pasar kedua: galat konsol (${errs[0]})`);
     await page.close();
 }
+// Pasar dengan laporan keuangan: kolom, urutan, rincian tiap keadaan (sehat, rugi, mata uang lain, tanpa laporan, PER yang tidak boleh ditulis).
+{
+    const file3 = path.join(dir, 'saham-uji-lap.html');
+    fs.writeFileSync(file3, (await buildMarketHtml(fixtureFund(data))).html);
+    for (const [label, viewport] of [['laporan, layar lebar', { width: 1366, height: 900 }], ['laporan, ponsel', { width: 390, height: 844 }]]) {
+        const ctx = await browser.newContext({ viewport }), page = await ctx.newPage(), errs = [], reqs = [];
+        page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+        page.on('pageerror', (e) => errs.push(String(e && e.message)));
+        page.on('request', (r) => { if (!/^(file|data):/.test(r.url())) reqs.push(r.url()); });
+        await page.goto(pathToFileURL(file3).href);
+        const t = (sel) => page.locator(sel).innerText(), open = async (code) => { await page.locator(`#tbl [data-code="${code}"] .symb`).click(); return t('#det'); };
+        check(/belum diuji mundur/.test(await t('#base-sum')) && /laporan keuangan lolos semua/i.test(await t('#ring')), `${label}: ringkasan laporan keuangan tidak tampil`);
+        check(/4\/4/.test(await t('#tbl tr[data-code="AAAA"]')) && /5\/6/.test(await t('#tbl tr[data-code="CCCC"]')), `${label}: kolom Laporan salah`);
+        const a = await open('AAAA');
+        check(/Laporan keuangan/.test(a) && /Lolos semua: lolos 4 dari 4/.test(a) && /12,0×/.test(a) && /2,0×/.test(a) && /Tidak dipakai untuk bank/.test(a), `${label}: rincian laporan AAAA salah`);
+        const b = await open('BBBB');
+        check(/Lemah/.test(b) && /12 bulan terakhir rugi/.test(b), `${label}: saham yang rugi tidak ditandai lemah`);
+        const c = await open('CCCC');
+        check(/1 USD = 16\.000 IDR/.test(c) && /10,0×/.test(c) && /2,00× ekuitas/.test(c) && /Gagal/.test(c) && /US\$/.test(c), `${label}: laporan dalam mata uang lain salah`);
+        check(/tidak punya laporan keuangan/.test(await open('DDDD')), `${label}: saham tanpa laporan tidak dijelaskan`);
+        check(/tidak ditulis/.test(await open('EEEE')), `${label}: PER yang meragukan tetap ditulis`);
+        await page.locator('#sort [data-sort="laporan"]').click();
+        check((await page.locator('#tbl tbody tr').first().getAttribute('data-code')) === 'AAAA' && (await page.locator('#tbl tbody tr').last().getAttribute('data-code')) === 'DDDD', `${label}: urutan Laporan salah`);
+        check((await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, `${label}: halaman melebar ke samping`);
+        check(!reqs.length, `${label}: halaman membuka koneksi (${reqs[0]})`);
+        check(!errs.length, `${label}: galat konsol (${errs[0]})`);
+        await ctx.close();
+    }
+}
 await browser.close();
 fs.rmSync(dir, { recursive: true, force: true });
 if (fails.length) { console.error('UJI ASAP SAHAM GAGAL:\n  ' + fails.join('\n  ')); process.exit(1); }
-console.log('Uji asap halaman saham lulus (layar lebar dan ponsel).');
+console.log('Uji asap halaman saham lulus (layar lebar dan ponsel, dengan dan tanpa laporan keuangan).');
