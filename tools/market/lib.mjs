@@ -1,0 +1,53 @@
+// Pengolah data harga saham (dipakai pengambil data dan diuji tanpa jaringan).
+//  Satuan waktu: "hari" = hari ke-n sejak 1 Jan 1970 menurut jam bursa; "minggu" = Senin–Minggu, bernomor sejak 1970.
+export const DAY = 86400;
+export const weekOf = (day) => Math.floor((day + 3) / 7);
+export const weekMonday = (w) => w * 7 - 3;
+export const sig = (x, n = 6) => (typeof x === 'number' && Number.isFinite(x) ? +x.toPrecision(n) : null);
+
+// Jawaban Yahoo (v8/finance/chart) → baris harian yang bersih. Penutupan sudah disesuaikan untuk stock split, belum untuk dividen.
+export function parseChart(json) {
+    const r = json && json.chart && json.chart.result && json.chart.result[0];
+    if (!r || !Array.isArray(r.timestamp)) throw new Error((json && json.chart && json.chart.error && json.chart.error.description) || 'jawaban tanpa deret harga');
+    const off = (r.meta && r.meta.gmtoffset) || 0, q = (r.indicators && r.indicators.quote && r.indicators.quote[0]) || {}, byDay = new Map();
+    r.timestamp.forEach((ts, i) => {
+        const c = q.close && q.close[i];
+        if (typeof c === 'number' && Number.isFinite(c) && c > 0) byDay.set(Math.floor((ts + off) / DAY), { c, v: (q.volume && q.volume[i]) || 0 });
+    });
+    const rows = [...byDay.entries()].sort((a, b) => a[0] - b[0]).map(([day, x]) => ({ day, c: x.c, v: x.v }));
+    const ev = r.events || {}, dayOf = (e) => Math.floor((e.date + off) / DAY);
+    const div = Object.values(ev.dividends || {}).filter((d) => d.amount > 0).map((d) => [dayOf(d), sig(d.amount)]).sort((a, b) => a[0] - b[0]);
+    const split = Object.values(ev.splits || {}).filter((s) => s.numerator > 0 && s.denominator > 0).map((s) => [dayOf(s), s.numerator, s.denominator]).sort((a, b) => a[0] - b[0]);
+    return { rows, div, split, currency: (r.meta && r.meta.currency) || '', name: (r.meta && (r.meta.longName || r.meta.shortName)) || '' };
+}
+
+// Harian → penutupan mingguan (penutupan terakhir tiap minggu). Minggu tanpa perdagangan memakai penutupan sebelumnya; jumlahnya dicatat.
+export function toWeekly(rows) {
+    if (!rows.length) return { w0: 0, c: [], filled: 0 };
+    const w0 = weekOf(rows[0].day), w1 = weekOf(rows[rows.length - 1].day), c = new Array(w1 - w0 + 1).fill(null);
+    rows.forEach((r) => { c[weekOf(r.day) - w0] = r.c; });
+    let filled = 0;
+    for (let i = 1; i < c.length; i++) if (c[i] == null) { c[i] = c[i - 1]; filled++; }
+    return { w0, c: c.map((x) => sig(x)), filled };
+}
+
+const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+
+// Ringkasan dari data harian: harga terakhir, rentang 52 minggu, dan nilai transaksi harian tengah (ukuran likuiditas).
+export function dailyStats(rows) {
+    if (!rows.length) return { last: null, lastDay: null, hi52: null, lo52: null, mdv: null };
+    const last = rows[rows.length - 1], yr = rows.filter((r) => r.day > last.day - 365), cs = yr.map((r) => r.c);
+    return { last: sig(last.c), lastDay: last.day, hi52: sig(Math.max(...cs)), lo52: sig(Math.min(...cs)), mdv: sig(median(rows.slice(-60).map((r) => r.c * r.v)), 3) };
+}
+
+// Tanda bahaya mutu data. Halaman menampilkannya apa adanya; saham bertanda tidak ikut uji mundur.
+export function flagsOf(weekly, stats, benchLastDay) {
+    const f = [], c = weekly.c;
+    let jumps = 0;
+    for (let i = 1; i < c.length; i++) { const r = c[i] / c[i - 1]; if (r > 2.5 || r < 0.4) jumps++; }
+    if (jumps) f.push('lompat:' + jumps);
+    if (stats.lastDay != null && benchLastDay != null && stats.lastDay < benchLastDay - 10) f.push('basi:' + (benchLastDay - stats.lastDay));
+    if (c.length < 156) f.push('pendek:' + c.length);
+    if (weekly.filled > c.length * 0.05) f.push('bolong:' + weekly.filled);
+    return f;
+}

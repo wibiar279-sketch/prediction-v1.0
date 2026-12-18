@@ -1,0 +1,67 @@
+// Pengambil data harga saham satu pasar → data/<pasar>.json. Dijalankan GitHub Actions tiap malam (lihat .github/workflows/market-data.yml).
+//  Sumber: titik "chart" Yahoo Finance. Ini BUKAN API resmi: bisa berubah atau menolak kapan saja, dan datanya untuk pemakaian pribadi.
+//  Bila pembanding gagal atau terlalu banyak saham gagal, berkas lama TIDAK ditimpa: halaman tetap memakai data terakhir yang baik.
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { fileURLToPath } from 'node:url';
+import path from 'node:path';
+import { DAY, dailyStats, flagsOf, parseChart, toWeekly } from './lib.mjs';
+
+const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
+const YEARS = 20, PAUSE = 400, TRIES = 3, MIN_OK = 0.6;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const note = (kind, title, msg) => console.log(`::${kind} title=${title}::${String(msg).replace(/\r?\n/g, ' ')}`);
+
+async function chart(symbol, p1, p2) {
+    const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?period1=${p1}&period2=${p2}&interval=1d&events=div%2Csplits`;
+    let err;
+    for (let k = 0; k < TRIES; k++) {
+        if (k) await sleep(2000 * 2 ** k);
+        try {
+            const res = await fetch(url, { headers: { 'User-Agent': 'i2-market-fetch/1.0', Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
+            if (res.status === 404) throw Object.assign(new Error('HTTP 404 (simbol tidak dikenal)'), { final: true });
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return parseChart(await res.json());
+        } catch (e) { err = e; if (e.final) break; }
+    }
+    throw err;
+}
+
+const id = process.argv[2];
+if (!id) { console.error('Pakai: node tools/market/fetch.mjs <pasar>'); process.exit(2); }
+const profile = JSON.parse(await readFile(path.join(ROOT, 'markets', id + '.json'), 'utf8'));
+const now = Math.floor(Date.now() / 1000), p1 = now - Math.round(YEARS * 365.25 * DAY);
+
+let bench;
+try { bench = await chart(profile.benchmark.symbol, p1, now); }
+catch (e) { note('error', 'Pembanding gagal', `${profile.benchmark.symbol}: ${e.message}. Berkas data lama tidak diubah.`); process.exit(1); }
+const bStats = dailyStats(bench.rows), bW = toWeekly(bench.rows);
+
+const stocks = [], failed = [];
+for (const t of profile.tickers) {
+    await sleep(PAUSE);
+    try {
+        const d = await chart(t.code + profile.suffix, p1, now), w = toWeekly(d.rows), s = dailyStats(d.rows);
+        if (w.c.length < 8) throw new Error('riwayat terlalu pendek');
+        stocks.push({ code: t.code, name: t.name, sector: t.sector, w0: w.w0, c: w.c, last: s.last, lastDay: s.lastDay, hi52: s.hi52, lo52: s.lo52, mdv: s.mdv, div: d.div, split: d.split, flags: flagsOf(w, s, bStats.lastDay) });
+    } catch (e) { failed.push({ code: t.code, error: e.message }); }
+}
+
+const okShare = stocks.length / profile.tickers.length;
+if (okShare < MIN_OK) { note('error', 'Terlalu banyak saham gagal', `${failed.length} dari ${profile.tickers.length} gagal (${failed.slice(0, 5).map((f) => f.code + ': ' + f.error).join('; ')}). Berkas data lama tidak diubah.`); process.exit(1); }
+
+const body = {
+    v: 1, market: profile.id, short: profile.short, name: profile.name, currency: profile.currency, universe: profile.universe,
+    source: 'Yahoo Finance (titik data tidak resmi)', lastDay: bStats.lastDay,
+    bench: { symbol: profile.benchmark.symbol, name: profile.benchmark.name, w0: bW.w0, c: bW.c, last: bStats.last },
+    stocks, failed,
+};
+const file = path.join(ROOT, 'data', id + '.json');
+let old = null; try { old = JSON.parse(await readFile(file, 'utf8')); } catch { /* belum ada */ }
+const same = old && JSON.stringify({ ...old, fetchedAt: 0 }) === JSON.stringify({ ...body, fetchedAt: 0 });
+if (!same) { await mkdir(path.dirname(file), { recursive: true }); await writeFile(file, JSON.stringify({ ...body, fetchedAt: new Date().toISOString() }) + '\n'); }
+
+const flagged = stocks.filter((s) => s.flags.length).map((s) => s.code + ' (' + s.flags.join(', ') + ')');
+const lastDate = new Date(bStats.lastDay * DAY * 1000).toISOString().slice(0, 10);
+note('notice', 'Data ' + profile.short, `${stocks.length} dari ${profile.tickers.length} saham terambil; ${profile.benchmark.name} ${bW.c.length} minggu sampai ${lastDate}; ${same ? 'tidak ada perubahan' : 'berkas diperbarui'}.`);
+if (failed.length) note('warning', 'Saham gagal diambil', failed.map((f) => f.code + ': ' + f.error).join('; '));
+if (flagged.length) note('warning', 'Tanda mutu data', flagged.join('; '));
