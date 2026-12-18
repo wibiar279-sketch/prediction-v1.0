@@ -6,7 +6,8 @@ berkas HTML mandiri**: tanpa server, tanpa skrip dari luar, bisa dibuka langsung
 | Berkas | Isi | Patokan |
 |---|---|---|
 | `dist/index.html` | Kripto: koin untuk dipegang 5–10 tahun | Bitcoin |
-| `dist/saham-idx.html` | Saham Bursa Efek Indonesia (percobaan pertama) | IHSG |
+| `dist/saham-idx.html` | Saham Bursa Efek Indonesia (61 saham) | IHSG |
+| `dist/saham-usa.html` | Saham Amerika Serikat (103 saham) | S&P 500 |
 
 > Bukan nasihat keuangan dan bukan jaminan untung. Kripto bisa turun 75% atau lebih, dan sebagian besar koin akhirnya
 > mati. Saham bisa turun lebih dari separuh dan bertahun-tahun tidak kembali.
@@ -20,8 +21,8 @@ tanpa AI dan tanpa kunci apa pun. AI bersifat opsional: tempel kunci Claude API 
 
 | Cara | Alamat | Kapan berubah |
 |---|---|---|
-| Berkas unduhan | `dist/index.html`, `dist/saham-idx.html` di perangkat Anda | Tidak pernah, sampai diunduh ulang |
-| Alamat web (GitHub Pages) | `https://wibiar279-sketch.github.io/prediction-v1.0/` (kripto) dan `…/saham-idx.html` (saham) | Tiap cabang `main` berubah dan lolos pemeriksaan; halaman saham juga tiap malam hari bursa |
+| Berkas unduhan | `dist/index.html`, `dist/saham-idx.html`, `dist/saham-usa.html` di perangkat Anda | Tidak pernah, sampai diunduh ulang |
+| Alamat web (GitHub Pages) | `https://wibiar279-sketch.github.io/prediction-v1.0/` (kripto), `…/saham-idx.html` dan `…/saham-usa.html` (saham) | Tiap cabang `main` berubah dan lolos pemeriksaan; halaman saham juga tiap malam hari bursa |
 
 Alamat web baru hidup setelah dua langkah sekali saja oleh pemilik repo:
 
@@ -65,7 +66,8 @@ Tidak ada angka lab yang masuk saringan, skor, putusan, meja risiko, atau AI. Ka
 ## Halaman saham per pasar
 
 Satu pasar = satu berkas HTML (`dist/saham-<pasar>.html`), supaya tiap pasar punya indeks pembanding, mata uang, dan
-daftar sahamnya sendiri. Yang sudah ada: **IDX**. Halaman saham menjawab dua pertanyaan secara terpisah:
+daftar sahamnya sendiri. Yang sudah ada: **IDX** dan **USA**. Halaman-halaman itu saling bertaut lewat bilah
+navigasi, asal berkasnya berada di folder yang sama. Halaman saham menjawab dua pertanyaan secara terpisah:
 
 1. **Harga:** dibanding sejarahnya sendiri, saham ini sedang murah atau mahal? Ukurannya harga dibagi rata-rata 200
    minggu, lalu dicari persentilnya dalam seluruh sejarah nisbah itu. 20% terendah = "murah", 20% tertinggi = "mahal".
@@ -83,20 +85,22 @@ markets/idx.json ──► tools/market/fetch.mjs ──► data/idx.json ──
   indeks pembanding)   malam hari bursa)           mingguan 20 th)    ke dalam HTML)    ke mana pun)
 ```
 
-Alur `.github/workflows/market-data.yml` berjalan tiap malam hari bursa di cabang `main`, menyimpan data dan halaman
-yang berubah ke repositori, lalu memanggil alur penerbitan Pages. Bila sumber menolak, data terakhir yang baik tetap
-dipakai dan kepala halaman menulis umur datanya.
+Alur `.github/workflows/market-data.yml` berjalan tiap malam hari bursa di cabang `main` (11.23 UTC: bursa Jakarta
+sudah tutup, bursa AS belum buka, jadi harga terakhir keduanya sudah final), menyimpan data dan halaman yang berubah ke
+repositori, lalu memanggil alur penerbitan Pages. Bila sumber menolak satu pasar, data terakhir pasar itu tetap dipakai,
+pasar lain tetap diperbarui, dan kepala halaman menulis umur datanya.
 
-**Menambah pasar** (misalnya AS atau Kanada): buat `markets/<pasar>.json` (akhiran simbol, indeks pembanding, daftar
-saham), tambahkan satu langkah `node tools/market/fetch.mjs <pasar>` di alur data, lalu build. Tidak ada kode halaman
-yang perlu diubah.
+**Menambah pasar** (misalnya Kanada): buat `markets/<pasar>.json` berisi akhiran simbol, indeks pembanding, dan daftar
+saham, lalu dorong. Alur data mengambil semua berkas di `markets/`, jadi tidak ada kode atau alur yang perlu diubah.
+Saham yang simbolnya di sumber berbeda dari kode tampilnya diberi isian `symbol` (contoh: `BRK.B` ditulis `BRK-B`).
 
 **Batas yang harus diketahui sebelum memakainya:**
 
 - Sumbernya titik data tidak resmi Yahoo Finance. Bisa salah, terlambat, atau berhenti kapan saja, dan ketentuannya
   untuk pemakaian pribadi. Repositori dan alamat web ini publik; menerbitkan ulang datanya adalah keputusan pemilik repo.
 - Penyesuaian stock split dari sumber kadang keliru. Titik yang jelas salah (melompat lalu langsung kembali) ditambal
-  otomatis; lompatan yang menetap ditandai "data ?" dan sahamnya tidak ikut uji mundur.
+  otomatis; lompatan yang menetap ditandai "data ?" dan sahamnya tidak ikut uji mundur. Tanda itu juga mengenai
+  kejadian asli seperti pemisahan anak usaha (contoh: Altria melepas Philip Morris International pada 2008).
 - **Tidak ada laporan keuangan.** "Harga bagus" di halaman ini hanya berarti "rendah dibanding masa lalunya sendiri".
 - Daftar sahamnya dipilih tangan dan berisi saham yang masih ada hari ini, jadi uji mundurnya terlalu optimistis.
 - Dividen tidak dihitung dalam hasil, hanya ditampilkan sebagai imbal 12 bulan terakhir.

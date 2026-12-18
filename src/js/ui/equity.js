@@ -57,7 +57,7 @@ function renderSummary() {
     setHtml('ring', [
         tile(esc(b.name), `<span class="num">${nf(b.last, 0)}</span>`, `1 tahun <span class="num ${cls(B.r1)}">${p0(B.r1)}</span> • 5 tahun <span class="num ${cls(B.r5)}">${p0(B.r5)}</span>`),
         tile(`Harga ${esc(b.name)} terhadap sejarahnya`, zoneChip(z), ch ? `Lebih murah daripada sekarang pada <span class="num">${share(ch.pctl)}</span> minggu sejak ${wkStr(b.w0 + EQ.MA - 1)}. Zona murah: di bawah <span class="num">${nf(ch.cheapBelow, 0)}</span>.` : 'Riwayat belum cukup.'),
-        tile('Sebaran saham', `<span class="num">${nM}</span> murah • <span class="num">${nW}</span> wajar • <span class="num">${nD}</span> mahal`, `dari ${rated.length} saham yang riwayatnya cukup; ${A.length - rated.length} lainnya terlalu baru untuk dinilai`),
+        tile('Sebaran saham', `<span class="num">${nM}</span> murah • <span class="num">${nW}</span> wajar • <span class="num">${nD}</span> mahal`, `dari ${rated.length} saham yang riwayatnya cukup` + (A.length > rated.length ? `; ${A.length - rated.length} lainnya terlalu baru untuk dinilai` : '')),
         tile('Murah dan rekam jejak kuat', `<span class="num">${strongCheap.length}</span> saham`, strongCheap.length ? esc(strongCheap.map((a) => a.code).join(', ')) : `Tidak ada saham murah yang mengalahkan ${esc(b.name)} di ketiga rentang`),
     ].join(''));
     const crowded = z === 'murah' && rated.length && nM / rated.length >= 0.5;
@@ -170,14 +170,15 @@ function renderBacktest() {
         const h = horizonTxt(b.horizon), m = b.rows[0], vW = VERDICT[b.waktu.verdict], vS = VERDICT[b.silang.verdict];
         if (!b.n) return `<h3 class="mt16">Hasil ${h} kemudian</h3><p class="ink2 mt4">Belum ada pengamatan yang cukup tua untuk rentang ini.</p>`;
         const row = (z, q) => `<tr><th scope="row">${z}</th><td class="num r">${nf(q.a.n)}</td><td class="num r ${cls(q.a.median)}">${p0(q.a.median)}</td><td class="num r">${share(q.a.hit)}</td><td class="num r ${cls(q.x.median)}">${p0(q.x.median)}</td><td class="num r hm">${share(q.x.hit)}</td></tr>`;
-        const flat = b.waktu.verdict === 'terdukung' && m.a.median < 0.05;
+        const flat = b.waktu.verdict === 'terdukung' && m.a.median < 0.05, lag = b.waktu.verdict === 'terdukung' && m.x.median < 0 && m.x.hit < 0.5;
         return `<h3 class="mt16">Hasil ${h} kemudian</h3>
             <p class="sub">${nf(b.n)} pengamatan dari ${nf(b.stocks)} saham, ${wkStr(b.from)} sampai ${wkStr(b.to)}; satu pengamatan tiap ${EQ.STEP} minggu per saham.</p>
             <div style="overflow-x:auto"><table class="plain-table mt8"><thead><tr><th>Saat dibeli, harganya</th><th class="r">Pengamatan</th><th class="r">Hasil tengah</th><th class="r">Berakhir naik</th><th class="r">Hasil tengah vs ${bn}</th><th class="r hm">Mengalahkan ${bn}</th></tr></thead>
             <tbody>${b.rows.map((q) => row(ZONE[q.zone].t, q)).join('')}${row('Tidak murah (wajar + mahal)', b.lain)}</tbody></table></div>
             <div class="crit mt8"><div><b>Klaim 1.</b> Untuk saham yang sama, membeli saat murah memberi hasil ${h} yang lebih baik daripada membeli di waktu lain.<div class="small ink2">Hasil tengah sesudah murah ${p0(m.a.median)}, sesudah tidak murah ${p0(b.lain.a.median)}. Lebih baik pada ${nf(b.waktu.won)} dari ${nf(b.waktu.per.length)} saham yang punya cukup pengamatan di kedua keadaan.</div></div><div>${chip(vW[0], vW[1])}</div></div>
             <div class="crit"><div><b>Klaim 2.</b> Pada tahun yang sama, saham yang murah mengalahkan saham yang tidak murah.<div class="small ink2">Selisih hasil tengah terhadap ${bn}: ${p0(b.silang.edge)}. Menang pada ${nf(b.silang.won)} dari ${nf(b.silang.years.length)} tahun${b.silang.years.length ? ' (' + b.silang.years.map((q) => `${q.y}: ${p0(q.diff)}`).join(', ') + ')' : ''}.</div></div><div>${chip(vS[0], vS[1])}</div></div>
-            ${flat ? `<p class="flag a">Klaim 1 didukung, tetapi lihat besarnya: hasil tengah sesudah membeli saat murah hanya ${p0(m.a.median)} dalam ${h}, dan ${share(1 - m.a.hit)} pembelian berakhir lebih rendah (sebelum dividen). “Lebih baik daripada waktu lain” tidak sama dengan “menguntungkan”.</p>` : ''}`;
+            ${flat ? `<p class="flag a">Klaim 1 didukung, tetapi lihat besarnya: hasil tengah sesudah membeli saat murah hanya ${p0(m.a.median)} dalam ${h}, dan ${share(1 - m.a.hit)} pembelian berakhir lebih rendah (sebelum dividen). “Lebih baik daripada waktu lain” tidak sama dengan “menguntungkan”.</p>` : ''}
+            ${lag ? `<p class="flag a">Bandingkan juga dengan indeksnya: saham yang dibeli saat murah hasil tengahnya ${p0(m.x.median)} terhadap ${bn} dalam ${h}, dan hanya ${share(m.x.hit)} yang mengalahkannya. Dalam uji ini, memegang indeksnya saja memberi hasil yang lebih baik daripada kebanyakan pembelian saham “murah”.</p>` : ''}`;
     };
     setHtml('uji', `<h2>Uji mundur: apakah “murah terhadap sejarahnya” pernah berarti sesuatu di ${esc(D.short)}?</h2>
         <p class="sub">Tiap ${EQ.STEP} minggu, tiap saham digolongkan murah, wajar, atau mahal hanya dari data sampai minggu itu. Lalu dicatat hasilnya 1 dan 3 tahun kemudian. Putusan “didukung” atau “terbantah” butuh arah angka gabungan dan konsistensi di paling sedikit ${nf(EQ.AGREE * 100)}% tahun atau saham; di antaranya ditulis “tidak jelas”.</p>

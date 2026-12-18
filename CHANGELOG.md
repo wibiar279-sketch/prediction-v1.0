@@ -1,5 +1,31 @@
 # Riwayat perubahan
 
+## 2.6.0 — 18 Des 2026
+
+### Ditambah
+- **Pasar kedua: Amerika Serikat** (`dist/saham-usa.html`). 103 saham besar lintas sektor, dipilih tangan (bukan daftar
+  resmi indeks), pembanding S&P 500, harga dalam dolar AS. Pengambilan pertama dari GitHub Actions: 103 dari 103 saham.
+  Per penutupan 17 Des 2026: S&P 500 di 7.197 dan berada di zona wajar; 31 saham murah, 57 wajar, 15 mahal.
+  Uji mundurnya: membeli saat murah lebih baik daripada waktu lain untuk saham yang sama (didukung; hasil tengah 1 tahun
+  +14% lawan +11%), tetapi saham yang dibeli saat murah **masih kalah dari S&P 500** (hasil tengah −3%, hanya 45% yang
+  mengalahkannya), dan "saham murah mengalahkan saham lain pada tahun yang sama" tidak jelas (5 dari 11 tahun).
+- **Peringatan baru di uji mundur** (semua pasar): bila klaim 1 didukung tetapi saham yang dibeli saat murah hasil
+  tengahnya masih di bawah indeks, halaman menulisnya terang-terangan. Di IDX dan USA keduanya begitu.
+- **Tautan antarhalaman.** Tiap halaman (kripto dan tiap pasar saham) memuat tautan ke halaman pasar lain.
+- Saham boleh punya simbol sumber yang berbeda dari kode tampilnya (`symbol` di `markets/<pasar>.json`; `BRK.B` → `BRK-B`).
+- Uji asap halaman saham kini juga membuka pasar kedua: mata uang lain, nama indeks yang memuat "&", kode saham bertitik.
+
+### Diubah
+- Alur data mengambil **semua** berkas di `markets/`; menambah pasar tidak lagi butuh sunting alur. Pasar yang gagal
+  tidak menghentikan pasar lain, dan alur baru ditandai gagal sesudah hasil pasar lain tersimpan.
+- Harga ditulis dengan pecahan sesuai mata uangnya (dolar: dua angka di belakang koma sampai US$1.000).
+
+### Batas yang diketahui
+- Sama dengan 2.5.0, ditambah: daftar AS berisi perusahaan yang **hari ini** besar, jadi isinya pemenang masa lalu.
+  Rekam jejak dan uji mundurnya lebih condong ke atas daripada di IDX.
+- Pemisahan anak usaha tampak sebagai harga jatuh dan ikut ditandai "data ?" (contoh: Altria, Maret 2008).
+- Berkas halaman AS hampir 1 MB karena memuat 20 tahun harga 103 saham.
+
 ## 2.5.0 — 18 Des 2026
 
 ### Ditambah
