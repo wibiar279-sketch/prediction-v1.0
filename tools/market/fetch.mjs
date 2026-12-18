@@ -20,7 +20,7 @@ async function chart(symbol, p1, p2) {
             const res = await fetch(url, { headers: { 'User-Agent': 'i2-market-fetch/1.0', Accept: 'application/json' }, signal: AbortSignal.timeout(30000) });
             if (res.status === 404) throw Object.assign(new Error('HTTP 404 (simbol tidak dikenal)'), { final: true });
             if (!res.ok) throw new Error('HTTP ' + res.status);
-            return parseChart(await res.json());
+            return parseChart(await res.json(), Math.floor(Date.now() / 1000));
         } catch (e) { err = e; if (e.final) break; }
     }
     throw err;

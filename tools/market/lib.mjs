@@ -6,12 +6,16 @@ export const weekMonday = (w) => w * 7 - 3;
 export const sig = (x, n = 6) => (typeof x === 'number' && Number.isFinite(x) ? +x.toPrecision(n) : null);
 
 // Jawaban Yahoo (v8/finance/chart) → baris harian yang bersih. Penutupan sudah disesuaikan untuk stock split, belum untuk dividen.
-export function parseChart(json) {
+//  Bila `now` (detik) diberikan dan bursa sedang buka, batang hari itu dibuang: yang disimpan hanya penutupan sesi yang sudah selesai.
+export function parseChart(json, now = null) {
     const r = json && json.chart && json.chart.result && json.chart.result[0];
     if (!r || !Array.isArray(r.timestamp)) throw new Error((json && json.chart && json.chart.error && json.chart.error.description) || 'jawaban tanpa deret harga');
     const off = (r.meta && r.meta.gmtoffset) || 0, q = (r.indicators && r.indicators.quote && r.indicators.quote[0]) || {}, byDay = new Map();
+    const reg = r.meta && r.meta.currentTradingPeriod && r.meta.currentTradingPeriod.regular;
+    const open = now != null && reg && now >= reg.start && now < reg.end ? reg.start : Infinity;
     r.timestamp.forEach((ts, i) => {
         const c = q.close && q.close[i];
+        if (ts >= open) return;
         if (typeof c === 'number' && Number.isFinite(c) && c > 0) byDay.set(Math.floor((ts + off) / DAY), { c, v: (q.volume && q.volume[i]) || 0 });
     });
     const rows = [...byDay.entries()].sort((a, b) => a[0] - b[0]).map(([day, x]) => ({ day, c: x.c, v: x.v }));

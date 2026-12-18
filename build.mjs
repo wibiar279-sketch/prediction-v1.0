@@ -50,9 +50,14 @@ function fill(tpl, parts) {
 }
 
 const escHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-// Tautan ke halaman saham pasar lain. Tiap halaman berdiri sendiri; tautan ini hanya bekerja bila berkas-berkasnya berada di folder yang sama.
-const marketNav = (markets, self) => markets.filter((m) => m.market !== self && /^[a-z0-9-]+$/.test(m.market))
-    .map((m) => `<a href="saham-${m.market}.html">Saham ${escHtml(m.short)} ↗</a>`).join('');
+// Deret tombol antarhalaman (kripto + tiap pasar saham); halaman yang sedang dibuka ditandai. Tiap halaman berdiri sendiri:
+//  tombol ini hanya bekerja bila berkas-berkasnya berada di folder yang sama. Tanpa pasar lain, deret tidak ditampilkan.
+function marketNav(markets, self = null) {
+    const list = markets.filter((m) => /^[a-z0-9-]+$/.test(m.market));
+    if (!list.some((m) => m.market !== self)) return self ? '    <nav id="pasar" class="wrap pasar" aria-label="Halaman lain"><a href="index.html">Kripto</a></nav>' : '';
+    const a = (href, label, on) => `<a href="${href}"${on ? ' class="on" aria-current="page"' : ''}>${escHtml(label)}</a>`;
+    return '    <nav id="pasar" class="wrap pasar" aria-label="Halaman lain"><span>Halaman</span>' + a('index.html', 'Kripto', !self) + list.map((m) => a(`saham-${m.market}.html`, m.short, m.market === self)).join('') + '</nav>';
+}
 
 export async function buildHtml({ minify = true, markets = [] } = {}) {
     const code = await bundle(src('js', 'main.js'), minify), css = await styles(minify);
@@ -75,6 +80,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     await mkdir(path.join(ROOT, 'dist'), { recursive: true });
     const files = (await readdir(path.join(ROOT, 'data')).catch(() => [])).filter((f) => /^[a-z0-9-]+\.json$/.test(f)).sort();
     const all = []; for (const f of files) all.push(JSON.parse(await readFile(path.join(ROOT, 'data', f), 'utf8')));
+    // Urutan tombol antarhalaman: IDX dulu (pasar asal pemakainya), lalu menurut abjad nama.
+    all.sort((x, y) => (y.market === 'idx') - (x.market === 'idx') || String(x.short).localeCompare(String(y.short), 'id'));
     const markets = all.map((d) => ({ market: d.market, short: d.short }));
     const { html, bytes } = await buildHtml({ minify, markets });
     await writeFile(path.join(ROOT, 'dist', 'index.html'), html);
