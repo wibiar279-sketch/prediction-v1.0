@@ -50,6 +50,25 @@ for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], 
     check(!errs.length, `${label}: galat konsol (${errs[0]})`);
     await ctx.close();
 }
+// Pasar kedua: mata uang lain, nama indeks yang memuat "&", kode saham bertitik, dan tautan antarhalaman.
+{
+    const usd = { ...data, market: 'uji-dua', short: 'UJ2', currency: 'USD', bench: { ...data.bench, name: 'S&P Uji' }, stocks: data.stocks.map((s) => (s.code === 'CCCC' ? { ...s, code: 'CC.C' } : s)) };
+    const markets = [{ market: 'uji', short: 'UJI' }, { market: 'uji-dua', short: 'UJ2' }];
+    const file2 = path.join(dir, 'saham-uji-dua.html');
+    fs.writeFileSync(file2, (await buildMarketHtml(usd, { markets })).html);
+    const page = await browser.newPage(), errs = [];
+    page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+    page.on('pageerror', (e) => errs.push(String(e && e.message)));
+    await page.goto(pathToFileURL(file2).href);
+    const body = await page.locator('body').innerText();
+    check(/S&P Uji/.test(body) && !/&amp;/.test(body), 'pasar kedua: nama indeks dengan "&" tampil salah');
+    check(/US\$\d/.test(await page.locator('#tbl').innerText()), 'pasar kedua: awalan mata uang tidak tampil');
+    check((await page.locator('#nav a[href="saham-uji.html"]').count()) === 1 && (await page.locator('#nav a[href="saham-uji-dua.html"]').count()) === 0, 'pasar kedua: tautan ke pasar lain salah');
+    await page.locator('#tbl [data-code="CC.C"] .symb').click();
+    check(/CC\.C/.test(await page.locator('#det h2').innerText()), 'pasar kedua: saham berkode titik tidak bisa dibuka');
+    check(!errs.length, `pasar kedua: galat konsol (${errs[0]})`);
+    await page.close();
+}
 await browser.close();
 fs.rmSync(dir, { recursive: true, force: true });
 if (fails.length) { console.error('UJI ASAP SAHAM GAGAL:\n  ' + fails.join('\n  ')); process.exit(1); }

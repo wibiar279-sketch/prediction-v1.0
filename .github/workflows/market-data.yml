@@ -4,7 +4,8 @@ name: Data pasar saham
 # Sumber datanya tidak resmi (lihat tools/market/fetch.mjs). Bila pengambilan gagal, data terakhir yang baik tetap dipakai.
 on:
   schedule:
-    - cron: '23 11 * * 1-5' # 18.23 WIB, sesudah bursa Jakarta tutup
+    # 11.23 UTC = 18.23 WIB: bursa Jakarta sudah tutup dan bursa AS belum buka, jadi batang harga terakhir kedua pasar sudah final.
+    - cron: '23 11 * * 1-5'
   workflow_dispatch:
   push:
     paths:
@@ -30,8 +31,17 @@ jobs:
           node-version: 22
           cache: npm
       - run: npm ci
-      - name: Ambil data IDX
-        run: node tools/market/fetch.mjs idx
+      # Satu pasar = satu berkas di markets/. Pasar yang gagal tidak menghentikan pasar lain: data lamanya tetap dipakai,
+      # hasil pasar lain tetap disimpan, dan alur ini baru ditandai gagal di langkah terakhir.
+      - name: Ambil data tiap pasar
+        id: fetch
+        run: |
+          failed=""
+          for f in markets/*.json; do
+            id="$(basename "$f" .json)"
+            node tools/market/fetch.mjs "$id" || failed="$failed $id"
+          done
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
       - name: Bangun ulang halaman
         run: npm run build
       - name: Simpan bila ada perubahan
@@ -54,3 +64,8 @@ jobs:
         run: gh workflow run pages.yml --ref main
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Tandai gagal bila ada pasar yang tidak terambil
+        if: steps.fetch.outputs.failed != ''
+        run: |
+          echo "::error title=Pasar gagal diambil::${{ steps.fetch.outputs.failed }}"
+          exit 1

@@ -40,7 +40,7 @@ const stocks = [], failed = [];
 for (const t of profile.tickers) {
     await sleep(PAUSE);
     try {
-        const d = await chart(t.code + profile.suffix, p1, now), clean = despike(d.rows), w = despikeWeekly(toWeekly(clean.rows)), s = dailyStats(clean.rows);
+        const d = await chart(t.symbol || t.code + profile.suffix, p1, now), clean = despike(d.rows), w = despikeWeekly(toWeekly(clean.rows)), s = dailyStats(clean.rows);
         if (w.c.length < 8) throw new Error('riwayat terlalu pendek');
         stocks.push({ code: t.code, name: t.name, sector: t.sector, w0: w.w0, c: w.c, last: s.last, lastDay: s.lastDay, hi52: s.hi52, lo52: s.lo52, mdv: s.mdv, div: d.div, split: d.split, flags: flagsOf(w, s, bStats.lastDay, clean.fixed + w.fixed) });
     } catch (e) { failed.push({ code: t.code, error: e.message }); }

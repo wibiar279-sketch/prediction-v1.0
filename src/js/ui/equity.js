@@ -12,14 +12,14 @@ import { EQ, analyze, at, backtest, cheapness, episodes, labelOf, maSeries, medi
 import { plotXY } from './plot.js';
 
 const THEMES = ['gelap', 'terang'], SORTS = ['harga', 'jejak', 'dividen', 'abjad'], RANGES = [260, 520, 0];
-const PRE = { IDR: 'Rp', USD: 'US$', CAD: 'C$' };
+const PRE = { IDR: 'Rp', USD: 'US$', CAD: 'C$' }, WHOLE_FROM = { IDR: 100 }; // mulai harga berapa pecahan tidak lagi ditulis; mata uang lain: 1.000
 const ZONE = { murah: { t: 'Murah', c: 'acc' }, wajar: { t: 'Wajar', c: 'wait' }, mahal: { t: 'Mahal', c: 'wrn' } };
 const TONE = { up: 'ok', warn: 'wrn', dn: 'no', acc: 'acc', mute: 'wait' };
 const VERDICT = { terdukung: ['ok', 'Didukung data'], terbantah: ['no', 'Terbantah'], 'tidak-jelas': ['wrn', 'Tidak jelas'], 'kurang-data': ['wait', 'Data kurang'] };
 
 let D, A, B, BT, V, KEY;
 const stock = (code) => D.stocks.find((s) => s.code === code), info = (code) => A.find((a) => a.code === code);
-const money = (v) => (!fin(v) ? '–' : (PRE[D.currency] || D.currency + ' ') + nf(v, Math.abs(v) >= 100 ? 0 : 2));
+const money = (v) => (!fin(v) ? '–' : (PRE[D.currency] || D.currency + ' ') + nf(v, Math.abs(v) >= (WHOLE_FROM[D.currency] || 1000) ? 0 : 2));
 const moneyBig = (v) => { if (!fin(v)) return '–'; const p = PRE[D.currency] || D.currency + ' '; return v >= 1e12 ? p + nf(v / 1e12, 1) + ' triliun' : v >= 1e9 ? p + nf(v / 1e9, v >= 1e11 ? 0 : 1) + ' miliar' : v >= 1e6 ? p + nf(v / 1e6, 0) + ' juta' : p + nf(v, 0); };
 const axisMoney = (v) => (v >= 1e6 ? nf(v / 1e6, 1) + ' jt' : v >= 1e4 ? nf(v / 1e3, 0) + ' rb' : nf(v, v >= 100 ? 0 : 2));
 const dayStr = (day) => { const d = new Date(day * 864e5); return d.getUTCDate() + ' ' + BLN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };

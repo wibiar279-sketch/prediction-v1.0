@@ -45,37 +45,42 @@ const cspOf = (code, connect) => [
 // Fungsi sebagai pengganti: supaya "$&" atau "$1" di dalam kode tidak ditafsirkan oleh replace().
 function fill(tpl, parts) {
     const html = Object.entries(parts).reduce((h, [k, v]) => h.replace('{{' + k + '}}', () => v), tpl);
-    if (/\{\{[A-Z]+\}\}/.test(html.slice(0, 2500))) throw new Error('Templat belum terisi penuh');
+    if (/\{\{[A-Z]+\}\}/.test(html.replace(/<script[\s\S]*?<\/script>/g, ''))) throw new Error('Templat belum terisi penuh');
     return html;
 }
 
-export async function buildHtml({ minify = true } = {}) {
+const escHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// Tautan ke halaman saham pasar lain. Tiap halaman berdiri sendiri; tautan ini hanya bekerja bila berkas-berkasnya berada di folder yang sama.
+const marketNav = (markets, self) => markets.filter((m) => m.market !== self && /^[a-z0-9-]+$/.test(m.market))
+    .map((m) => `<a href="saham-${m.market}.html">Saham ${escHtml(m.short)} ↗</a>`).join('');
+
+export async function buildHtml({ minify = true, markets = [] } = {}) {
     const code = await bundle(src('js', 'main.js'), minify), css = await styles(minify);
-    const html = fill(await readFile(src('index.html'), 'utf8'), { CSP: cspOf(code, CONNECT.join(' ')), CSS: css, JS: code });
+    const html = fill(await readFile(src('index.html'), 'utf8'), { CSP: cspOf(code, CONNECT.join(' ')), NAV: marketNav(markets), CSS: css, JS: code });
     return { html, bytes: { js: code.length, css: css.length, html: html.length } };
 }
 
 // Halaman saham satu pasar. `data` = isi data/<pasar>.json (lihat tools/market/fetch.mjs). Tidak ada alamat yang boleh dihubungi.
-export async function buildMarketHtml(data, { minify = true } = {}) {
+export async function buildMarketHtml(data, { minify = true, markets = [] } = {}) {
     const code = await bundle(src('js', 'saham.js'), minify), css = await styles(minify);
     // JSON ditanam sebagai blok data (bukan skrip): "<" ditulis \u003c supaya isi data tidak bisa menutup tag atau membuka tag baru.
     const json = JSON.stringify(data).replace(/</g, '\\u003c');
-    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-    const title = esc(`i2 Saham • ${data.short}: harga terhadap sejarahnya sendiri, diukur terhadap ${data.bench.name}`);
-    const html = fill(await readFile(src('saham.html'), 'utf8'), { TITLE: title, CSP: cspOf(code, "'none'"), CSS: css, DATA: json, JS: code });
+    const title = escHtml(`i2 Saham • ${data.short}: harga terhadap sejarahnya sendiri, diukur terhadap ${data.bench.name}`);
+    const html = fill(await readFile(src('saham.html'), 'utf8'), { TITLE: title, CSP: cspOf(code, "'none'"), NAV: marketNav(markets, data.market), CSS: css, DATA: json, JS: code });
     return { html, bytes: { js: code.length, css: css.length, html: html.length, data: json.length } };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const minify = !process.argv.includes('--dev'), kb = (n) => (n / 1024).toFixed(0) + ' KB';
     await mkdir(path.join(ROOT, 'dist'), { recursive: true });
-    const { html, bytes } = await buildHtml({ minify });
+    const files = (await readdir(path.join(ROOT, 'data')).catch(() => [])).filter((f) => /^[a-z0-9-]+\.json$/.test(f)).sort();
+    const all = []; for (const f of files) all.push(JSON.parse(await readFile(path.join(ROOT, 'data', f), 'utf8')));
+    const markets = all.map((d) => ({ market: d.market, short: d.short }));
+    const { html, bytes } = await buildHtml({ minify, markets });
     await writeFile(path.join(ROOT, 'dist', 'index.html'), html);
     console.log(`dist/index.html  ${kb(bytes.html)}  (js ${kb(bytes.js)}, css+huruf ${kb(bytes.css)})`);
-    const files = (await readdir(path.join(ROOT, 'data')).catch(() => [])).filter((f) => /^[a-z0-9-]+\.json$/.test(f)).sort();
-    for (const f of files) {
-        const data = JSON.parse(await readFile(path.join(ROOT, 'data', f), 'utf8')), out = `saham-${data.market}.html`;
-        const m = await buildMarketHtml(data, { minify });
+    for (const data of all) {
+        const out = `saham-${data.market}.html`, m = await buildMarketHtml(data, { minify, markets });
         await writeFile(path.join(ROOT, 'dist', out), m.html);
         console.log(`dist/${out}  ${kb(m.bytes.html)}  (js ${kb(m.bytes.js)}, data ${kb(m.bytes.data)}, css+huruf ${kb(m.bytes.css)})`);
     }
