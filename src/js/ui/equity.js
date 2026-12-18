@@ -50,6 +50,7 @@ function renderHead() {
         '<b>Apa yang tidak diukur.</b> Laba, utang, arus kas, tata kelola, dan valuasi (PER, PBV) tidak ada di sini. Saham yang bisnisnya memburuk akan terus tampak “murah” sampai habis.',
         `<b>Rekam jejak</b> membandingkan hasil harga saham dengan ${esc(D.bench.name)} selama 3, 5, dan 10 tahun. Dividen tidak dihitung di kedua sisi.`,
         '<b>Uji mundur di bawah</b> memeriksa apakah “murah” menurut ukuran ini pernah berarti sesuatu di pasar ini. Baca hasilnya sebelum memakai tabel.',
+        ...(D.bench.note ? ['<b>Tentang indeks pembanding.</b> ' + esc(D.bench.note)] : []),
     ].map((t) => '<li>' + t + '</li>').join(''));
 }
 

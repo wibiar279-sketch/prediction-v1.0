@@ -31,9 +31,16 @@ if (!id) { console.error('Pakai: node tools/market/fetch.mjs <pasar>'); process.
 const profile = JSON.parse(await readFile(path.join(ROOT, 'markets', id + '.json'), 'utf8'));
 const now = Math.floor(Date.now() / 1000), p1 = now - Math.round(YEARS * 365.25 * DAY);
 
-let bench;
-try { bench = await chart(profile.benchmark.symbol, p1, now); }
-catch (e) { note('error', 'Pembanding gagal', `${profile.benchmark.symbol}: ${e.message}. Berkas data lama tidak diubah.`); process.exit(1); }
+// Pembanding boleh punya cadangan (benchmark.fallback) bila simbol utamanya tidak ada di sumber. Catatan (note) ikut ke halaman.
+let bench, B = profile.benchmark;
+try { bench = await chart(B.symbol, p1, now); }
+catch (e) {
+    if (!B.fallback) { note('error', 'Pembanding gagal', `${B.symbol}: ${e.message}. Berkas data lama tidak diubah.`); process.exit(1); }
+    note('warning', 'Pembanding utama gagal', `${B.symbol}: ${e.message}. Memakai cadangan ${B.fallback.symbol}.`);
+    B = B.fallback;
+    try { bench = await chart(B.symbol, p1, now); }
+    catch (e2) { note('error', 'Pembanding gagal', `${B.symbol}: ${e2.message}. Berkas data lama tidak diubah.`); process.exit(1); }
+}
 const bRows = despike(bench.rows).rows, bStats = dailyStats(bRows), bW = toWeekly(bRows);
 
 // Saham yang diperdagangkan dalam mata uang lain (misalnya saham berdolar AS di bursa Singapura atau London) tidak diikutkan:
@@ -56,7 +63,7 @@ if (okShare < MIN_OK) { note('error', 'Terlalu banyak saham gagal', `${failed.le
 const body = {
     v: 1, market: profile.id, short: profile.short, name: profile.name, currency: profile.currency, universe: profile.universe,
     source: 'Yahoo Finance (titik data tidak resmi)', lastDay: bStats.lastDay,
-    bench: { symbol: profile.benchmark.symbol, name: profile.benchmark.name, w0: bW.w0, c: bW.c, last: bStats.last },
+    bench: { symbol: B.symbol, name: B.name, ...(B.note ? { note: B.note } : {}), w0: bW.w0, c: bW.c, last: bStats.last },
     stocks, failed,
 };
 const file = path.join(ROOT, 'data', id + '.json');
@@ -66,6 +73,6 @@ if (!same) { await mkdir(path.dirname(file), { recursive: true }); await writeFi
 
 const flagged = stocks.filter((s) => s.flags.length).map((s) => s.code + ' (' + s.flags.join(', ') + ')');
 const lastDate = new Date(bStats.lastDay * DAY * 1000).toISOString().slice(0, 10);
-note('notice', 'Data ' + profile.short, `${stocks.length} dari ${profile.tickers.length} saham terambil; ${profile.benchmark.name} ${bW.c.length} minggu sampai ${lastDate}; ${same ? 'tidak ada perubahan' : 'berkas diperbarui'}.`);
+note('notice', 'Data ' + profile.short, `${stocks.length} dari ${profile.tickers.length} saham terambil; ${B.name} (${B.symbol}) ${bW.c.length} minggu sampai ${lastDate}; ${same ? 'tidak ada perubahan' : 'berkas diperbarui'}.`);
 if (failed.length) note('warning', 'Saham gagal diambil', failed.map((f) => f.code + ': ' + f.error).join('; '));
 if (flagged.length) note('warning', 'Tanda mutu data', flagged.join('; '));

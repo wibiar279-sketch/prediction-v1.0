@@ -4,7 +4,7 @@
     "name": "Bursa Efek Frankfurt (Xetra)",
     "currency": "EUR",
     "suffix": ".DE",
-    "benchmark": {"symbol": "^GDAXI", "name": "DAX"},
+    "benchmark": {"symbol": "^GDAXIP", "name": "DAX Kursindex", "note": "Pembandingnya DAX Kursindex (indeks harga), bukan DAX yang biasa dikutip. DAX biasa ikut menghitung dividen, sedangkan harga saham di halaman ini tidak; membandingkan keduanya akan membuat semua saham tampak kalah.", "fallback": {"symbol": "^GDAXI", "name": "DAX", "note": "DAX ikut menghitung dividen (indeks hasil total), sedangkan harga saham di halaman ini tidak. Akibatnya tiap saham tampak kalah dari DAX kira-kira sebesar imbal dividennya, sekitar 2–3% per tahun. Baca kolom rekam jejak dengan koreksi itu."}},
     "universe": "sekitar 70 saham besar, dipilih tangan. Ini bukan daftar resmi indeks mana pun; daftarnya bisa disunting di markets/deu.json.",
     "tickers": [
         {"code": "SAP", "name": "SAP", "sector": "Teknologi"},
