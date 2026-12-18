@@ -19,7 +19,6 @@
         {"code": "BAJAJFINSV", "name": "Bajaj Finserv", "sector": "Keuangan"},
         {"code": "SBILIFE", "name": "SBI Life Insurance", "sector": "Keuangan"},
         {"code": "HDFCLIFE", "name": "HDFC Life Insurance", "sector": "Keuangan"},
-        {"code": "ICICIPRULI", "name": "ICICI Prudential Life", "sector": "Keuangan"},
         {"code": "SHRIRAMFIN", "name": "Shriram Finance", "sector": "Keuangan"},
         {"code": "TCS", "name": "Tata Consultancy Services", "sector": "Teknologi"},
         {"code": "INFY", "name": "Infosys", "sector": "Teknologi"},

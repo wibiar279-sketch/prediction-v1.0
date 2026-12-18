@@ -36,12 +36,16 @@ try { bench = await chart(profile.benchmark.symbol, p1, now); }
 catch (e) { note('error', 'Pembanding gagal', `${profile.benchmark.symbol}: ${e.message}. Berkas data lama tidak diubah.`); process.exit(1); }
 const bRows = despike(bench.rows).rows, bStats = dailyStats(bRows), bW = toWeekly(bRows);
 
+// Saham yang diperdagangkan dalam mata uang lain (misalnya saham berdolar AS di bursa Singapura atau London) tidak diikutkan:
+//  harganya tidak bisa ditulis atau dibandingkan dengan indeks pasar itu tanpa kurs.
+const wantCur = profile.sourceCurrency || profile.currency;
 const stocks = [], failed = [];
 for (const t of profile.tickers) {
     await sleep(PAUSE);
     try {
         const d = await chart(t.symbol || t.code + profile.suffix, p1, now), clean = despike(d.rows), w = despikeWeekly(toWeekly(clean.rows)), s = dailyStats(clean.rows);
         if (w.c.length < 8) throw new Error('riwayat terlalu pendek');
+        if (d.currency && d.currency !== wantCur) throw new Error(`harganya dalam ${d.currency}, bukan ${wantCur}`);
         stocks.push({ code: t.code, name: t.name, sector: t.sector, w0: w.w0, c: w.c, last: s.last, lastDay: s.lastDay, hi52: s.hi52, lo52: s.lo52, mdv: s.mdv, div: d.div, split: d.split, flags: flagsOf(w, s, bStats.lastDay, clean.fixed + w.fixed) });
     } catch (e) { failed.push({ code: t.code, error: e.message }); }
 }

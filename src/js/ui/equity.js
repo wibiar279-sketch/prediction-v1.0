@@ -32,6 +32,8 @@ const cls = (x) => (!fin(x) || Math.abs(x) < 0.005 ? '' : x > 0 ? 'up' : 'dn');
 const chip = (c, t) => `<span class="chip ${c}">${esc(t)}</span>`;
 const zoneChip = (z) => (z ? chip(ZONE[z].c, ZONE[z].t) : chip('wait', 'Belum bisa dinilai'));
 const horizonTxt = (h) => (h === 52 ? '1 tahun' : nf(h / 52, 0) + ' tahun');
+// Imbal di atas 15% hampir selalu dividen khusus sekali bayar atau galat data sumber, bukan imbal yang bisa diharapkan berulang.
+const DY_ODD = 0.15, yieldTxt = (y, none) => (fin(y) && y > 0 ? nf(y * 100, 1) + '%' + (y > DY_ODD ? ' <span class="chip wrn" title="Imbal setinggi ini biasanya dividen khusus sekali bayar atau galat data">?</span>' : '') : none);
 const save = () => lsSet(KEY, V);
 
 // ---------- kepala halaman ----------
@@ -89,7 +91,7 @@ function renderTable() {
         return `<tr class="coin${a.code === V.sel ? ' sel' : ''}" data-code="${esc(a.code)}"><td><button type="button" class="symb" data-code="${esc(a.code)}" aria-label="Buka rincian ${esc(a.code)}">${esc(a.code)}</button>${sus}<div class="small mute">${esc(a.name)}</div><div class="bt-only-m small ink2">${esc(lb.text)}</div></td>
             <td class="num r">${money(a.last)}</td><td>${pos}</td><td class="num r hm">${a.ch ? money(a.ch.cheapBelow) : '–'}</td>
             <td class="num r ${cls(a.tr.x5)}">${p0(a.tr.x5)}</td><td class="hm">${a.tr.of ? `<span class="num">${a.tr.wins} dari ${a.tr.of}</span> rentang` : '<span class="mute">–</span>'}</td>
-            <td class="num r hm">${p0(a.dd)}</td><td class="num r hm">${fin(a.dy) && a.dy > 0 ? nf(a.dy * 100, 1) + '%' : '–'}</td><td class="hm">${chip(TONE[lb.tone], lb.text)}</td></tr>`;
+            <td class="num r hm">${p0(a.dd)}</td><td class="num r hm">${yieldTxt(a.dy, '–')}</td><td class="hm">${chip(TONE[lb.tone], lb.text)}</td></tr>`;
     }).join('');
     setHtml('tbl', head + '<tbody>' + body + '</tbody>');
     setText('tbl-sub', `${rows.length} saham. Klik satu baris untuk rinciannya. Kolom “Keadaan” menggabungkan harga dan rekam jejak; itu keterangan, bukan anjuran.`);
@@ -123,7 +125,7 @@ function renderDetail() {
             ${tile('Harga', money(a.last), `52 minggu: ${money(a.lo52)} – ${money(a.hi52)}`)}
             ${tile('Zona murah menurut sejarahnya', ch ? 'di bawah ' + money(ch.cheapBelow) : '–', ch ? `zona mahal di atas ${money(ch.dearAbove)} • rata-rata ${EQ.MA} minggu ${money(ch.ma)}` : 'riwayat belum cukup')}
             ${tile('Dari puncak', p0(a.dd), `puncak ${money(a.peak)} pada ${wkStr(a.peakW)} • jatuh terdalam 10 tahun ${p0(a.mdd)}`)}
-            ${tile('Dividen 12 bulan', fin(a.dy) && a.dy > 0 ? nf(a.dy * 100, 1) + '%' : 'tidak ada', `membagi dividen di ${a.dyrs} dari 10 tahun terakhir • nilai transaksi harian ${moneyBig(a.mdv)}`)}
+            ${tile('Dividen 12 bulan', yieldTxt(a.dy, 'tidak ada'), (a.dy > DY_ODD ? 'imbal setinggi ini biasanya dividen khusus sekali bayar atau galat data • ' : '') + `membagi dividen di ${a.dyrs} dari 10 tahun terakhir • nilai transaksi harian ${moneyBig(a.mdv)}`)}
         </div>
         <h3 class="mt16">Harga dan rata-rata ${EQ.MA} minggu</h3>
         <p class="sub">Skala logaritma: jarak tegak yang sama berarti persen perubahan yang sama.</p>
