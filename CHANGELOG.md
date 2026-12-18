@@ -1,5 +1,25 @@
 # Riwayat perubahan
 
+## 2.7.0 — 18 Des 2026
+
+### Ditambah
+- **Pasar ketiga: Kanada** (`dist/saham-can.html`). 72 saham besar Bursa Toronto lintas sektor, dipilih tangan (bukan
+  S&P/TSX 60 resmi), pembanding S&P/TSX Composite, harga dalam dolar Kanada. Tidak ada kode yang berubah: hanya satu
+  berkas baru, `markets/can.json`.
+  Per penutupan 17 Des 2026: S&P/TSX di 34.530 dan berada di **zona mahal** (lebih murah daripada sekarang pada 92%
+  minggu sejak 2010); 17 saham murah, 32 wajar, 22 mahal; tidak ada saham yang murah sekaligus menang dari indeks di
+  ketiga rentang.
+  Uji mundurnya yang paling mendukung di antara tiga pasar: membeli saat murah lebih baik daripada waktu lain (hasil
+  tengah 1 tahun +14% lawan +7%; 45 dari 54 saham), dan untuk rentang 3 tahun saham murah juga mengalahkan saham lain
+  pada tahun yang sama (7 dari 9 tahun). Catatan: kemenangan itu datang dari 2015–2021; pada 2022–2025 saham murah
+  justru kalah tiap tahun, dan untuk rentang 1 tahun putusannya tetap "tidak jelas" (7 dari 11 tahun).
+
+### Batas yang diketahui
+- Dua saham dikeluarkan dari daftar Kanada karena sumbernya tidak punya riwayatnya: ARC Resources (ARX) dan Brookfield
+  Infrastructure Partners (BIP.UN).
+- Daftar Kanada berat di bank, energi, dan tambang, seperti pasarnya. Hasil uji mundurnya ikut mencerminkan siklus
+  komoditas, bukan hanya ukuran "murah".
+
 ## 2.6.0 — 18 Des 2026
 
 ### Ditambah

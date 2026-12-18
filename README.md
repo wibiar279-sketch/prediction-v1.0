@@ -8,6 +8,7 @@ berkas HTML mandiri**: tanpa server, tanpa skrip dari luar, bisa dibuka langsung
 | `dist/index.html` | Kripto: koin untuk dipegang 5–10 tahun | Bitcoin |
 | `dist/saham-idx.html` | Saham Bursa Efek Indonesia (61 saham) | IHSG |
 | `dist/saham-usa.html` | Saham Amerika Serikat (103 saham) | S&P 500 |
+| `dist/saham-can.html` | Saham Kanada, Bursa Toronto (72 saham) | S&P/TSX |
 
 > Bukan nasihat keuangan dan bukan jaminan untung. Kripto bisa turun 75% atau lebih, dan sebagian besar koin akhirnya
 > mati. Saham bisa turun lebih dari separuh dan bertahun-tahun tidak kembali.
@@ -21,8 +22,8 @@ tanpa AI dan tanpa kunci apa pun. AI bersifat opsional: tempel kunci Claude API 
 
 | Cara | Alamat | Kapan berubah |
 |---|---|---|
-| Berkas unduhan | `dist/index.html`, `dist/saham-idx.html`, `dist/saham-usa.html` di perangkat Anda | Tidak pernah, sampai diunduh ulang |
-| Alamat web (GitHub Pages) | `https://wibiar279-sketch.github.io/prediction-v1.0/` (kripto), `…/saham-idx.html` dan `…/saham-usa.html` (saham) | Tiap cabang `main` berubah dan lolos pemeriksaan; halaman saham juga tiap malam hari bursa |
+| Berkas unduhan | `dist/index.html` dan `dist/saham-<pasar>.html` di perangkat Anda | Tidak pernah, sampai diunduh ulang |
+| Alamat web (GitHub Pages) | `https://wibiar279-sketch.github.io/prediction-v1.0/` (kripto), `…/saham-idx.html`, `…/saham-usa.html`, `…/saham-can.html` (saham) | Tiap cabang `main` berubah dan lolos pemeriksaan; halaman saham juga tiap malam hari bursa |
 
 Alamat web baru hidup setelah dua langkah sekali saja oleh pemilik repo:
 
@@ -66,7 +67,7 @@ Tidak ada angka lab yang masuk saringan, skor, putusan, meja risiko, atau AI. Ka
 ## Halaman saham per pasar
 
 Satu pasar = satu berkas HTML (`dist/saham-<pasar>.html`), supaya tiap pasar punya indeks pembanding, mata uang, dan
-daftar sahamnya sendiri. Yang sudah ada: **IDX** dan **USA**. Halaman-halaman itu saling bertaut lewat bilah
+daftar sahamnya sendiri. Yang sudah ada: **IDX**, **USA**, dan **Kanada**. Halaman-halaman itu saling bertaut lewat bilah
 navigasi, asal berkasnya berada di folder yang sama. Halaman saham menjawab dua pertanyaan secara terpisah:
 
 1. **Harga:** dibanding sejarahnya sendiri, saham ini sedang murah atau mahal? Ukurannya harga dibagi rata-rata 200
@@ -90,9 +91,11 @@ sudah tutup, bursa AS belum buka, jadi harga terakhir keduanya sudah final), men
 repositori, lalu memanggil alur penerbitan Pages. Bila sumber menolak satu pasar, data terakhir pasar itu tetap dipakai,
 pasar lain tetap diperbarui, dan kepala halaman menulis umur datanya.
 
-**Menambah pasar** (misalnya Kanada): buat `markets/<pasar>.json` berisi akhiran simbol, indeks pembanding, dan daftar
+**Menambah pasar** (misalnya Australia): buat `markets/<pasar>.json` berisi akhiran simbol, indeks pembanding, dan daftar
 saham, lalu dorong. Alur data mengambil semua berkas di `markets/`, jadi tidak ada kode atau alur yang perlu diubah.
-Saham yang simbolnya di sumber berbeda dari kode tampilnya diberi isian `symbol` (contoh: `BRK.B` ditulis `BRK-B`).
+Saham yang simbolnya di sumber berbeda dari kode tampilnya diberi isian `symbol` berisi simbol lengkap (contoh:
+`BRK.B` ditulis `BRK-B`, `RCI.B` ditulis `RCI-B.TO`). Sesudah pengambilan pertama, baca catatan alurnya: saham yang
+riwayatnya tidak ada di sumber sebaiknya dikeluarkan dari daftar.
 
 **Batas yang harus diketahui sebelum memakainya:**
 
