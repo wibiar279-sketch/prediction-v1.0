@@ -149,6 +149,32 @@ Yang harus diketahui:
   alur tidak gagal: halaman memakai laporan terakhir dan menulis tanggalnya; tanpa berkas laporan, halaman kembali
   menjadi halaman harga saja.
 
+### Saringan gabungan
+
+Di atas daftar saham ada satu pilihan yang menyisakan hanya saham yang memenuhi beberapa syarat sekaligus:
+
+| Saringan | Syarat |
+|---|---|
+| Murah | harga di zona murah terhadap sejarahnya sendiri |
+| Murah + rekam jejak kuat | itu, dan mengalahkan indeks di semua rentang (3, 5, 10 tahun) yang datanya ada |
+| Murah + laporan lolos semua | zona murah, dan semua pemeriksaan laporan keuangan lolos |
+| Murah + laporan lemah | zona murah, dan laporan keuangan golongan "lemah" (daftar yang perlu dibaca paling hati-hati) |
+| Murah + lolos semua + rekam jejak kuat | ketiga ukuran sekaligus |
+
+Tombol "Tampilkan di tabel" di petak ringkasan memasang saringan yang sama. Selama saringan aktif, di atas tabel tampil
+keterangan: arti saringan, hasil tengok ke belakang untuk gabungan itu di pasar tersebut, dan tombol "Tampilkan semua".
+
+Yang harus diketahui:
+
+- **Saringan hanya memilih baris; ini bukan daftar beli.** Dua ukuran yang digabung tidak menjadi lebih terbukti karena
+  digabung.
+- Bagian Uji mundur memuat tengok ke belakang untuk gabungan ini ("Digabung dengan harga"). Per 18 Des 2026, di sepuluh
+  pasar digabung, saham yang saat itu murah dan lolos semua (65 saham) hasil tengahnya −5% terhadap indeks; yang murah
+  dan lemah (45 saham) +3%. Per pasar jumlahnya terlalu kecil untuk menyimpulkan apa pun (lihat `CHANGELOG.md`).
+- Makin banyak syarat, makin sedikit saham yang tersisa. Sedikit bukan berarti terpilih dengan baik: bisa saja sisanya
+  tiga saham dari satu sektor yang sedang jatuh bersama.
+- Saringan tidak diingat sesudah halaman dimuat ulang.
+
 **Menambah pasar** (misalnya Australia): buat `markets/<pasar>.json` berisi akhiran simbol, indeks pembanding, dan daftar
 saham, lalu dorong. Alur data mengambil semua berkas di `markets/`, jadi tidak ada kode atau alur yang perlu diubah.
 Saham yang simbolnya di sumber berbeda dari kode tampilnya diberi isian `symbol` berisi simbol lengkap (contoh:

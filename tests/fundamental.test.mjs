@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FN, checks, fundamentals, gradeOf, isFinancial, isoDay, lookBack, readingOf, valuation } from '../src/js/domain/fundamental.js';
+import { FN, SIEVES, checks, fundamentals, gradeOf, isFinancial, isoDay, lookBack, readingOf, sieve, sieveNeedsFund, valuation } from '../src/js/domain/fundamental.js';
+import { EQ, pctlSeries } from '../src/js/domain/equity.js';
 import { withFund } from '../build.mjs';
 import { fixtureFund, fixtureMarket } from './fixtures/market.mjs';
 
@@ -93,4 +94,36 @@ test('lookBack: golongan dari tahun buku sebelumnya, tidak mengintip tahun buku 
     const many = Array.from({ length: 12 }, (_, i) => ({ ...st(i < 6 ? 'AAAA' : 'BBBB'), code: 'S' + i })), fs = Object.fromEntries(many.map((s, i) => [s.code, i < 6 ? D.fund.stocks.AAAA : { ...D.fund.stocks.BBBB, fy: D.fund.stocks.BBBB.fy.map((y, k) => (k === 2 ? { ...y, ni: -1 } : y)) }]));
     const big = lookBack(many, D.bench, fs);
     assert.equal(big.rows[0].n, 6); assert.equal(big.rows[2].n, 6); assert.ok(Number.isFinite(big.edge));
+});
+
+test('lookBack.cheap: gabungan "murah saat itu" + golongan laporan, tanpa mengintip harga sesudahnya', () => {
+    const lb = lookBack(D.stocks, D.bench, D.fund.stocks);
+    assert.deepEqual(lb.cheap.rows.map((r) => r.key), ['lolos', 'campuran', 'lemah']);
+    assert.equal(lb.cheap.rows.reduce((a, r) => a + r.n, 0), lb.cheap.n); assert.ok(lb.cheap.n <= lb.n); assert.equal(lb.cheap.edge, null);
+    // Saham yang sama dua belas kali: enam berlaporan baik, enam berlaporan buruk. Yang masuk "cheap" persis yang murah pada minggu awal periode.
+    const w = Math.floor((isoDay('2024-12-31') + 3) / 7) + FN.LAG, cheapAt = (s) => { const p = pctlSeries(s.c)[w - s.w0]; return p != null && p <= EQ.CHEAP; };
+    const other = D.stocks.find((s) => s.c.length > 600 && !cheapAt(s)), src = st('CCCC'), k = w - src.w0;
+    assert.ok(other, 'fixture punya saham yang tidak murah pada minggu itu');
+    const pick = { ...src, c: src.c.map((v, i) => (i >= k - 8 ? v * 0.3 : v)) };   // jatuh 70% tepat sebelum minggu awal: paling murah dalam sejarahnya sendiri
+    assert.ok(cheapAt(pick), 'saham buatan ini murah pada minggu awal periode');
+    const bad = { ...D.fund.stocks.BBBB, fy: D.fund.stocks.BBBB.fy.map((y, n) => (n === 2 ? { ...y, ni: -1 } : y)) };
+    const mk = (from, n, tag) => Array.from({ length: n }, (_, i) => ({ ...from, sector: 'Bank', code: tag + i })), fund = (list) => Object.fromEntries(list.map((s, i) => [s.code, i < 6 ? D.fund.stocks.AAAA : bad]));
+    const dear = mk(other, 12, 'D'), none = lookBack(dear, D.bench, fund(dear));
+    assert.equal(none.n, 12); assert.equal(none.cheap.n, 0, 'saham yang saat itu tidak murah tidak masuk gabungan'); assert.equal(none.cheap.edge, null);
+    const many = mk(pick, 12, 'C'), all = lookBack(many, D.bench, fund(many));
+    assert.equal(all.cheap.n, 12); assert.equal(all.cheap.rows[0].n, 6); assert.equal(all.cheap.rows[2].n, 6); assert.ok(Number.isFinite(all.cheap.edge));
+    // Harga SESUDAH minggu awal tidak boleh mengubah siapa yang dianggap murah saat itu: naik 20× sesudahnya, tetap masuk gabungan.
+    const later = many.map((s) => ({ ...s, c: s.c.map((v, i) => (i > k ? v * 20 : v)) }));
+    assert.equal(lookBack(later, D.bench, fund(later)).cheap.n, 12);
+});
+
+test('sieve: saringan gabungan hanya memilih baris, dan butuh zona murah', () => {
+    const a = (zone, rec, grade) => ({ zone, rec, fn: grade ? { grade } : null });
+    const rows = [a('murah', 'kuat', 'lolos'), a('murah', 'lemah', 'lolos'), a('murah', 'kuat', 'lemah'), a('murah', 'campuran', 'campuran'), a('murah', null, null), a('wajar', 'kuat', 'lolos'), a('mahal', 'kuat', 'lolos'), a(null, null, 'lolos')];
+    const count = (k) => rows.filter((r) => sieve(r, k)).length;
+    assert.deepEqual(SIEVES.map(count), [8, 5, 2, 2, 1, 1]);
+    assert.equal(count('tidak-ada'), 0, 'kunci yang tidak dikenal tidak meloloskan apa pun');
+    assert.deepEqual(SIEVES.filter(sieveNeedsFund), ['murah-lolos', 'murah-lemah', 'tiga']);
+    assert.equal(sieve(a('murah', 'kuat', null), 'murah-lolos'), false, 'tanpa laporan keuangan tidak pernah dianggap lolos');
+    assert.equal(sieve(a('murah', 'kuat', 'kurang'), 'tiga'), false);
 });

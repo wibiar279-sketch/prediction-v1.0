@@ -40,6 +40,13 @@ for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], 
     check((await page.locator('#tbl tbody tr').first().getAttribute('data-code')) === 'AAAA', `${label}: urutan A–Z salah`);
     await page.locator('#f-sektor').selectOption('Energi');
     check((await page.locator('#tbl tbody tr').count()) === 2, `${label}: saringan sektor salah`);
+    check(JSON.stringify(await page.locator('#f-saring option').evaluateAll((o) => o.map((x) => x.value))) === '["","murah","murah-kuat"]' && (await page.locator('#saring-note').isHidden()), `${label}: tanpa laporan keuangan, saringan gabungan menawarkan pilihan yang butuh laporan`);
+    await page.locator('#f-sektor').selectOption('');
+    await page.locator('#f-saring').selectOption('murah');
+    check((await page.locator('#tbl tbody tr.coin').count()) === 1 && /1 dari 5 saham/.test(await t('#tbl-sub')) && /bukan daftar beli/.test(await t('#saring-note')), `${label}: saringan “Murah” salah`);
+    await page.locator('#saring-note button[data-sieve=""]').click();
+    check((await page.locator('#tbl tbody tr.coin').count()) === data.stocks.length && (await page.locator('#saring-note').isHidden()), `${label}: “Tampilkan semua” tidak menghapus saringan`);
+    await page.locator('#f-sektor').selectOption('Energi');
     check((await page.locator('#sort-lap').isHidden()) && /tidak membaca laporan keuangan/.test(await page.locator('#base-sum').innerText()) && !(await page.locator('#lap').count()), `${label}: tanpa data laporan keuangan, halaman tidak kembali ke mode harga saja`);
     check(/Klaim 1/.test(await t('#uji')) && /Klaim 2/.test(await t('#uji')) && /EEEE/.test(await t('#uji')), `${label}: uji mundur tidak lengkap`);
     await page.locator('[data-theme-btn="terang"]').click();
@@ -93,6 +100,19 @@ for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], 
         check(/tidak ditulis/.test(await open('EEEE')), `${label}: PER yang meragukan tetap ditulis`);
         await page.locator('#sort [data-sort="laporan"]').click();
         check((await page.locator('#tbl tbody tr').first().getAttribute('data-code')) === 'AAAA' && (await page.locator('#tbl tbody tr').last().getAttribute('data-code')) === 'DDDD', `${label}: urutan Laporan salah`);
+        // Saringan gabungan: dari petak ringkasan, dari pilihan, keadaan kosong, dan kembali ke semua saham.
+        check(/Digabung dengan harga/.test(await t('#uji')), `${label}: tengok ke belakang untuk saringan gabungan tidak tampil`);
+        await page.locator('#f-sektor').selectOption('Energi');
+        await page.locator('#ring button[data-sieve="murah-lolos"]').click();
+        const coins = page.locator('#tbl tbody tr.coin');
+        check((await coins.count()) === 1 && (await coins.first().getAttribute('data-code')) === 'AAAA' && (await page.locator('#f-saring').inputValue()) === 'murah-lolos' && (await page.locator('#f-sektor').inputValue()) === '', `${label}: tombol saringan di petak ringkasan salah`);
+        check(/Murah \+ laporan lolos semua/.test(await t('#saring-note')) && /bukan daftar beli/.test(await t('#saring-note')) && /terlalu sedikit|tengok ke belakang/.test(await t('#saring-note')), `${label}: keterangan saringan gabungan tidak lengkap`);
+        await page.locator('#f-saring').selectOption('murah-lemah');
+        check((await coins.count()) === 0 && /Tidak ada saham yang cocok/.test(await t('#tbl')) && /0 dari 5 saham/.test(await t('#tbl-sub')), `${label}: saringan tanpa hasil tidak dijelaskan`);
+        await page.locator('#f-saring').selectOption('tiga');
+        check((await coins.count()) === 0 && /Tiga syarat sekaligus/.test(await t('#saring-note')), `${label}: saringan tiga syarat salah`);
+        await page.locator('#saring-note button[data-sieve=""]').click();
+        check((await coins.count()) === data.stocks.length && (await page.locator('#saring-note').isHidden()) && (await page.locator('#f-saring').inputValue()) === '', `${label}: “Tampilkan semua” tidak menghapus saringan`);
         check((await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, `${label}: halaman melebar ke samping`);
         check(!reqs.length, `${label}: halaman membuka koneksi (${reqs[0]})`);
         check(!errs.length, `${label}: galat konsol (${errs[0]})`);
@@ -102,4 +122,4 @@ for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], 
 await browser.close();
 fs.rmSync(dir, { recursive: true, force: true });
 if (fails.length) { console.error('UJI ASAP SAHAM GAGAL:\n  ' + fails.join('\n  ')); process.exit(1); }
-console.log('Uji asap halaman saham lulus (layar lebar dan ponsel, dengan dan tanpa laporan keuangan).');
+console.log('Uji asap halaman saham lulus (layar lebar dan ponsel, dengan dan tanpa laporan keuangan, termasuk saringan gabungan).');

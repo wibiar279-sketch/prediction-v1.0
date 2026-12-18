@@ -10,7 +10,7 @@ import { BLN, nf, pct } from '../core/numfmt.js';
 import { lsGet, lsSet } from '../core/storage.js';
 import { fin } from '../core/util.js';
 import { EQ, analyze, at, backtest, cheapness, episodes, labelOf, maSeries, median, ret, weekMonday, zoneOf } from '../domain/equity.js';
-import { FN, fundamentals, isoDay, lookBack, readingOf } from '../domain/fundamental.js';
+import { FN, SIEVES, fundamentals, isoDay, lookBack, readingOf, sieve, sieveNeedsFund } from '../domain/fundamental.js';
 import { plotXY } from './plot.js';
 
 const THEMES = ['gelap', 'terang'], SORTS = ['harga', 'jejak', 'dividen', 'laporan', 'abjad'], RANGES = [260, 520, 0];
@@ -20,6 +20,7 @@ const ZONE = { murah: { t: 'Murah', c: 'acc' }, wajar: { t: 'Wajar', c: 'wait' }
 const TONE = { up: 'ok', warn: 'wrn', dn: 'no', acc: 'acc', mute: 'wait' };
 const GRADE = { lolos: ['ok', 'Lolos semua'], campuran: ['wrn', 'Campuran'], lemah: ['no', 'Lemah'], kurang: ['wait', 'Data kurang'] };
 const PER_WHY = { rugi: '12 bulan terakhir rugi', split: `ada stock split dalam ${FN.SPLIT_DAYS} hari terakhir; angka per saham di sumber belum tentu sudah disesuaikan`, ragu: `dua cara hitung berselisih lebih dari ${FN.TOL * 100}% atau hasilnya tidak masuk akal, jadi tidak ditulis`, tipis: `labanya terlalu tipis: PER di atas ${FN.PER_MAX}×`, kurs: 'kurs mata uang laporannya tidak ada', tanpa: 'laba per saham tidak ada di sumber' };
+const SIEVE = { '': 'Semua saham', murah: 'Murah', 'murah-kuat': 'Murah + rekam jejak kuat', 'murah-lolos': 'Murah + laporan lolos semua', 'murah-lemah': 'Murah + laporan lemah', tiga: 'Murah + lolos semua + rekam jejak kuat' };
 const VERDICT = { terdukung: ['ok', 'Didukung data'], terbantah: ['no', 'Terbantah'], 'tidak-jelas': ['wrn', 'Tidak jelas'], 'kurang-data': ['wait', 'Data kurang'] };
 
 let D, A, B, BT, LB, V, KEY, HAS;
@@ -43,6 +44,7 @@ const stmt = (v, cur) => { if (!fin(v)) return '–'; const a = Math.abs(v), p =
 const isoStr = (iso) => dayStr(isoDay(iso)), isoMon = (iso) => { const d = new Date(isoDay(iso) * 864e5); return BLN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); }, times = (x, d = 1) => (fin(x) ? nf(x, d) + '×' : '–');
 const gradeChip = (f) => (!f ? '<span class="mute">–</span>' : f.grade === 'kurang' ? chip('wait', 'kurang') : `<span class="chip ${GRADE[f.grade][0]}" title="${esc(GRADE[f.grade][1])}: lolos ${f.pass} dari ${f.of} pemeriksaan laporan keuangan">${f.pass}/${f.of}</span>`);
 const save = () => lsSet(KEY, V);
+const sieveBtn = (key) => `<div class="mt4"><button type="button" class="btn" data-sieve="${key}">Tampilkan di tabel</button></div>`;
 
 // ---------- kepala halaman ----------
 function renderHead() {
@@ -74,10 +76,10 @@ function renderSummary() {
         tile(esc(b.name), `<span class="num">${nf(b.last, 0)}</span>`, `1 tahun <span class="num ${cls(B.r1)}">${p0(B.r1)}</span> • 5 tahun <span class="num ${cls(B.r5)}">${p0(B.r5)}</span>`),
         tile(`Harga ${esc(b.name)} terhadap sejarahnya`, zoneChip(z), ch ? `Lebih murah daripada sekarang pada <span class="num">${share(ch.pctl)}</span> minggu sejak ${wkStr(b.w0 + EQ.MA - 1)}. Zona murah: di bawah <span class="num">${nf(ch.cheapBelow, 0)}</span>.` : 'Riwayat belum cukup.'),
         tile('Sebaran saham', `<span class="num">${nM}</span> murah • <span class="num">${nW}</span> wajar • <span class="num">${nD}</span> mahal`, `dari ${rated.length} saham yang riwayatnya cukup` + (A.length > rated.length ? `; ${A.length - rated.length} lainnya terlalu baru untuk dinilai` : '')),
-        tile('Murah dan rekam jejak kuat', `<span class="num">${strongCheap.length}</span> saham`, strongCheap.length ? esc(strongCheap.map((a) => a.code).join(', ')) : `Tidak ada saham murah yang mengalahkan ${esc(b.name)} di ketiga rentang`),
+        tile('Murah dan rekam jejak kuat', `<span class="num">${strongCheap.length}</span> saham`, strongCheap.length ? esc(strongCheap.map((a) => a.code).join(', ')) + sieveBtn('murah-kuat') : `Tidak ada saham murah yang mengalahkan ${esc(b.name)} di ketiga rentang`),
         ...(HAS ? (() => {
-            const cheap = rated.filter((a) => a.zone === 'murah'), by = (g) => cheap.filter((a) => a.fn && a.fn.grade === g), ok = by('lolos'), bad = by('lemah'), codes = (l, none) => (l.length ? esc(l.map((a) => a.code).join(', ')) : none);
-            return [tile('Murah, laporan keuangan lolos semua', `<span class="num">${ok.length}</span> saham`, codes(ok, 'Tidak ada saham murah yang lolos semua pemeriksaan')), tile('Murah, laporan keuangan lemah', `<span class="num">${bad.length}</span> saham`, codes(bad, 'Tidak ada saham murah yang laporannya lemah'))];
+            const cheap = rated.filter((a) => a.zone === 'murah'), by = (g) => cheap.filter((a) => a.fn && a.fn.grade === g), ok = by('lolos'), bad = by('lemah'), codes = (l, none, key) => (l.length ? esc(l.map((a) => a.code).join(', ')) + sieveBtn(key) : none);
+            return [tile('Murah, laporan keuangan lolos semua', `<span class="num">${ok.length}</span> saham`, codes(ok, 'Tidak ada saham murah yang lolos semua pemeriksaan', 'murah-lolos')), tile('Murah, laporan keuangan lemah', `<span class="num">${bad.length}</span> saham`, codes(bad, 'Tidak ada saham murah yang laporannya lemah', 'murah-lemah'))];
         })() : []),
     ].join(''));
     $('ring').classList.toggle('t3', HAS);
@@ -99,7 +101,7 @@ function renderSummary() {
 
 // ---------- daftar saham ----------
 function sorted() {
-    const list = A.filter((a) => !V.sector || a.sector === V.sector), last = (v, sign) => (fin(v) ? v * sign : Infinity);
+    const list = A.filter((a) => (!V.sector || a.sector === V.sector) && sieve(a, V.sieve)), last = (v, sign) => (fin(v) ? v * sign : Infinity);
     const key = { harga: (a) => last(a.ch && a.ch.pctl, 1), jejak: (a) => last(a.tr.x5, -1), dividen: (a) => last(a.dy, -1), laporan: (a) => (a.fn && a.fn.grade !== 'kurang' ? -a.fn.pass / a.fn.of : Infinity), abjad: () => 0 }[V.sort];
     // Urutan "laporan": yang lolos paling banyak di atas; di antara yang sama, yang paling murah terhadap sejarahnya dulu.
     return list.sort((p, q) => key(p) - key(q) || (V.sort === 'laporan' ? last(p.ch && p.ch.pctl, 1) - last(q.ch && q.ch.pctl, 1) : 0) || p.code.localeCompare(q.code));
@@ -115,10 +117,28 @@ function renderTable() {
             <td class="num r ${cls(a.tr.x5)}">${p0(a.tr.x5)}</td><td class="hm">${a.tr.of ? `<span class="num">${a.tr.wins} dari ${a.tr.of}</span> rentang` : '<span class="mute">–</span>'}</td>
             <td class="num r hm">${p0(a.dd)}</td><td class="num r hm">${yieldTxt(a.dy, '–')}</td>${HAS ? `<td class="num r hm">${a.fn && a.fn.per != null ? times(a.fn.per) : a.fn && a.fn.perWhy === 'rugi' ? '<span class="mute">rugi</span>' : '–'}</td><td>${gradeChip(a.fn)}</td>` : ''}<td class="hm">${chip(TONE[lb.tone], lb.text)}</td></tr>`;
     }).join('');
-    setHtml('tbl', head + '<tbody>' + body + '</tbody>');
-    setText('tbl-sub', `${rows.length} saham. Klik satu baris untuk rinciannya. Kolom “Keadaan” menggabungkan harga dan rekam jejak; itu keterangan, bukan anjuran.${HAS ? ' Kolom “Laporan” = berapa pemeriksaan laporan keuangan yang lolos.' : ''}`);
+    setHtml('tbl', head + '<tbody>' + (body || `<tr><td colspan="${HAS ? 11 : 9}" class="ink2" style="padding:14px 8px">Tidak ada saham yang cocok dengan saringan “${esc(SIEVE[V.sieve])}”${V.sector ? ' di sektor ' + esc(V.sector) : ''} saat ini. Itu keadaan yang wajar, bukan galat.</td></tr>`) + '</tbody>');
+    renderSieveNote();
+    setText('tbl-sub', `${V.sieve || V.sector ? `${rows.length} dari ${A.length} saham cocok dengan saringan` : `${rows.length} saham`}. Klik satu baris untuk rinciannya. Kolom “Keadaan” menggabungkan harga dan rekam jejak; itu keterangan, bukan anjuran.${HAS ? ' Kolom “Laporan” = berapa pemeriksaan laporan keuangan yang lolos.' : ''}`);
     setText('tbl-note', `Daftar saham: ${D.universe} “vs ${D.bench.name} 5 th” = hasil harga saham dibagi hasil ${D.bench.name} pada rentang yang sama; +10% berarti uang di saham ini menjadi 1,10× uang di indeks. “Dari puncak” = jarak dari penutupan mingguan tertinggi dalam data.`);
     document.querySelectorAll('#sort [data-sort]').forEach((b) => b.classList.toggle('on', b.getAttribute('data-sort') === V.sort));
+}
+
+// Keterangan di atas tabel selama saringan gabungan aktif: apa arti saringan itu, dan apa kata tengok ke belakang tentang gabungan yang sama.
+function renderSieveNote() {
+    const el = $('saring-note'), k = V.sieve, bn = esc(D.bench.name);
+    $('f-saring').value = k; $('f-sektor').value = V.sector;
+    el.hidden = !k; if (!k) { setHtml('saring-note', ''); return; }
+    let more;
+    if (sieveNeedsFund(k)) {
+        const c = LB && LB.cheap, r = (key) => (c ? c.rows.find((x) => x.key === key) : null), ok = r('lolos'), bad = r('lemah');
+        more = !c || !c.n ? 'Gabungan ini belum bisa ditengok ke belakang di pasar ini.'
+            : c.edge == null ? `Satu kali tengok ke belakang di pasar ini hanya menemukan ${nf(ok.n)} saham yang saat itu murah dan lolos semua, dan ${nf(bad.n)} yang murah dan lemah: terlalu sedikit untuk dibandingkan.`
+                : `Satu kali tengok ke belakang di pasar ini: dari saham yang saat itu murah, yang laporannya lolos semua (${nf(ok.n)} saham) hasil tengahnya <span class="num">${p0(ok.median)}</span> terhadap ${bn}, yang lemah (${nf(bad.n)} saham) <span class="num">${p0(bad.median)}</span>.`;
+        more += ' Gabungan dua ukuran tidak menjadi lebih terbukti karena digabung; rinciannya ada di <a href="#lap-uji">bagian Uji mundur</a>.' + (k === 'tiga' ? ' Tiga syarat sekaligus hampir selalu menyisakan sedikit saham: sedikit bukan berarti terpilih dengan baik.' : '');
+    } else more = k === 'murah' ? 'Apakah “murah terhadap sejarahnya sendiri” pernah berarti sesuatu di pasar ini ada di Klaim 1 dan Klaim 2 pada <a href="#sec-uji">bagian Uji mundur</a>.'
+        : `Rekam jejak kuat = mengalahkan ${bn} pada rentang 3, 5, dan 10 tahun yang datanya ada. Itu catatan masa lalu; lihat Klaim 2 pada <a href="#sec-uji">bagian Uji mundur</a>.`;
+    setHtml('saring-note', `<div class="row between wrapf" style="gap:8px"><p style="flex:1 1 280px;margin:0"><b>Saringan: ${esc(SIEVE[k])}.</b> Saringan hanya memilih baris yang tampil; ini bukan daftar beli. ${more}</p><button type="button" class="btn" data-sieve="">Tampilkan semua</button></div>`);
 }
 
 // ---------- rincian satu saham ----------
@@ -266,7 +286,21 @@ function lookBackBlock(bn) {
         <p class="sub">Tiap emiten digolongkan hanya dari tahun-tahun buku sebelum yang terakhir, lalu dicatat hasil harganya terhadap ${bn} sejak ${nf(FN.LAG)} minggu sesudah tutup buku itu sampai data terakhir (nilai tengah ${nf(LB.weeks)} minggu). ${nf(LB.n)} saham, satu periode.</p>
         ${LB.n ? `<div style="overflow-x:auto"><table class="plain-table mt8"><thead><tr><th>Golongan laporan saat itu</th><th class="r">Saham</th><th class="r">Hasil tengah vs ${bn}</th><th class="r">Mengalahkan ${bn}</th></tr></thead><tbody>${LB.rows.map(row).join('')}</tbody></table></div>
         <p class="flag a">${esc(read)}</p>
+        ${cheapBlock(bn, row)}
         <p class="small mute mt8">Kenapa angka ini pun terlalu bagus untuk golongan “lemah”: emiten lemah yang sudah bangkrut atau keluar bursa tidak ada di daftar, dan angka laporannya adalah angka yang diketahui hari ini, termasuk penyajian kembali.</p>` : '<p class="ink2 mt4">Belum ada emiten dengan cukup tahun buku untuk ditengok ke belakang.</p>'}`;
+}
+
+// Saringan gabungan (murah + golongan laporan) pada tengok ke belakang yang sama. Jumlah sahamnya kecil, dan itu ditulis.
+function cheapBlock(bn, row) {
+    const c = LB.cheap; if (!c) return '';
+    const read = !c.n ? 'Pada minggu-minggu itu tidak ada saham di daftar ini yang berada di zona murah.'
+        : c.edge == null ? `Kurang dari ${nf(FN.MIN_GROUP)} saham di golongan “lolos semua” atau “lemah”, jadi gabungan ini tidak bisa dibandingkan di pasar ini.`
+            : c.edge > 0.005 ? `Di antara saham yang saat itu murah, yang lolos semua hasil tengahnya ${p0(c.edge)} di atas yang lemah. Jumlah sahamnya kecil dan periodenya satu: ini catatan, bukan bukti.`
+                : `Di antara saham yang saat itu murah, yang lolos semua tidak lebih baik daripada yang lemah (selisih hasil tengah ${p0(c.edge)}). Saringan “murah + lolos semua” memilih usaha yang tidak rapuh, bukan saham yang akan naik lebih tinggi.`;
+    return `<h3 class="mt16" id="lap-gab">Digabung dengan harga: hanya saham yang saat itu berada di zona murah</h3>
+        <p class="sub">Ini saringan gabungan di daftar saham, ditengok ke belakang pada periode yang sama. “Murah” dinilai hanya dari data sampai minggu awal periode itu. ${nf(c.n)} saham.</p>
+        ${c.n ? `<div style="overflow-x:auto"><table class="plain-table mt8"><thead><tr><th>Murah, dan golongan laporan saat itu</th><th class="r">Saham</th><th class="r">Hasil tengah vs ${bn}</th><th class="r">Mengalahkan ${bn}</th></tr></thead><tbody>${c.rows.map(row).join('')}</tbody></table></div>` : ''}
+        <p class="flag a">${esc(read)}</p>`;
 }
 
 // ---------- tentang ----------
@@ -301,7 +335,7 @@ function renderAll() { renderHead(); renderSummary(); renderTable(); renderDetai
 export function boot(data) {
     D = data; KEY = 'i2s_' + D.market + '_v1';
     const st = lsGet(KEY, {}) || {};
-    V = { theme: THEMES.includes(st.theme) ? st.theme : 'gelap', sort: SORTS.includes(st.sort) ? st.sort : 'harga', range: RANGES.includes(st.range) ? st.range : 520, sector: '', sel: typeof st.sel === 'string' ? st.sel : '' };
+    V = { theme: THEMES.includes(st.theme) ? st.theme : 'gelap', sort: SORTS.includes(st.sort) ? st.sort : 'harga', range: RANGES.includes(st.range) ? st.range : 520, sector: '', sieve: '', sel: typeof st.sel === 'string' ? st.sel : '' };
     A = D.stocks.map((s) => analyze(s, D.bench, D.lastDay));
     HAS = !!(D.fund && D.fund.stocks && Object.keys(D.fund.stocks).length);
     if (HAS) {
@@ -316,12 +350,16 @@ export function boot(data) {
     if (!info(V.sel)) V.sel = (sorted()[0] || {}).code || '';
     const sectors = [...new Set(A.map((a) => a.sector))].sort();
     setHtml('f-sektor', '<option value="">Semua sektor</option>' + sectors.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join(''));
+    setHtml('f-saring', SIEVES.filter((k) => HAS || !sieveNeedsFund(k)).map((k) => `<option value="${k}">${esc(SIEVE[k])}${k ? ' (' + A.filter((a) => sieve(a, k)).length + ')' : ''}</option>`).join(''));
     renderAll();
 
     const pickRow = (e) => { const el = e.target.closest('[data-code]'); if (!el) return; V.sel = el.getAttribute('data-code'); save(); renderTable(); renderDetail(); if (e.target.closest('.symb') || window.innerWidth < 1040) $('det').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     $('tbl').addEventListener('click', pickRow);
     $('sort').addEventListener('click', (e) => { const b = e.target.closest('[data-sort]'); if (!b || !SORTS.includes(b.getAttribute('data-sort'))) return; V.sort = b.getAttribute('data-sort'); save(); renderTable(); });
     $('f-sektor').addEventListener('change', (e) => { V.sector = e.target.value; renderTable(); });
+    $('f-saring').addEventListener('change', (e) => { V.sieve = SIEVES.includes(e.target.value) ? e.target.value : ''; renderTable(); });
+    // Tombol saringan di petak ringkasan dan di keterangan saringan. Dari petak: sektor dikosongkan supaya jumlah baris sama dengan angka di petak.
+    document.addEventListener('click', (e) => { const b = e.target.closest('button[data-sieve]'); if (!b) return; const k = b.getAttribute('data-sieve'); if (!SIEVES.includes(k) || (sieveNeedsFund(k) && !HAS)) return; V.sieve = k; if (k) V.sector = ''; renderTable(); if (k) $('sec-saham').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     $('det').addEventListener('click', (e) => { const b = e.target.closest('[data-range]'); if (!b) return; const r = Number(b.getAttribute('data-range')); if (!RANGES.includes(r)) return; V.range = r; save(); renderDetail(); });
     $('themes').addEventListener('click', (e) => { const b = e.target.closest('[data-theme-btn]'); if (!b || !THEMES.includes(b.getAttribute('data-theme-btn'))) return; V.theme = b.getAttribute('data-theme-btn'); save(); renderHead(); drawCharts(); });
     let timer = 0; window.addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(drawCharts, 120); });

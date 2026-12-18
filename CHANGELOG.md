@@ -1,5 +1,45 @@
 # Riwayat perubahan
 
+## 2.10.0 — 18 Des 2026
+
+### Ditambah
+- **Saringan gabungan di daftar saham** (semua halaman saham). Satu pilihan di atas tabel menyisakan hanya saham yang
+  memenuhi beberapa syarat sekaligus: "Murah", "Murah + rekam jejak kuat", "Murah + laporan lolos semua", "Murah +
+  laporan lemah", dan "Murah + lolos semua + rekam jejak kuat". Tiap pilihan menulis jumlah sahamnya. Pilihan yang butuh
+  laporan keuangan tidak ditawarkan bila datanya tidak ada.
+- **Tombol "Tampilkan di tabel"** di tiga petak ringkasan (murah + rekam jejak kuat, murah + laporan lolos semua, murah +
+  laporan lemah) memasang saringan yang sama dan membawa ke tabel.
+- **Keterangan yang ikut tampil selama saringan aktif**: apa arti saringan itu, kalimat "ini bukan daftar beli", hasil
+  tengok ke belakang untuk gabungan yang sama di pasar itu, dan tombol "Tampilkan semua". Saringan tanpa hasil menulis
+  bahwa itu keadaan wajar, bukan galat.
+- **Tengok ke belakang untuk saringan gabungan** (bagian Uji mundur, "Digabung dengan harga"): dari periode yang sama
+  dengan tengok ke belakang laporan keuangan, hanya saham yang **saat itu** berada di zona murah (dinilai dari data sampai
+  minggu itu saja). Hasil per 18 Des 2026, hasil tengah terhadap indeks:
+
+  | Pasar | Murah + lolos semua: saham | hasil tengah | Murah + lemah: saham | hasil tengah | Selisih |
+  |---|---|---|---|---|---|
+  | IDX | 15 | −13% | 6 | +42% | −55% |
+  | USA | 11 | +9% | 4 | −9% | terlalu sedikit |
+  | Kanada | 6 | −2% | 5 | −19% | +17% |
+  | Australia | 6 | +12% | 5 | +19% | −7% |
+  | Singapura | 0 | – | 3 | −3% | terlalu sedikit |
+  | Inggris | 2 | +3% | 8 | +5% | terlalu sedikit |
+  | Jerman | 3 | −11% | 8 | −10% | terlalu sedikit |
+  | Jepang | 5 | −9% | 2 | −24% | terlalu sedikit |
+  | Hong Kong | 8 | +1% | 3 | −32% | terlalu sedikit |
+  | India | 9 | −19% | 1 | +24% | terlalu sedikit |
+  | Sepuluh pasar digabung | 65 | −5% | 45 | +3% | −8% |
+
+  Bacaan jujurnya: **menggabungkan "murah" dengan "lolos semua" tidak menghasilkan harga yang lebih baik pada periode
+  ini.** Hanya tiga pasar yang punya cukup saham untuk dibandingkan, dan dua di antaranya berlawanan arah dengan harapan.
+  Saringan ini memilih usaha yang tidak rapuh di harga yang rendah terhadap sejarahnya; ia tidak meramal hasil.
+
+### Batas yang diketahui
+- Saringan tidak diingat sesudah halaman dimuat ulang (sama seperti saringan sektor), supaya daftar tidak diam-diam
+  terpotong saat halaman dibuka lagi.
+- Jumlah saham pada tengok ke belakang gabungan kecil (0 sampai 15 per golongan per pasar), satu periode, dan memakai
+  daftar saham hari ini. Itu catatan, bukan bukti ke arah mana pun.
+
 ## 2.9.0 — 18 Des 2026
 
 ### Ditambah

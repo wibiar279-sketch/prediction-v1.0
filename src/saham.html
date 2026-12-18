@@ -57,6 +57,8 @@
         <div class="row between wrapf">
             <div><h2>Saham</h2><p id="tbl-sub" class="sub"></p></div>
             <div class="row wrapf" style="gap:8px">
+                <label class="sr" for="f-saring">Saringan</label>
+                <select id="f-saring" style="width:auto;max-width:100%"></select>
                 <label class="sr" for="f-sektor">Sektor</label>
                 <select id="f-sektor" style="width:auto"></select>
                 <div class="seg" id="sort" role="group" aria-label="Urutkan">
@@ -68,6 +70,7 @@
                 </div>
             </div>
         </div>
+        <div id="saring-note" class="flag a mt8" role="status" hidden></div>
         <div class="scroll-y mt12" style="max-height:560px"><table id="tbl"></table></div>
         <p class="small mute mt8" id="tbl-note"></p>
     </section>

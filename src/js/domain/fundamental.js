@@ -8,7 +8,7 @@
 //  mencatat kapan tiap angka terbit. Jadi ini pemeriksaan kewajaran, bukan sinyal yang terbukti.
 // ====================================================================
 import { fin } from '../core/util.js';
-import { at, lastW, median } from './equity.js';
+import { EQ, at, lastW, median, pctlSeries } from './equity.js';
 
 export const FN = { LAG: 17, MIN_GROUP: 5, ROE: 0.08, DEBT: 1, KEEP: 0.7, TOL: 0.2, PER_MIN: 1.5, PER_MAX: 300, PBV_MIN: 0.05, SPLIT_DAYS: 90, STALE: 550, MIN_CHECKS: 3, PAYOUT: 1 };
 // Bank, asuransi, dan lembaga keuangan: utang adalah bahan baku usahanya dan arus kas bebas tidak bermakna sama, jadi dua pemeriksaan itu dilewati.
@@ -102,15 +102,29 @@ export function readingOf(zone, grade) {
 //  hanya satu periode; angkanya angka yang diketahui HARI INI (penyajian kembali ikut terbawa); dan daftar sahamnya daftar hari ini,
 //  jadi emiten lemah yang sudah bangkrut atau keluar bursa tidak ikut dan golongan "lemah" tampak lebih baik daripada kenyataan.
 export function lookBack(stocks, bench, fundStocks) {
-    const g = { lolos: [], campuran: [], lemah: [] }, spans = [];
+    const g = { lolos: [], campuran: [], lemah: [] }, cheap = { lolos: [], campuran: [], lemah: [] }, spans = [];
     for (const s of stocks) {
         const f = fundStocks[s.code]; if (!f || !Array.isArray(f.fy) || f.fy.length < 3) continue;
         const past = { cur: f.cur, fy: f.fy.slice(0, -1), ttm: null, bs: null }, L = past.fy[past.fy.length - 1], w = Math.floor((isoDay(L.d) + 3) / 7) + FN.LAG, end = lastW(s);
         const key = gradeOf(checks(past, s.sector), past, isoDay(L.d)).key, a = at(s, w), b = at(bench, w), a1 = at(s, end), b1 = at(bench, end);
         if (!g[key] || !(a > 0) || !(b > 0) || !(a1 > 0) || !(b1 > 0) || end - w < 26) continue;
-        g[key].push(a1 / a / (b1 / b) - 1); spans.push(end - w);
+        const x = a1 / a / (b1 / b) - 1, p = pctlSeries(s.c)[w - s.w0];   // p: seberapa murah PADA minggu itu, dari data sampai minggu itu saja
+        g[key].push(x); spans.push(end - w);
+        if (p != null && p <= EQ.CHEAP) cheap[key].push(x);
     }
-    const rows = Object.entries(g).map(([key, x]) => ({ key, n: x.length, median: median(x), hit: x.length ? x.filter((v) => v > 0).length / x.length : null }));
-    const enough = g.lolos.length >= FN.MIN_GROUP && g.lemah.length >= FN.MIN_GROUP;
-    return { rows, n: spans.length, weeks: median(spans), edge: enough ? median(g.lolos) - median(g.lemah) : null };
+    const sum = (o) => Object.entries(o).map(([key, x]) => ({ key, n: x.length, median: median(x), hit: x.length ? x.filter((v) => v > 0).length / x.length : null }));
+    const edge = (o) => (o.lolos.length >= FN.MIN_GROUP && o.lemah.length >= FN.MIN_GROUP ? median(o.lolos) - median(o.lemah) : null);
+    // cheap = saringan gabungan ditengok ke belakang: hanya saham yang saat itu berada di zona murah.
+    return { rows: sum(g), n: spans.length, weeks: median(spans), edge: edge(g), cheap: { rows: sum(cheap), n: cheap.lolos.length + cheap.campuran.length + cheap.lemah.length, edge: edge(cheap) } };
+}
+
+// Saringan gabungan untuk daftar saham: harga terhadap sejarahnya × rekam jejak × laporan keuangan.
+//  Saringan hanya memilih baris yang tampil. Ia tidak menilai, dan syarat yang digabung tidak menjadi lebih terbukti karena digabung.
+export const SIEVES = ['', 'murah', 'murah-kuat', 'murah-lolos', 'murah-lemah', 'tiga'];
+export const sieveNeedsFund = (key) => key === 'murah-lolos' || key === 'murah-lemah' || key === 'tiga';
+export function sieve(a, key) {
+    if (!key) return true;
+    if (!SIEVES.includes(key) || a.zone !== 'murah') return false;
+    const g = a.fn ? a.fn.grade : null;
+    return key === 'murah' || (key === 'murah-kuat' && a.rec === 'kuat') || (key === 'murah-lolos' && g === 'lolos') || (key === 'murah-lemah' && g === 'lemah') || (key === 'tiga' && g === 'lolos' && a.rec === 'kuat');
 }
