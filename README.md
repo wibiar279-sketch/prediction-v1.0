@@ -1,9 +1,15 @@
-# i2 — meja kripto jangka panjang
+# i2 — meja kripto jangka panjang, dan halaman saham per pasar
 
-Alat bantu berpikir untuk investor perorangan yang berniat memegang koin 5–10 tahun, dengan Bitcoin sebagai patokan.
-Hasil akhirnya **satu berkas HTML mandiri** (`dist/index.html`): tanpa server, tanpa skrip dari luar, bisa dibuka langsung dari disk.
+Alat bantu berpikir untuk investor perorangan yang berniat memegang aset bertahun-tahun. Tiap halaman adalah **satu
+berkas HTML mandiri**: tanpa server, tanpa skrip dari luar, bisa dibuka langsung dari disk.
 
-> Bukan nasihat keuangan dan bukan jaminan untung. Kripto bisa turun 75% atau lebih, dan sebagian besar koin akhirnya mati.
+| Berkas | Isi | Patokan |
+|---|---|---|
+| `dist/index.html` | Kripto: koin untuk dipegang 5–10 tahun | Bitcoin |
+| `dist/saham-idx.html` | Saham Bursa Efek Indonesia (percobaan pertama) | IHSG |
+
+> Bukan nasihat keuangan dan bukan jaminan untung. Kripto bisa turun 75% atau lebih, dan sebagian besar koin akhirnya
+> mati. Saham bisa turun lebih dari separuh dan bertahun-tahun tidak kembali.
 
 ## Cara pakai
 
@@ -14,8 +20,8 @@ tanpa AI dan tanpa kunci apa pun. AI bersifat opsional: tempel kunci Claude API 
 
 | Cara | Alamat | Kapan berubah |
 |---|---|---|
-| Berkas unduhan | `dist/index.html` di perangkat Anda | Tidak pernah, sampai diunduh ulang |
-| Alamat web (GitHub Pages) | `https://wibiar279-sketch.github.io/prediction-v1.0/` | Tiap cabang `main` berubah dan lolos pemeriksaan |
+| Berkas unduhan | `dist/index.html`, `dist/saham-idx.html` di perangkat Anda | Tidak pernah, sampai diunduh ulang |
+| Alamat web (GitHub Pages) | `https://wibiar279-sketch.github.io/prediction-v1.0/` (kripto) dan `…/saham-idx.html` (saham) | Tiap cabang `main` berubah dan lolos pemeriksaan; halaman saham juga tiap malam hari bursa |
 
 Alamat web baru hidup setelah dua langkah sekali saja oleh pemilik repo:
 
@@ -56,11 +62,51 @@ Browser tidak punya qubit. Yang dijalankan adalah tiruan vektor keadaan di prose
 
 Tidak ada angka lab yang masuk saringan, skor, putusan, meja risiko, atau AI. Kalimat hasilnya mengikuti angka terukur.
 
+## Halaman saham per pasar
+
+Satu pasar = satu berkas HTML (`dist/saham-<pasar>.html`), supaya tiap pasar punya indeks pembanding, mata uang, dan
+daftar sahamnya sendiri. Yang sudah ada: **IDX**. Halaman saham menjawab dua pertanyaan secara terpisah:
+
+1. **Harga:** dibanding sejarahnya sendiri, saham ini sedang murah atau mahal? Ukurannya harga dibagi rata-rata 200
+   minggu, lalu dicari persentilnya dalam seluruh sejarah nisbah itu. 20% terendah = "murah", 20% tertinggi = "mahal".
+2. **Rekam jejak:** dalam 3, 5, dan 10 tahun, hasil harganya mengalahkan indeks pasarnya atau tidak?
+
+Lalu halaman itu **menguji dirinya sendiri**: bagian "Uji mundur" memeriksa, tanpa mengintip ke depan, apakah "murah"
+menurut ukuran (1) pernah berarti sesuatu di pasar itu. Hasilnya ditulis apa adanya, termasuk bila tidak mendukung.
+
+**Kenapa datanya tidak diambil dari browser seperti kripto.** Tidak ada sumber harga saham gratis yang mengizinkan
+permintaan langsung dari halaman web tanpa kunci. Jadi pengambilan data dipindah ke GitHub Actions:
+
+```
+markets/idx.json ──► tools/market/fetch.mjs ──► data/idx.json ──► build.mjs ──► dist/saham-idx.html
+ (daftar saham,       (GitHub Actions, tiap       (penutupan         (data ditanam     (tidak membuka koneksi
+  indeks pembanding)   malam hari bursa)           mingguan 20 th)    ke dalam HTML)    ke mana pun)
+```
+
+Alur `.github/workflows/market-data.yml` berjalan tiap malam hari bursa di cabang `main`, menyimpan data dan halaman
+yang berubah ke repositori, lalu memanggil alur penerbitan Pages. Bila sumber menolak, data terakhir yang baik tetap
+dipakai dan kepala halaman menulis umur datanya.
+
+**Menambah pasar** (misalnya AS atau Kanada): buat `markets/<pasar>.json` (akhiran simbol, indeks pembanding, daftar
+saham), tambahkan satu langkah `node tools/market/fetch.mjs <pasar>` di alur data, lalu build. Tidak ada kode halaman
+yang perlu diubah.
+
+**Batas yang harus diketahui sebelum memakainya:**
+
+- Sumbernya titik data tidak resmi Yahoo Finance. Bisa salah, terlambat, atau berhenti kapan saja, dan ketentuannya
+  untuk pemakaian pribadi. Repositori dan alamat web ini publik; menerbitkan ulang datanya adalah keputusan pemilik repo.
+- Penyesuaian stock split dari sumber kadang keliru. Titik yang jelas salah (melompat lalu langsung kembali) ditambal
+  otomatis; lompatan yang menetap ditandai "data ?" dan sahamnya tidak ikut uji mundur.
+- **Tidak ada laporan keuangan.** "Harga bagus" di halaman ini hanya berarti "rendah dibanding masa lalunya sendiri".
+- Daftar sahamnya dipilih tangan dan berisi saham yang masih ada hari ini, jadi uji mundurnya terlalu optimistis.
+- Dividen tidak dihitung dalam hasil, hanya ditampilkan sebagai imbal 12 bulan terakhir.
+
 ## Struktur repo
 
 ```
 src/
-  index.html          kerangka halaman (tempat {{CSP}}, {{CSS}}, {{JS}} diisi saat build)
+  index.html          kerangka halaman kripto (tempat {{CSP}}, {{CSS}}, {{JS}} diisi saat build)
+  saham.html          kerangka halaman saham (sama, ditambah {{DATA}} dan {{TITLE}})
   styles/             tokens → base → layout → components → charts → sections
   fonts/              Plus Jakarta Sans, DM Mono (ditanam sebagai base64 saat build)
   js/
@@ -73,19 +119,23 @@ src/
     data/             pemuat: pasar, riwayat mingguan, candle multi-rentang + WebSocket, fundamental, makro
     ai/               klien Claude (streaming SSE), anggaran, prompt, riset dua langkah, fakta makro
     ui/               tiap bagian halaman + grafik kanvas
-    main.js           penyambung peristiwa dan titik mulai
+    main.js           penyambung peristiwa dan titik mulai halaman kripto
+    saham.js          titik mulai halaman saham (hitungan: domain/equity.js; tampilan: ui/equity.js)
     selftest.js       61 uji hitungan yang bisa dijalankan dari halaman ("Uji diri")
-tests/                uji unit (node:test) untuk ramalan, risiko, kuantum, AI/SSE, inti
-tools/                check-layers (penjaga arsitektur), smoke (Chromium + jaringan tiruan), mock-network,
-                      backtest/ (uji mundur skor; hasilnya ditanam lewat src/js/content/backtest.js)
+markets/              satu berkas per pasar saham: indeks pembanding, akhiran simbol, daftar saham
+data/                 potret harga per pasar (ditulis GitHub Actions; jangan disunting tangan)
+tests/                uji unit (node:test) untuk ramalan, risiko, kuantum, AI/SSE, inti, saham, pengolah data pasar
+tools/                check-layers (penjaga arsitektur), smoke dan smoke-saham (Chromium), mock-network,
+                      backtest/ (uji mundur skor kripto; hasilnya ditanam lewat src/js/content/backtest.js),
+                      market/ (pengambil dan pembersih harga saham)
 research/             cara, hasil, dan batas uji mundur (README.md) + hasil lengkap (backtest-result.json)
-build.mjs             esbuild → satu berkas; menghitung hash CSP
-dist/index.html       hasil build (ikut di-commit supaya bisa langsung dibuka)
+build.mjs             esbuild → satu berkas per halaman; menghitung hash CSP
+dist/                 hasil build (ikut di-commit supaya bisa langsung dibuka)
 ```
 
 ### Aturan lapisan
 
-`config/content (0) → core (1) → domain/quantum/risk (2) → data (3) → ai (4) → ui (5) → main (6)`
+`config/content (0) → core (1) → domain/quantum/risk (2) → data (3) → ai (4) → ui (5) → main/saham (6)`
 
 Sebuah modul hanya boleh mengimpor dari lapisannya sendiri atau lapisan di bawahnya. Lapisan bawah memberi tahu lapisan
 atas lewat peristiwa di `core/bus.js` (`emit('render')` dan sejenisnya), bukan dengan memanggil UI. `npm run layers`
@@ -108,7 +158,7 @@ npm run smoke
 
 | Perintah | Isi |
 |---|---|
-| `npm run build` | `dist/index.html` (diperkecil) |
+| `npm run build` | `dist/index.html` dan `dist/saham-<pasar>.html` untuk tiap `data/<pasar>.json` (diperkecil) |
 | `npm run dev` | build tanpa diperkecil, untuk membaca galat |
 | `npm test` | uji unit |
 | `npm run lint` | ESLint |
@@ -116,15 +166,19 @@ npm run smoke
 | `npm run check` | lint + lapisan + uji + build |
 | `npm run backtest:fetch` lalu `npm run backtest` | unduh sejarah harga dari arsip publik Binance dan hitung ulang Rapor uji mundur (lihat `research/README.md`) |
 | `npm run smoke` | buka hasil build di Chromium dengan jaringan tiruan (butuh Playwright); tambah `-- --mobile` untuk lebar ponsel |
+| `npm run smoke:saham` | bangun halaman saham dari data tiruan dan buka di Chromium, layar lebar dan ponsel |
+| `npm run market:fetch -- idx` | ambil ulang harga satu pasar ke `data/` (butuh jaringan ke sumbernya; biasanya dijalankan GitHub Actions) |
 
 Sambungan langsung dari browser ke sumber data tidak tercakup uji di atas (uji asap memakai jaringan tiruan). Untuk memeriksanya dari
 jaringan sendiri, ikuti `docs/UJI-SAMBUNGAN.md` (5 menit, tanpa biaya).
 
-CI (`.github/workflows/ci.yml`) menjalankan semuanya dan menolak bila `dist/index.html` tidak sama dengan hasil build dari `src/`.
+CI (`.github/workflows/ci.yml`) menjalankan semuanya dan menolak bila isi `dist/` tidak sama dengan hasil build dari `src/` dan `data/`.
 
 ## Sumber data
 
-Semua gratis dan tanpa kunci, dipanggil langsung dari browser:
+Halaman saham: lihat "Halaman saham per pasar" di atas (diambil GitHub Actions, bukan browser).
+
+Halaman kripto: semua gratis dan tanpa kunci, dipanggil langsung dari browser:
 CoinGecko dan CoinPaprika (pasar), Binance (candle; cermin `data-api.binance.vision` dicoba dulu; WebSocket untuk candle
 langsung dengan cadangan tanya-ulang berkala), DefiLlama (fee, TVL, stablecoin), NY Fed (suku bunga), gold-api.com,
 open.er-api.com (kurs), GitHub (aktivitas pengembang, atas klik).

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dailyStats, despike, flagsOf, parseChart, toWeekly, weekMonday, weekOf } from '../tools/market/lib.mjs';
+import { dailyStats, despike, despikeWeekly, flagsOf, parseChart, toWeekly, weekMonday, weekOf } from '../tools/market/lib.mjs';
 
 const D = 86400, OFF = 25200;                                    // jam Jakarta = UTC+7
 const ts = (day) => day * D - OFF + 9 * 3600;                    // pukul 09.00 waktu bursa pada hari itu
@@ -35,6 +35,9 @@ test('despike menambal titik tunggal yang salah skala, bukan perubahan tingkat y
     assert.equal(rows[1].c, 119.2, 'masukan tidak diubah');
     const shift = despike([100, 300, 310, 305].map((c, i) => ({ day: i, c, v: 1 })));
     assert.equal(shift.fixed, 0);
+    const wk = despikeWeekly({ w0: 7, c: [182, 203, 1015, 222, 194], filled: 0 });
+    assert.equal(wk.fixed, 1); assert.deepEqual(wk.c, [182, 203, 203, 222, 194]); assert.equal(wk.w0, 7);
+    assert.equal(despikeWeekly({ w0: 0, c: [100, 180, 175], filled: 0 }).fixed, 0, 'naik 80% seminggu masih mungkin asli');
 });
 
 test('toWeekly: penutupan terakhir tiap minggu, minggu kosong memakai penutupan sebelumnya', () => {

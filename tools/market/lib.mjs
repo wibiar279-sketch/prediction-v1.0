@@ -21,17 +21,21 @@ export function parseChart(json) {
     return { rows, div, split, currency: (r.meta && r.meta.currency) || '', name: (r.meta && (r.meta.longName || r.meta.shortName)) || '' };
 }
 
-// Titik tunggal yang salah skala (biasanya satu hari yang luput dari penyesuaian stock split): harga melompat lebih dari 2× atau jatuh lebih
-//  dari separuh dalam sehari, lalu esoknya kembali ke kisaran semula. Titik seperti itu diganti dengan penutupan sebelumnya dan dihitung.
+// Titik tunggal yang salah skala (biasanya satu hari, atau satu minggu, yang luput dari penyesuaian stock split): harga melompat atau jatuh
+//  jauh, lalu titik berikutnya kembali ke kisaran semula. Titik seperti itu diganti dengan penutupan sebelumnya dan dihitung.
 //  Lompatan yang TIDAK kembali dibiarkan apa adanya (bisa saja asli) dan ditandai oleh flagsOf.
-export function despike(rows) {
-    const out = rows.map((r) => ({ ...r })); let fixed = 0;
+function fixSpikes(c, up, down) {
+    const out = c.slice(); let fixed = 0;
     for (let i = 1; i < out.length - 1; i++) {
-        const a = out[i - 1].c, r1 = out[i].c / a, r2 = out[i + 1].c / a;
-        if ((r1 > 2 || r1 < 0.5) && r2 > 0.7 && r2 < 1.43) { out[i].c = a; fixed++; }
+        const a = out[i - 1], r1 = out[i] / a, r2 = out[i + 1] / a;
+        if ((r1 > up || r1 < down) && r2 > 0.7 && r2 < 1.43) { out[i] = a; fixed++; }
     }
-    return { rows: out, fixed };
+    return { c: out, fixed };
 }
+// Harian: lebih dari 2× atau kurang dari separuh dalam sehari.
+export function despike(rows) { const f = fixSpikes(rows.map((r) => r.c), 2, 0.5); return { rows: rows.map((r, i) => ({ ...r, c: f.c[i] })), fixed: f.fixed }; }
+// Mingguan: ambang yang sama dengan tanda "lompat" di flagsOf (2,5× atau 0,4×), untuk galat yang berlangsung beberapa hari dalam satu minggu.
+export function despikeWeekly(weekly) { const f = fixSpikes(weekly.c, 2.5, 0.4); return { ...weekly, c: f.c, fixed: f.fixed }; }
 
 // Harian → penutupan mingguan (penutupan terakhir tiap minggu). Minggu tanpa perdagangan memakai penutupan sebelumnya; jumlahnya dicatat.
 export function toWeekly(rows) {

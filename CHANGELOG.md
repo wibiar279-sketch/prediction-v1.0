@@ -1,5 +1,43 @@
 # Riwayat perubahan
 
+## 2.5.0 — 18 Des 2026
+
+### Ditambah
+- **Halaman saham per pasar, dimulai dari IDX** (`dist/saham-idx.html`). Satu pasar = satu berkas HTML mandiri yang
+  tidak membuka koneksi ke mana pun: harga 20 tahun (penutupan mingguan) tertanam di dalam berkas. Isinya:
+  - **Ringkasan pasar:** posisi IHSG terhadap sejarahnya sendiri, sebaran saham murah/wajar/mahal, dan daftar kapan IHSG
+    pernah masuk zona murah beserta apa yang terjadi 1 dan 3 tahun sesudahnya (dihitung dari minggu masuk, bukan dari dasar).
+  - **Tabel saham:** harga terhadap sejarahnya sendiri (persentil nisbah harga ÷ rata-rata 200 minggu), batas "zona
+    murah" dalam rupiah, hasil terhadap IHSG 5 tahun, berapa dari tiga rentang (3/5/10 tahun) yang dimenangkan, jarak
+    dari puncak, imbal dividen 12 bulan, dan satu kalimat keadaan yang menggabungkan harga dengan rekam jejak.
+  - **Rincian saham:** grafik harga + rata-rata 200 minggu + batas zona murah, grafik saham ÷ IHSG, riwayat masa murah
+    saham itu, dan tabel angka akhir tahun.
+  - **Uji mundur:** dua klaim diuji terpisah tanpa mengintip ke depan. Per 18 Des 2026: "untuk saham yang sama, membeli
+    saat murah lebih baik daripada waktu lain" **didukung** untuk 1 dan 3 tahun, tetapi hasil tengahnya hanya sekitar
+    nol (separuh pembelian saat murah masih berakhir lebih rendah, sebelum dividen); "pada tahun yang sama, saham murah
+    mengalahkan saham lain" **tidak jelas**. Angka persisnya ada di halaman dan berubah tiap data diperbarui.
+- **Pengambil data saham** (`tools/market/`, alur `.github/workflows/market-data.yml`). Berjalan tiap malam hari bursa
+  di `main`, menyimpan `data/idx.json` dan halaman yang berubah, lalu memanggil penerbitan Pages. Sumber: titik data
+  tidak resmi Yahoo Finance (tidak ada sumber gratis yang mengizinkan permintaan dari browser). Pengambilan pertama
+  dari GitHub Actions berhasil untuk 61 dari 61 saham.
+- **Pembersih data.** Sumbernya ternyata memuat galat penyesuaian stock split (contoh: TOWR 670 → 119 → 580 dalam tiga
+  minggu). Titik yang melompat lalu langsung kembali ditambal dan dihitung; lompatan yang menetap ditandai "data ?" di
+  tabel, dijelaskan di rincian, dan sahamnya dikeluarkan dari uji mundur.
+- Uji: 16 uji unit baru (hitungan saham dan pengolah data) dan uji asap halaman saham di Chromium (layar lebar + ponsel).
+
+### Diubah
+- `build.mjs` kini menghasilkan satu berkas per halaman; CI membandingkan seluruh `dist/`, bukan hanya `dist/index.html`.
+- Penulis angka murni pindah ke `core/numfmt.js` dan penyiap kanvas ke `ui/canvas.js`, supaya halaman saham tidak ikut
+  membawa kode halaman kripto. Tanda sumbu logaritma di grafik kecil kini lebih rapat bila rentangnya sempit.
+
+### Batas yang diketahui
+- Tidak ada laporan keuangan: "murah" hanya berarti rendah dibanding masa lalunya sendiri. Saat seluruh pasar jatuh
+  (IHSG −40% setahun pada 18 Des 2026), hampir semua saham tampak murah dan ukuran ini tidak membedakan mereka.
+- Daftar 61 saham dipilih tangan (bukan daftar resmi indeks) dan hanya berisi saham yang masih ada: uji mundur terlalu
+  optimistis. Dividen tidak dihitung dalam hasil.
+- Data tidak resmi dan untuk pemakaian pribadi; repositori serta alamat web ini publik.
+- Baru satu pasar. Pasar lain (AS, Kanada, dan seterusnya) tinggal menambah berkas di `markets/`, tetapi belum dibuat.
+
 ## 2.4.2 — 18 Des 2026
 
 ### Ditambah
