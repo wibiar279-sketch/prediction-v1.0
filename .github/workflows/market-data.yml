@@ -1,0 +1,78 @@
+name: Data pasar saham
+
+# Mengambil harga saham tiap malam, menanamnya ke halaman saham, lalu menyimpan hasilnya ke repositori.
+# Sumber datanya tidak resmi (lihat tools/market/fetch.mjs). Bila pengambilan gagal, data terakhir yang baik tetap dipakai.
+on:
+  schedule:
+    # 11.23 UTC = 18.23 WIB: bursa Jakarta sudah tutup dan bursa AS belum buka, jadi batang harga terakhir kedua pasar sudah final.
+    - cron: '23 11 * * 1-5'
+  workflow_dispatch:
+  push:
+    paths:
+      - 'markets/**'
+      - 'tools/market/**'
+      - '.github/workflows/market-data.yml'
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: market-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Satu pasar = satu berkas di markets/. Pasar yang gagal tidak menghentikan pasar lain: data lamanya tetap dipakai,
+      # hasil pasar lain tetap disimpan, dan alur ini baru ditandai gagal di langkah terakhir.
+      - name: Ambil data tiap pasar
+        id: fetch
+        run: |
+          failed=""
+          for f in markets/*.json; do
+            id="$(basename "$f" .json)"
+            node tools/market/fetch.mjs "$id" || failed="$failed $id"
+          done
+          echo "failed=$failed" >> "$GITHUB_OUTPUT"
+      # Laporan keuangan berubah tiap kuartal: pengambilnya melewati pasar yang berkasnya belum berumur 6 hari, jadi sumbernya diketuk
+      # kira-kira seminggu sekali. Bila sumber menolak, alur tidak gagal: laporan terakhir tetap dipakai dan halaman menulis tanggalnya.
+      - name: Ambil laporan keuangan tiap pasar
+        run: |
+          for f in markets/*.json; do
+            node tools/market/fundamentals.mjs "$(basename "$f" .json)" || true
+          done
+      - name: Bangun ulang halaman
+        run: npm run build
+      - name: Simpan bila ada perubahan
+        id: save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data dist
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "Perbarui data pasar saham"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      # Dorongan dari Actions tidak memicu alur lain, jadi penerbitan halaman dipanggil langsung.
+      - name: Terbitkan ulang halaman
+        if: steps.save.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+        run: gh workflow run pages.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Tandai gagal bila ada pasar yang tidak terambil
+        if: steps.fetch.outputs.failed != ''
+        run: |
+          echo "::error title=Pasar gagal diambil::${{ steps.fetch.outputs.failed }}"
+          exit 1
