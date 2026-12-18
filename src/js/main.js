@@ -32,6 +32,8 @@ import { lastRows, renderAll, renderCand, renderLists, renderPlan, renderSetting
 $('tbl').addEventListener('click', (e) => { const tr = e.target.closest('tr[data-sym]'); if (!tr) return; const sym = tr.getAttribute('data-sym'), viaBtn = !!e.target.closest('.symb'); select(sym); if (viaBtn) refocus('#tbl .symb[data-sym="' + sym + '"]'); });
 $('flt').addEventListener('click', (e) => { const b = e.target.closest('[data-f]'); if (b) { S.filter = b.getAttribute('data-f'); renderLists(); } });
 setText('app-ver', APP_VER);
+// Berkas yang diunduh adalah salinan beku; halaman yang dibuka dari web selalu terbitan terakhir.
+setText('app-ver-note', location.protocol === 'file:' ? 'Berkas ini tidak memperbarui dirinya sendiri: versi baru harus diunduh ulang.' : 'Dibuka dari web: ini terbitan terakhir. Catatan dan pengaturan tersimpan per alamat, jadi terpisah dari berkas yang diunduh.');
 $('btn-reload').addEventListener('click', () => loadAll(true));
 $('picks').addEventListener('click', (e) => { const b = e.target.closest('[data-sym]'); if (!b) return; const sym = b.getAttribute('data-sym'); select(sym); refocus('#picks [data-sym="' + sym + '"]'); });
 $('cur').addEventListener('click', (e) => { const b = e.target.closest('[data-cur]'); if (!b) return; S.cfg.cur = b.getAttribute('data-cur'); saveCfg(); renderAll(true); if (S.cfg.cur === 'idr' && !fxRate()) setText('stat', 'Kurs rupiah belum tersedia: angka tetap dalam dolar AS'); });

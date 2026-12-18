@@ -1,5 +1,18 @@
 # Riwayat perubahan
 
+## 2.4.2 — 18 Des 2026
+
+### Ditambah
+- **Alur penerbitan ke GitHub Pages** (`.github/workflows/pages.yml`). Tiap cabang `main` berubah, `dist/index.html`
+  diperiksa dengan langkah yang sama seperti CI lalu diterbitkan ke `https://wibiar279-sketch.github.io/prediction-v1.0/`.
+  Alur ini baru hidup setelah dua hal dilakukan pemilik repo: Settings → Pages → Source = "GitHub Actions", dan kode
+  digabung ke `main`. Lihat README.
+- Kaki halaman membedakan dua cara membuka: berkas unduhan ("tidak memperbarui dirinya") dan alamat web ("terbitan
+  terakhir"). Simpanan browser terpisah per alamat, jadi catatan di berkas unduhan tidak ikut ke alamat web. Catatan
+  bisa diunduh sebagai cadangan (JSON) di Pengaturan, tetapi **belum ada tombol impor** untuk memasukkannya kembali.
+- `<meta name="robots" content="noindex, nofollow">`: halaman yang terbit tidak diminta masuk mesin pencari. Ini
+  permintaan sopan, bukan kunci: siapa pun yang tahu alamatnya tetap bisa membukanya.
+
 ## 2.4.1 — 18 Des 2026
 
 ### Ditambah

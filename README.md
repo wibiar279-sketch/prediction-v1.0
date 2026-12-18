@@ -10,7 +10,21 @@ Hasil akhirnya **satu berkas HTML mandiri** (`dist/index.html`): tanpa server, t
 Buka `dist/index.html` di browser. Selesai. Semua saringan, skor, grafik, meja risiko, korelasi, dan lab kuantum berjalan
 tanpa AI dan tanpa kunci apa pun. AI bersifat opsional: tempel kunci Claude API milik Anda di Pengaturan (ikon roda gigi).
 
-Untuk dipasang di GitHub Pages: arahkan Pages ke folder `dist/`.
+### Dua cara membuka
+
+| Cara | Alamat | Kapan berubah |
+|---|---|---|
+| Berkas unduhan | `dist/index.html` di perangkat Anda | Tidak pernah, sampai diunduh ulang |
+| Alamat web (GitHub Pages) | `https://wibiar279-sketch.github.io/prediction-v1.0/` | Tiap cabang `main` berubah dan lolos pemeriksaan |
+
+Alamat web baru hidup setelah dua langkah sekali saja oleh pemilik repo:
+
+1. Di GitHub: **Settings → Pages → Build and deployment → Source**, pilih **GitHub Actions**.
+2. Gabungkan kode ke cabang `main` (alur `.github/workflows/pages.yml` berjalan sendiri sesudah itu).
+
+Yang perlu diketahui: alamat itu publik (siapa pun yang tahu bisa membukanya; halaman tidak berisi data pribadi dan kunci
+API tetap di browser masing-masing). Catatan, keranjang, dan pengaturan tersimpan per alamat, jadi yang dibuat di berkas
+unduhan tidak muncul di alamat web. Nomor versi tertulis di kaki halaman pada kedua cara.
 
 ## Isi halaman, dan apa yang diramalkan tiap bagian
 
