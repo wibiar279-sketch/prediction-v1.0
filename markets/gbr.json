@@ -42,8 +42,6 @@
         {"code": "MKS", "name": "Marks & Spencer", "sector": "Ritel & jasa"},
         {"code": "KGF", "name": "Kingfisher", "sector": "Ritel & jasa"},
         {"code": "JD", "name": "JD Sports Fashion", "sector": "Ritel & jasa"},
-        {"code": "CPG", "name": "Compass Group", "sector": "Ritel & jasa"},
-        {"code": "IHG", "name": "InterContinental Hotels", "sector": "Ritel & jasa"},
         {"code": "WTB", "name": "Whitbread", "sector": "Ritel & jasa"},
         {"code": "ENT", "name": "Entain", "sector": "Ritel & jasa"},
         {"code": "RIO", "name": "Rio Tinto", "sector": "Logam & mineral"},
