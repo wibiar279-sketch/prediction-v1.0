@@ -1,5 +1,13 @@
 # Riwayat perubahan
 
+## 2.4.1 — 18 Des 2026
+
+### Ditambah
+- **Nomor versi di kaki halaman.** Sebelumnya versi hanya tertulis di berkas ekspor, jadi tidak ada cara mengetahui
+  berkas mana yang sedang terbuka. Kaki halaman kini menulis versinya dan mengingatkan bahwa berkas ini tidak
+  memperbarui dirinya sendiri.
+- `docs/i2-cara-kerja.pptx`: penjelasan cara kerja dalam 9 salindia (alur proses, DFD level 0 dan 1, ETL, sumber data).
+
 ## 2.4.0 — 18 Des 2026
 
 ### Ditambah
