@@ -11,8 +11,9 @@
   ketiga rentang.
   Uji mundurnya yang paling mendukung di antara tiga pasar: membeli saat murah lebih baik daripada waktu lain (hasil
   tengah 1 tahun +14% lawan +7%; 45 dari 54 saham), dan untuk rentang 3 tahun saham murah juga mengalahkan saham lain
-  pada tahun yang sama (7 dari 9 tahun). Catatan: kemenangan itu datang dari 2015–2021; pada 2022–2025 saham murah
-  justru kalah tiap tahun, dan untuk rentang 1 tahun putusannya tetap "tidak jelas" (7 dari 11 tahun).
+  pada tahun yang sama (7 dari 9 tahun). Catatan: kemenangan itu datang dari 2015–2021. Pada tahun-tahun terakhir
+  saham murah justru kalah (rentang 3 tahun: 2022 dan 2023; rentang 1 tahun: 2023, 2024, 2025), dan untuk rentang
+  1 tahun putusannya tetap "tidak jelas" (7 dari 11 tahun).
 
 ### Batas yang diketahui
 - Dua saham dikeluarkan dari daftar Kanada karena sumbernya tidak punya riwayatnya: ARC Resources (ARX) dan Brookfield
