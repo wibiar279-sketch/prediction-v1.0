@@ -5,7 +5,10 @@ import { clamp, fin } from '../core/util.js';
 import { histKs, refKs, rollCorr } from '../domain/relative.js';
 import { ddSeries } from '../domain/scoring.js';
 import { wkOf } from '../domain/stats.js';
+import { prepCanvas } from './canvas.js';
 import { onColor } from './plot.js';
+
+export { prepCanvas };
 
 // ---------- grafik harga: garis harga + garis harga sekarang, lalu panel bawah (dibanding Bitcoin / korelasi bergulir / jarak dari puncak) ----------
 export let chartGeo = null, chartHover = -1;
@@ -17,12 +20,6 @@ function chartView(sym) {
     return { t, c, i0, n: c.length - i0 };
 }
 const axDate = (t) => { const d = new Date(t); return BLN[d.getUTCMonth()] + " '" + String(d.getUTCFullYear()).slice(2); };
-export function prepCanvas(cv, H) {
-    const W = cv.clientWidth || 600, dpr = Math.min(2, window.devicePixelRatio || 1), ctx = cv.getContext('2d');
-    if (!ctx) return null;
-    cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.height = H + 'px'; ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
-    return { ctx, W, H };
-}
 export function drawChart(sym) {
     const cv = $('chart'), v = chartView(sym);
     if (!cv || !v) return;

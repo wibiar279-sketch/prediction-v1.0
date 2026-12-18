@@ -4,7 +4,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { DAY, dailyStats, flagsOf, parseChart, toWeekly } from './lib.mjs';
+import { DAY, dailyStats, despike, flagsOf, parseChart, toWeekly } from './lib.mjs';
 
 const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const YEARS = 20, PAUSE = 400, TRIES = 3, MIN_OK = 0.6;
@@ -34,15 +34,15 @@ const now = Math.floor(Date.now() / 1000), p1 = now - Math.round(YEARS * 365.25 
 let bench;
 try { bench = await chart(profile.benchmark.symbol, p1, now); }
 catch (e) { note('error', 'Pembanding gagal', `${profile.benchmark.symbol}: ${e.message}. Berkas data lama tidak diubah.`); process.exit(1); }
-const bStats = dailyStats(bench.rows), bW = toWeekly(bench.rows);
+const bRows = despike(bench.rows).rows, bStats = dailyStats(bRows), bW = toWeekly(bRows);
 
 const stocks = [], failed = [];
 for (const t of profile.tickers) {
     await sleep(PAUSE);
     try {
-        const d = await chart(t.code + profile.suffix, p1, now), w = toWeekly(d.rows), s = dailyStats(d.rows);
+        const d = await chart(t.code + profile.suffix, p1, now), clean = despike(d.rows), w = toWeekly(clean.rows), s = dailyStats(clean.rows);
         if (w.c.length < 8) throw new Error('riwayat terlalu pendek');
-        stocks.push({ code: t.code, name: t.name, sector: t.sector, w0: w.w0, c: w.c, last: s.last, lastDay: s.lastDay, hi52: s.hi52, lo52: s.lo52, mdv: s.mdv, div: d.div, split: d.split, flags: flagsOf(w, s, bStats.lastDay) });
+        stocks.push({ code: t.code, name: t.name, sector: t.sector, w0: w.w0, c: w.c, last: s.last, lastDay: s.lastDay, hi52: s.hi52, lo52: s.lo52, mdv: s.mdv, div: d.div, split: d.split, flags: flagsOf(w, s, bStats.lastDay, clean.fixed) });
     } catch (e) { failed.push({ code: t.code, error: e.message }); }
 }
 

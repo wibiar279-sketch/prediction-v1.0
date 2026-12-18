@@ -21,6 +21,18 @@ export function parseChart(json) {
     return { rows, div, split, currency: (r.meta && r.meta.currency) || '', name: (r.meta && (r.meta.longName || r.meta.shortName)) || '' };
 }
 
+// Titik tunggal yang salah skala (biasanya satu hari yang luput dari penyesuaian stock split): harga melompat lebih dari 2× atau jatuh lebih
+//  dari separuh dalam sehari, lalu esoknya kembali ke kisaran semula. Titik seperti itu diganti dengan penutupan sebelumnya dan dihitung.
+//  Lompatan yang TIDAK kembali dibiarkan apa adanya (bisa saja asli) dan ditandai oleh flagsOf.
+export function despike(rows) {
+    const out = rows.map((r) => ({ ...r })); let fixed = 0;
+    for (let i = 1; i < out.length - 1; i++) {
+        const a = out[i - 1].c, r1 = out[i].c / a, r2 = out[i + 1].c / a;
+        if ((r1 > 2 || r1 < 0.5) && r2 > 0.7 && r2 < 1.43) { out[i].c = a; fixed++; }
+    }
+    return { rows: out, fixed };
+}
+
 // Harian → penutupan mingguan (penutupan terakhir tiap minggu). Minggu tanpa perdagangan memakai penutupan sebelumnya; jumlahnya dicatat.
 export function toWeekly(rows) {
     if (!rows.length) return { w0: 0, c: [], filled: 0 };
@@ -41,8 +53,9 @@ export function dailyStats(rows) {
 }
 
 // Tanda bahaya mutu data. Halaman menampilkannya apa adanya; saham bertanda tidak ikut uji mundur.
-export function flagsOf(weekly, stats, benchLastDay) {
+export function flagsOf(weekly, stats, benchLastDay, fixed = 0) {
     const f = [], c = weekly.c;
+    if (fixed) f.push('tambal:' + fixed);
     let jumps = 0;
     for (let i = 1; i < c.length; i++) { const r = c[i] / c[i - 1]; if (r > 2.5 || r < 0.4) jumps++; }
     if (jumps) f.push('lompat:' + jumps);

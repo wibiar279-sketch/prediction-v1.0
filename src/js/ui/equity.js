@@ -1,0 +1,240 @@
+// ====================================================================
+// HALAMAN SAHAM (satu pasar per berkas HTML). Semua angka dihitung di browser dari data harga mingguan yang tertanam di berkas.
+//  Urutan baca halaman: keadaan pasar → daftar saham (harga vs sejarahnya, rekam jejak vs indeks) → rincian satu saham → uji mundur.
+//  Tidak ada koneksi ke luar: yang tampil adalah potret data pada tanggal di kepala halaman.
+// ====================================================================
+import { APP_VER } from '../config.js';
+import { $, cssVar, esc, setHtml, setText } from '../core/dom.js';
+import { BLN, nf, pct } from '../core/numfmt.js';
+import { lsGet, lsSet } from '../core/storage.js';
+import { fin } from '../core/util.js';
+import { EQ, analyze, at, backtest, cheapness, episodes, labelOf, maSeries, median, ret, weekMonday, zoneOf } from '../domain/equity.js';
+import { plotXY } from './plot.js';
+
+const THEMES = ['gelap', 'terang'], SORTS = ['harga', 'jejak', 'dividen', 'abjad'], RANGES = [260, 520, 0];
+const PRE = { IDR: 'Rp', USD: 'US$', CAD: 'C$' };
+const ZONE = { murah: { t: 'Murah', c: 'acc' }, wajar: { t: 'Wajar', c: 'wait' }, mahal: { t: 'Mahal', c: 'wrn' } };
+const TONE = { up: 'ok', warn: 'wrn', dn: 'no', acc: 'acc', mute: 'wait' };
+const VERDICT = { terdukung: ['ok', 'Didukung data'], terbantah: ['no', 'Terbantah'], 'tidak-jelas': ['wrn', 'Tidak jelas'], 'kurang-data': ['wait', 'Data kurang'] };
+
+let D, A, B, BT, V, KEY;
+const stock = (code) => D.stocks.find((s) => s.code === code), info = (code) => A.find((a) => a.code === code);
+const money = (v) => (!fin(v) ? '–' : (PRE[D.currency] || D.currency + ' ') + nf(v, Math.abs(v) >= 100 ? 0 : 2));
+const moneyBig = (v) => { if (!fin(v)) return '–'; const p = PRE[D.currency] || D.currency + ' '; return v >= 1e12 ? p + nf(v / 1e12, 1) + ' triliun' : v >= 1e9 ? p + nf(v / 1e9, v >= 1e11 ? 0 : 1) + ' miliar' : v >= 1e6 ? p + nf(v / 1e6, 0) + ' juta' : p + nf(v, 0); };
+const axisMoney = (v) => (v >= 1e6 ? nf(v / 1e6, 1) + ' jt' : v >= 1e4 ? nf(v / 1e3, 0) + ' rb' : nf(v, v >= 100 ? 0 : 2));
+const dayStr = (day) => { const d = new Date(day * 864e5); return d.getUTCDate() + ' ' + BLN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+const wkStr = (w) => { const d = new Date(weekMonday(w) * 864e5); return BLN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };
+const yearOfW = (w) => new Date(weekMonday(w) * 864e5).getUTCFullYear();
+const p0 = (x) => pct(x, 0), share = (p) => (fin(p) ? nf(p * 100, p > 0 && p < 0.095 ? 1 : 0) + '%' : '–');
+const cls = (x) => (!fin(x) || Math.abs(x) < 0.005 ? '' : x > 0 ? 'up' : 'dn');
+const chip = (c, t) => `<span class="chip ${c}">${esc(t)}</span>`;
+const zoneChip = (z) => (z ? chip(ZONE[z].c, ZONE[z].t) : chip('wait', 'Belum bisa dinilai'));
+const horizonTxt = (h) => (h === 52 ? '1 tahun' : nf(h / 52, 0) + ' tahun');
+const save = () => lsSet(KEY, V);
+
+// ---------- kepala halaman ----------
+function renderHead() {
+    const age = Math.floor(Date.now() / 864e5) - D.lastDay, old = age > 4;
+    setText('hd-mkt', D.short + ' • ' + D.name);
+    setText('hd-sub', `Pegang bertahun-tahun: patokannya ${D.bench.name}, dan harga dinilai terhadap sejarahnya sendiri`);
+    const st = $('stat'); st.className = 'chip ' + (old ? 'wrn' : 'ok'); st.textContent = 'Data per ' + dayStr(D.lastDay) + (old ? ' • sudah ' + age + ' hari' : '');
+    st.title = old ? 'Data di berkas ini sudah lama. Buka versi web atau unduh ulang untuk data terbaru.' : 'Harga penutupan terakhir yang ada di berkas ini.';
+    document.body.setAttribute('data-theme', V.theme);
+    document.querySelectorAll('[data-theme-btn]').forEach((b) => b.classList.toggle('on', b.getAttribute('data-theme-btn') === V.theme));
+    setHtml('base', [
+        `<b>Apa yang diukur.</b> Harga tiap saham dibagi rata-rata ${EQ.MA} minggu terakhirnya, lalu dibandingkan dengan seluruh sejarah nisbah itu. “Murah” berarti nisbahnya termasuk ${nf(EQ.CHEAP * 100)}% terendah dalam sejarah saham itu sendiri.`,
+        '<b>Apa yang tidak diukur.</b> Laba, utang, arus kas, tata kelola, dan valuasi (PER, PBV) tidak ada di sini. Saham yang bisnisnya memburuk akan terus tampak “murah” sampai habis.',
+        `<b>Rekam jejak</b> membandingkan hasil harga saham dengan ${esc(D.bench.name)} selama 3, 5, dan 10 tahun. Dividen tidak dihitung di kedua sisi.`,
+        '<b>Uji mundur di bawah</b> memeriksa apakah “murah” menurut ukuran ini pernah berarti sesuatu di pasar ini. Baca hasilnya sebelum memakai tabel.',
+    ].map((t) => '<li>' + t + '</li>').join(''));
+}
+
+// ---------- ringkasan pasar ----------
+function renderSummary() {
+    const b = D.bench, ch = B.ch, z = ch ? zoneOf(ch.pctl) : null, rated = A.filter((a) => a.ch), cnt = (k) => rated.filter((a) => a.zone === k).length;
+    const strongCheap = rated.filter((a) => a.zone === 'murah' && a.rec === 'kuat'), nM = cnt('murah'), nW = cnt('wajar'), nD = cnt('mahal');
+    const tile = (k, v, s, c = '') => `<div class="tile ${c}"><div class="k">${k}</div><div class="v">${v}</div><div class="s">${s}</div></div>`;
+    setHtml('ring', [
+        tile(esc(b.name), `<span class="num">${nf(b.last, 0)}</span>`, `1 tahun <span class="num ${cls(B.r1)}">${p0(B.r1)}</span> • 5 tahun <span class="num ${cls(B.r5)}">${p0(B.r5)}</span>`),
+        tile(`Harga ${esc(b.name)} terhadap sejarahnya`, zoneChip(z), ch ? `Lebih murah daripada sekarang pada <span class="num">${share(ch.pctl)}</span> minggu sejak ${wkStr(b.w0 + EQ.MA - 1)}. Zona murah: di bawah <span class="num">${nf(ch.cheapBelow, 0)}</span>.` : 'Riwayat belum cukup.'),
+        tile('Sebaran saham', `<span class="num">${nM}</span> murah • <span class="num">${nW}</span> wajar • <span class="num">${nD}</span> mahal`, `dari ${rated.length} saham yang riwayatnya cukup; ${A.length - rated.length} lainnya terlalu baru untuk dinilai`),
+        tile('Murah dan rekam jejak kuat', `<span class="num">${strongCheap.length}</span> saham`, strongCheap.length ? esc(strongCheap.map((a) => a.code).join(', ')) : `Tidak ada saham murah yang mengalahkan ${esc(b.name)} di ketiga rentang`),
+    ].join(''));
+    const crowded = z === 'murah' && rated.length && nM / rated.length >= 0.5;
+    setText('ring-read', crowded
+        ? `Seluruh pasar sedang jatuh: ${b.name} berubah ${p0(B.r1)} dalam setahun, dan ${nM} dari ${rated.length} saham berada di zona murah. Dalam keadaan seperti ini ukuran “murah” hampir tidak membedakan saham satu dari yang lain. Yang membedakan adalah rekam jejak terhadap ${b.name} dan laporan keuangan, dan yang terakhir tidak ada di halaman ini.`
+        : `${nM} dari ${rated.length} saham berada di zona murah terhadap sejarahnya sendiri dan ${nD} di zona mahal. ${b.name} sendiri ${z ? 'berada di zona ' + z : 'belum bisa dinilai'}.`);
+    const eps = B.eps, done = eps.filter((e) => fin(e.f1)), up = done.filter((e) => e.f1 > 0).length, further = eps.map((e) => e.further), worst = further.length ? Math.min(...further) : null;
+    const row = (e) => `<tr><td>${wkStr(e.w)}${e.open ? ' ' + chip('acc', 'masih berjalan') : ''}</td><td class="num r">${nf(e.price, 0)}</td><td class="num r hm">${nf(e.weeks)} minggu</td><td class="num r ${cls(e.further)}">${p0(e.further)}</td><td class="num r ${cls(e.f1)}">${fin(e.f1) ? p0(e.f1) : 'belum setahun'}</td><td class="num r hm ${cls(e.f3)}">${fin(e.f3) ? p0(e.f3) : '–'}</td></tr>`;
+    setHtml('eps', `<h2>Kapan ${esc(b.name)} pernah masuk zona murah, dan apa yang terjadi sesudahnya</h2>
+        <p class="sub">Dihitung dari minggu indeks pertama kali masuk zona murah, bukan dari titik terendahnya (yang baru ketahuan belakangan). Zona ditentukan hanya dari data sampai minggu itu.</p>
+        ${eps.length ? `<div style="overflow-x:auto"><table class="plain-table mt8"><thead><tr><th>Masuk zona murah</th><th class="r">Level saat masuk</th><th class="r hm">Lama di zona</th><th class="r">Masih turun sampai</th><th class="r">1 tahun kemudian</th><th class="r hm">3 tahun kemudian</th></tr></thead><tbody>${eps.map(row).join('')}</tbody></table></div>
+        <p class="ink2 mt8">${done.length ? `Dari ${done.length} kali masuk zona murah yang sudah lewat setahun, ${up} kali ${esc(b.name)} lebih tinggi setahun kemudian. ` : ''}Sesudah masuk zona murah, indeks masih turun lagi paling dalam <span class="num">${p0(worst)}</span> (nilai tengah <span class="num">${p0(median(further))}</span>). ${nf(eps.length)} kejadian terlalu sedikit untuk disebut bukti; ini catatan sejarah, bukan ramalan.</p>` : '<p class="ink2 mt8">Belum pernah masuk zona murah sejak sejarahnya cukup untuk dinilai.</p>'}`);
+}
+
+// ---------- daftar saham ----------
+function sorted() {
+    const list = A.filter((a) => !V.sector || a.sector === V.sector), last = (v, sign) => (fin(v) ? v * sign : Infinity);
+    const key = { harga: (a) => last(a.ch && a.ch.pctl, 1), jejak: (a) => last(a.tr.x5, -1), dividen: (a) => last(a.dy, -1), abjad: () => 0 }[V.sort];
+    return list.sort((p, q) => key(p) - key(q) || p.code.localeCompare(q.code));
+}
+function renderTable() {
+    const bn = esc(D.bench.name), rows = sorted();
+    const head = `<thead><tr><th>Saham</th><th class="r">Harga</th><th style="min-width:104px">Harga terhadap sejarahnya</th><th class="r hm">Zona murah di bawah</th><th class="r">vs ${bn} 5 th</th><th class="hm">Menang vs ${bn}</th><th class="r hm">Dari puncak</th><th class="r hm">Dividen 12 bln</th><th class="hm">Keadaan</th></tr></thead>`;
+    const body = rows.map((a) => {
+        const lb = labelOf(a, D.bench.name), sus = a.suspect ? ' <span class="chip wrn" title="Data saham ini punya tanda mutu; lihat rincian">data ?</span>' : '';
+        const pos = a.ch ? `<div class="row" style="gap:6px"><span class="num" style="min-width:36px">${share(a.ch.pctl)}</span>${zoneChip(a.zone)}</div><div class="meter" title="0% = belum pernah semurah ini; 100% = belum pernah semahal ini"><i style="width:${Math.max(2, a.ch.pctl * 100).toFixed(1)}%;background:var(--accent)"></i></div>` : '<span class="mute small">riwayat terlalu pendek</span>';
+        return `<tr class="coin${a.code === V.sel ? ' sel' : ''}" data-code="${esc(a.code)}"><td><button type="button" class="symb" data-code="${esc(a.code)}" aria-label="Buka rincian ${esc(a.code)}">${esc(a.code)}</button>${sus}<div class="small mute">${esc(a.name)}</div><div class="bt-only-m small ink2">${esc(lb.text)}</div></td>
+            <td class="num r">${money(a.last)}</td><td>${pos}</td><td class="num r hm">${a.ch ? money(a.ch.cheapBelow) : '–'}</td>
+            <td class="num r ${cls(a.tr.x5)}">${p0(a.tr.x5)}</td><td class="hm">${a.tr.of ? `<span class="num">${a.tr.wins} dari ${a.tr.of}</span> rentang` : '<span class="mute">–</span>'}</td>
+            <td class="num r hm">${p0(a.dd)}</td><td class="num r hm">${fin(a.dy) && a.dy > 0 ? nf(a.dy * 100, 1) + '%' : '–'}</td><td class="hm">${chip(TONE[lb.tone], lb.text)}</td></tr>`;
+    }).join('');
+    setHtml('tbl', head + '<tbody>' + body + '</tbody>');
+    setText('tbl-sub', `${rows.length} saham. Klik satu baris untuk rinciannya. Kolom “Keadaan” menggabungkan harga dan rekam jejak; itu keterangan, bukan anjuran.`);
+    setText('tbl-note', `Daftar saham: ${D.universe} “vs ${D.bench.name} 5 th” = hasil harga saham dibagi hasil ${D.bench.name} pada rentang yang sama; +10% berarti uang di saham ini menjadi 1,10× uang di indeks. “Dari puncak” = jarak dari penutupan mingguan tertinggi dalam data.`);
+    document.querySelectorAll('#sort [data-sort]').forEach((b) => b.classList.toggle('on', b.getAttribute('data-sort') === V.sort));
+}
+
+// ---------- rincian satu saham ----------
+const FLAG = {
+    lompat: (n) => `Ada ${n} lompatan harga mingguan lebih dari 2,5× (atau jatuh lebih dari 60%) yang tidak bisa dipastikan asli atau galat data. Angka sejarah saham ini perlu dibaca hati-hati, dan saham ini tidak ikut uji mundur.`,
+    tambal: (n) => `${n} titik harga harian yang jelas salah skala (melompat lalu langsung kembali) sudah diganti dengan penutupan sebelumnya.`,
+    basi: (n) => `Harga terakhirnya ${n} hari lebih tua daripada indeks: mungkin perdagangannya sedang dihentikan.`,
+    pendek: (n) => `Riwayatnya baru ${n} minggu.`,
+    bolong: (n) => `${n} minggu tanpa perdagangan diisi dengan penutupan sebelumnya.`,
+};
+function renderDetail() {
+    const a = info(V.sel), st = stock(V.sel), bn = D.bench.name;
+    if (!a || !st) { setHtml('det', '<p class="mute">Pilih satu saham dari daftar.</p>'); return; }
+    const lb = labelOf(a, bn), ch = a.ch, vt = { up: 'v-up', warn: 'v-warn', dn: 'v-dn', acc: 'v-acc', mute: '' }[lb.tone];
+    const why = !ch ? `Butuh sekitar ${nf((EQ.MA + EQ.MIN_HIST) / 52, 0)} tahun riwayat supaya “murah terhadap sejarahnya” punya arti; saham ini baru punya ${nf(a.weeks / 52, 1)} tahun.`
+        : `Harga sekarang ${p0(ch.ratio - 1)} dari rata-rata ${EQ.MA} minggunya. Dalam ${nf(ch.weeks / 52, 0)} tahun yang bisa dinilai, ${ch.pctl === 0 ? 'saham ini belum pernah semurah sekarang menurut ukuran itu' : 'saham ini lebih murah daripada sekarang pada ' + share(ch.pctl) + ' minggu'}. ${a.tr.of ? `Terhadap ${bn}, ia menang di ${a.tr.wins} dari ${a.tr.of} rentang.` : ''}`;
+    const tile = (k, v, s) => `<div class="tile"><div class="k">${k}</div><div class="v num">${v}</div><div class="s">${s}</div></div>`;
+    const tr = a.tr, eps = ch ? episodes(st) : [];
+    const epRow = (e) => `<tr><td>${wkStr(e.w)}${e.open ? ' ' + chip('acc', 'masih berjalan') : ''}</td><td class="num r">${money(e.price)}</td><td class="num r hm">${nf(e.weeks)} minggu</td><td class="num r ${cls(e.further)}">${p0(e.further)}</td><td class="num r ${cls(e.f1)}">${fin(e.f1) ? p0(e.f1) : 'belum setahun'}</td><td class="num r hm ${cls(e.f3)}">${fin(e.f3) ? p0(e.f3) : '–'}</td></tr>`;
+    const flags = a.flags.map((f) => { const [k, n] = f.split(':'); return FLAG[k] ? `<div class="flag a">${esc(FLAG[k](n))}</div>` : ''; }).join('');
+    setHtml('det', `<div class="row between wrapf"><div><h2>${esc(a.code)} <span class="mute" style="font-weight:500">${esc(a.name)}</span></h2><p class="sub">${esc(a.sector)} • harga per ${dayStr(st.lastDay)}</p></div>
+            <div class="seg" id="range" role="group" aria-label="Rentang grafik">${RANGES.map((r) => `<button type="button" data-range="${r}" class="${V.range === r ? 'on' : ''}">${r ? nf(r / 52, 0) + ' tahun' : 'Semua'}</button>`).join('')}</div></div>
+        <div class="verdict ${vt} mt12"><div class="vi" aria-hidden="true">${lb.tone === 'up' ? '✓' : lb.tone === 'dn' || lb.tone === 'warn' ? '!' : 'i'}</div><div><div class="vt">${esc(lb.text)}</div><div class="ink2 mt4">${esc(why)}</div></div></div>
+        ${flags}
+        <div class="tiles mt12">
+            ${tile('Harga', money(a.last), `52 minggu: ${money(a.lo52)} – ${money(a.hi52)}`)}
+            ${tile('Zona murah menurut sejarahnya', ch ? 'di bawah ' + money(ch.cheapBelow) : '–', ch ? `zona mahal di atas ${money(ch.dearAbove)} • rata-rata ${EQ.MA} minggu ${money(ch.ma)}` : 'riwayat belum cukup')}
+            ${tile('Dari puncak', p0(a.dd), `puncak ${money(a.peak)} pada ${wkStr(a.peakW)} • jatuh terdalam 10 tahun ${p0(a.mdd)}`)}
+            ${tile('Dividen 12 bulan', fin(a.dy) && a.dy > 0 ? nf(a.dy * 100, 1) + '%' : 'tidak ada', `membagi dividen di ${a.dyrs} dari 10 tahun terakhir • nilai transaksi harian ${moneyBig(a.mdv)}`)}
+        </div>
+        <h3 class="mt16">Harga dan rata-rata ${EQ.MA} minggu</h3>
+        <p class="sub">Skala logaritma: jarak tegak yang sama berarti persen perubahan yang sama.</p>
+        <div class="chart-box mt8"><canvas id="cv-harga" class="chart" role="img" aria-label="Grafik harga mingguan ${esc(a.code)} dengan rata-rata ${EQ.MA} minggu; angkanya ada di tabel di bawah"></canvas><div class="tip"></div></div>
+        <h3 class="mt16">${esc(a.code)} dibagi ${esc(bn)}</h3>
+        <p class="sub">Awal rentang = 100. Garis naik berarti saham mengalahkan indeks; garis turun berarti kalah, walaupun harganya sendiri naik.</p>
+        <div class="chart-box mt8"><canvas id="cv-rel" class="chart" role="img" aria-label="Grafik harga ${esc(a.code)} dibagi ${esc(bn)}; angkanya ada di tabel di bawah"></canvas><div class="tip"></div></div>
+        <div class="tiles mt12">
+            ${[['3 tahun', tr.x3], ['5 tahun', tr.x5], ['10 tahun', tr.x10]].map(([k, x]) => tile(`vs ${esc(bn)} ${k}`, `<span class="${cls(x)}">${p0(x)}</span>`, !fin(x) ? 'riwayat belum sepanjang itu' : x > 0 ? 'mengalahkan indeks' : 'kalah dari indeks')).join('')}
+            ${tile('Gejolak setahun', fin(a.vol) ? nf(a.vol * 100, 0) + '%' : '–', 'simpangan baku hasil mingguan 2 tahun terakhir, disetahunkan')}
+        </div>
+        ${eps.length ? `<h3 class="mt16">Kapan ${esc(a.code)} pernah masuk zona murah</h3><p class="sub">Dihitung dari minggu pertama masuk zona, bukan dari titik terendahnya.</p>
+            <div style="overflow-x:auto"><table class="plain-table mt8"><thead><tr><th>Masuk zona murah</th><th class="r">Harga saat masuk</th><th class="r hm">Lama di zona</th><th class="r">Masih turun sampai</th><th class="r">1 tahun kemudian</th><th class="r hm">3 tahun kemudian</th></tr></thead><tbody>${eps.map(epRow).join('')}</tbody></table></div>` : ''}
+        <details class="mt12"><summary class="small">Angka di balik grafik (penutupan tiap akhir tahun)</summary><div style="overflow-x:auto"><table class="plain-table mt8"><thead><tr><th>Tahun</th><th class="r">${esc(a.code)}</th><th class="r">Perubahan</th><th class="r">${esc(bn)}</th><th class="r">Perubahan</th></tr></thead><tbody>${yearRows(st)}</tbody></table></div></details>`);
+    drawCharts();
+}
+function yearRows(st) {
+    const out = [], lastOf = new Map();
+    st.c.forEach((x, i) => lastOf.set(yearOfW(st.w0 + i), st.w0 + i));
+    let prev = null, prevB = null;
+    for (const [y, w] of lastOf) {
+        const c = at(st, w), b = at(D.bench, w), d = prev ? c / prev - 1 : null, db = prevB && b ? b / prevB - 1 : null;
+        out.push(`<tr><td>${y}</td><td class="num r">${money(c)}</td><td class="num r ${cls(d)}">${p0(d)}</td><td class="num r">${fin(b) ? nf(b, 0) : '–'}</td><td class="num r ${cls(db)}">${p0(db)}</td></tr>`);
+        prev = c; prevB = b;
+    }
+    return out.reverse().join('');
+}
+function drawCharts() {
+    const st = stock(V.sel), a = info(V.sel), cvP = $('cv-harga'), cvR = $('cv-rel');
+    if (!st || !cvP || !cvR) return;
+    const n = V.range ? Math.min(V.range, st.c.length) : st.c.length, i0 = st.c.length - n, c = st.c.slice(i0), ma = maSeries(st.c).slice(i0), xs = c.map((_, i) => st.w0 + i0 + i);
+    const years = []; xs.forEach((w, i) => { if (i && yearOfW(w) !== yearOfW(xs[i - 1])) years.push({ x: w, text: String(yearOfW(w)) }); });
+    const every = Math.ceil(years.length / (window.innerWidth < 640 ? 5 : 10)), xTicks = years.filter((_, k) => k % every === 0);
+    const s1 = cssVar('--s1'), s2 = cssVar('--s2'), s3 = cssVar('--s3'), narrow = window.innerWidth < 640, wk = (i) => 'Minggu ' + dayStr(weekMonday(xs[i]));
+    const series = [{ name: 'Harga', color: s1, ys: c }, { name: narrow ? `Rata² ${EQ.MA} mgg` : `Rata-rata ${EQ.MA} minggu`, color: s2, ys: ma, dash: [6, 4] }];
+    if (a.ch) series.push({ name: narrow ? 'Batas murah' : 'Batas zona murah', color: s3, ys: c.map(() => a.ch.cheapBelow), dash: [2, 4], w: 1.5 });
+    plotXY(cvP, { H: narrow ? 250 : 320, xs, logY: true, padL: 62, padR: 150, series, xTicks, yFmt: axisMoney, tip: (i) => `<b>${wk(i)}</b><br>Harga ${money(c[i])}${fin(ma[i]) ? `<br>Rata-rata ${EQ.MA} minggu ${money(ma[i])}<br>Jarak ${p0(c[i] / ma[i] - 1)}` : ''}` });
+    const raw = xs.map((w, i) => { const b = at(D.bench, w); return b > 0 ? c[i] / b : null; }), base = raw.find((v) => v != null), rel = raw.map((v) => (v == null ? null : v / base * 100));
+    plotXY(cvR, { H: narrow ? 200 : 220, xs, ref: 100, padL: 62, padR: 150, series: [{ name: `${a.code} ÷ ${D.bench.name}`, color: s1, ys: rel }], xTicks, yFmt: (v) => nf(v, 0), tip: (i) => `<b>${wk(i)}</b><br>${esc(a.code)} ÷ ${esc(D.bench.name)}: ${fin(rel[i]) ? nf(rel[i], 0) : '–'}<br>${fin(rel[i]) ? (rel[i] >= 100 ? 'mengalahkan' : 'kalah dari') + ' indeks sejak awal rentang' : ''}` });
+}
+
+// ---------- uji mundur ----------
+function renderBacktest() {
+    const bn = esc(D.bench.name), skipped = D.stocks.filter((s) => s.flags.some((f) => /^lompat/.test(f))).map((s) => s.code);
+    const block = (b) => {
+        const h = horizonTxt(b.horizon), m = b.rows[0], vW = VERDICT[b.waktu.verdict], vS = VERDICT[b.silang.verdict];
+        if (!b.n) return `<h3 class="mt16">Hasil ${h} kemudian</h3><p class="ink2 mt4">Belum ada pengamatan yang cukup tua untuk rentang ini.</p>`;
+        const row = (z, q) => `<tr><th scope="row">${z}</th><td class="num r">${nf(q.a.n)}</td><td class="num r ${cls(q.a.median)}">${p0(q.a.median)}</td><td class="num r">${share(q.a.hit)}</td><td class="num r ${cls(q.x.median)}">${p0(q.x.median)}</td><td class="num r hm">${share(q.x.hit)}</td></tr>`;
+        const flat = b.waktu.verdict === 'terdukung' && m.a.median < 0.05;
+        return `<h3 class="mt16">Hasil ${h} kemudian</h3>
+            <p class="sub">${nf(b.n)} pengamatan dari ${nf(b.stocks)} saham, ${wkStr(b.from)} sampai ${wkStr(b.to)}; satu pengamatan tiap ${EQ.STEP} minggu per saham.</p>
+            <div style="overflow-x:auto"><table class="plain-table mt8"><thead><tr><th>Saat dibeli, harganya</th><th class="r">Pengamatan</th><th class="r">Hasil tengah</th><th class="r">Berakhir naik</th><th class="r">Hasil tengah vs ${bn}</th><th class="r hm">Mengalahkan ${bn}</th></tr></thead>
+            <tbody>${b.rows.map((q) => row(ZONE[q.zone].t, q)).join('')}${row('Tidak murah (wajar + mahal)', b.lain)}</tbody></table></div>
+            <div class="crit mt8"><div><b>Klaim 1.</b> Untuk saham yang sama, membeli saat murah memberi hasil ${h} yang lebih baik daripada membeli di waktu lain.<div class="small ink2">Hasil tengah sesudah murah ${p0(m.a.median)}, sesudah tidak murah ${p0(b.lain.a.median)}. Lebih baik pada ${nf(b.waktu.won)} dari ${nf(b.waktu.per.length)} saham yang punya cukup pengamatan di kedua keadaan.</div></div><div>${chip(vW[0], vW[1])}</div></div>
+            <div class="crit"><div><b>Klaim 2.</b> Pada tahun yang sama, saham yang murah mengalahkan saham yang tidak murah.<div class="small ink2">Selisih hasil tengah terhadap ${bn}: ${p0(b.silang.edge)}. Menang pada ${nf(b.silang.won)} dari ${nf(b.silang.years.length)} tahun${b.silang.years.length ? ' (' + b.silang.years.map((q) => `${q.y}: ${p0(q.diff)}`).join(', ') + ')' : ''}.</div></div><div>${chip(vS[0], vS[1])}</div></div>
+            ${flat ? `<p class="flag a">Klaim 1 didukung, tetapi lihat besarnya: hasil tengah sesudah membeli saat murah hanya ${p0(m.a.median)} dalam ${h}, dan ${share(1 - m.a.hit)} pembelian berakhir lebih rendah (sebelum dividen). “Lebih baik daripada waktu lain” tidak sama dengan “menguntungkan”.</p>` : ''}`;
+    };
+    setHtml('uji', `<h2>Uji mundur: apakah “murah terhadap sejarahnya” pernah berarti sesuatu di ${esc(D.short)}?</h2>
+        <p class="sub">Tiap ${EQ.STEP} minggu, tiap saham digolongkan murah, wajar, atau mahal hanya dari data sampai minggu itu. Lalu dicatat hasilnya 1 dan 3 tahun kemudian. Putusan “didukung” atau “terbantah” butuh arah angka gabungan dan konsistensi di paling sedikit ${nf(EQ.AGREE * 100)}% tahun atau saham; di antaranya ditulis “tidak jelas”.</p>
+        ${BT.map(block).join('')}
+        <h3 class="mt16">Kenapa hasil ini lebih bagus daripada kenyataan</h3>
+        <ul class="plain ink2">
+            <li><b>Daftar sahamnya daftar hari ini.</b> Saham yang dulu besar lalu bangkrut atau keluar bursa tidak ikut. Justru saham seperti itulah yang paling lama tampak “murah”.</li>
+            <li><b>Dividen tidak dihitung.</b> Hasil sebenarnya untuk pemegang saham lebih tinggi beberapa persen per tahun, di semua golongan.</li>
+            <li><b>Pengamatan saling tumpang tindih</b> dan saham-saham bergerak bersama, jadi ribuan baris di atas setara dengan jauh lebih sedikit bukti yang benar-benar bebas.</li>
+            <li><b>Ambang tidak disetel.</b> Angka ${EQ.MA} minggu dan batas ${nf(EQ.CHEAP * 100)}% dipilih sebelum melihat hasil; tidak ada yang diubah supaya hasilnya tampak bagus.</li>
+            ${skipped.length ? `<li><b>${nf(skipped.length)} saham tidak ikut</b> karena datanya punya lompatan yang tidak bisa dipastikan: ${esc(skipped.join(', '))}.</li>` : ''}
+        </ul>`);
+}
+
+// ---------- tentang ----------
+function renderAbout() {
+    const fetched = D.fetchedAt ? new Date(D.fetchedAt) : null, when = fetched && !isNaN(fetched) ? dayStr(Math.floor(fetched.getTime() / 864e5)) : '–';
+    const failed = (D.failed || []).map((f) => f.code);
+    setHtml('tentang', `<h2>Tentang halaman ini</h2>
+        <div class="grid2 even mt8">
+            <div><h3>Dari mana datanya</h3><ul class="plain ink2">
+                <li>Sumber: ${esc(D.source)}. Ini bukan data resmi bursa: bisa salah, terlambat, atau berhenti tersedia kapan saja.</li>
+                <li>Diambil ${when} oleh GitHub Actions, lalu ditanam ke berkas ini. Halaman tidak mengambil apa pun saat dibuka.</li>
+                <li>Harga sudah disesuaikan untuk stock split oleh sumbernya, belum untuk dividen. Penyesuaian itu kadang keliru; titik yang jelas salah ditambal dan sisanya ditandai “data ?”.</li>
+                <li>Hari terakhir bisa saja harga saat bursa masih buka, bila data diambil sebelum penutupan.</li>
+                ${failed.length ? `<li>Gagal diambil kali ini: ${esc(failed.join(', '))}.</li>` : ''}
+            </ul></div>
+            <div><h3>Yang belum ada</h3><ul class="plain ink2">
+                <li>Laporan keuangan dan valuasi (laba, utang, PER, PBV). Tanpa itu, “harga bagus” di sini hanya berarti “rendah dibanding masa lalunya sendiri”.</li>
+                <li>Saham di luar daftar ${nf(D.stocks.length)} ini, dan saham yang sudah keluar bursa.</li>
+                <li>Pajak, biaya transaksi, dan satuan lot.</li>
+                <li>Catatan pribadi dan AI: halaman saham ini sengaja tidak punya keduanya dulu.</li>
+            </ul></div>
+        </div>`);
+    setText('app-ver', APP_VER);
+    setText('app-ver-note', location.protocol === 'file:' ? 'Berkas ini potret data pada tanggal di kepala halaman dan tidak memperbarui dirinya sendiri: untuk data baru, unduh ulang atau buka versi web.' : 'Dibuka dari web: datanya diperbarui tiap malam hari bursa.');
+}
+
+function renderAll() { renderHead(); renderSummary(); renderTable(); renderDetail(); renderBacktest(); renderAbout(); }
+
+export function boot(data) {
+    D = data; KEY = 'i2s_' + D.market + '_v1';
+    const st = lsGet(KEY, {}) || {};
+    V = { theme: THEMES.includes(st.theme) ? st.theme : 'gelap', sort: SORTS.includes(st.sort) ? st.sort : 'harga', range: RANGES.includes(st.range) ? st.range : 520, sector: '', sel: typeof st.sel === 'string' ? st.sel : '' };
+    A = D.stocks.map((s) => analyze(s, D.bench, D.lastDay));
+    B = { ch: cheapness(D.bench), eps: episodes(D.bench), r1: ret(D.bench, 52), r5: ret(D.bench, 260) };
+    BT = [52, 156].map((h) => backtest(D.stocks.filter((s) => !s.flags.some((f) => /^lompat/.test(f))), D.bench, h));
+    if (!info(V.sel)) V.sel = (sorted()[0] || {}).code || '';
+    const sectors = [...new Set(A.map((a) => a.sector))].sort();
+    setHtml('f-sektor', '<option value="">Semua sektor</option>' + sectors.map((s) => `<option value="${esc(s)}">${esc(s)}</option>`).join(''));
+    renderAll();
+
+    const pickRow = (e) => { const el = e.target.closest('[data-code]'); if (!el) return; V.sel = el.getAttribute('data-code'); save(); renderTable(); renderDetail(); if (e.target.closest('.symb') || window.innerWidth < 1040) $('det').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    $('tbl').addEventListener('click', pickRow);
+    $('sort').addEventListener('click', (e) => { const b = e.target.closest('[data-sort]'); if (!b || !SORTS.includes(b.getAttribute('data-sort'))) return; V.sort = b.getAttribute('data-sort'); save(); renderTable(); });
+    $('f-sektor').addEventListener('change', (e) => { V.sector = e.target.value; renderTable(); });
+    $('det').addEventListener('click', (e) => { const b = e.target.closest('[data-range]'); if (!b) return; const r = Number(b.getAttribute('data-range')); if (!RANGES.includes(r)) return; V.range = r; save(); renderDetail(); });
+    $('themes').addEventListener('click', (e) => { const b = e.target.closest('[data-theme-btn]'); if (!b || !THEMES.includes(b.getAttribute('data-theme-btn'))) return; V.theme = b.getAttribute('data-theme-btn'); save(); renderHead(); drawCharts(); });
+    let timer = 0; window.addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(drawCharts, 120); });
+}

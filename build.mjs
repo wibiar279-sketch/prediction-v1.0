@@ -1,7 +1,8 @@
-// Build: src/ → dist/index.html (satu berkas mandiri: CSS, JS, dan huruf ditanam; CSP memakai sidik jari skrip).
+// Build: src/ → dist/index.html (kripto) dan dist/saham-<pasar>.html (satu berkas per pasar yang punya data/<pasar>.json).
+// Tiap berkas mandiri: CSS, JS, dan huruf ditanam; CSP memakai sidik jari skrip.
 import { build, transform } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -24,35 +25,58 @@ export const CONNECT = [
     'https://markets.newyorkfed.org', 'https://api.gold-api.com', 'https://api.anthropic.com',
 ];
 
-export async function buildHtml({ minify = true } = {}) {
-    const js = await build({
-        entryPoints: [src('js', 'main.js')], bundle: true, format: 'iife', target: 'es2022', write: false,
-        minify, legalComments: 'none', charset: 'utf8', logLevel: 'warning',
-    });
+async function bundle(entry, minify) {
+    const js = await build({ entryPoints: [entry], bundle: true, format: 'iife', target: 'es2022', write: false, minify, legalComments: 'none', charset: 'utf8', logLevel: 'warning' });
     // "</script" di dalam teks skrip akan menutup tag lebih awal.
-    const code = js.outputFiles[0].text.trim().replace(/<\/script/gi, '<\\/script');
+    return js.outputFiles[0].text.trim().replace(/<\/script/gi, '<\\/script');
+}
+async function styles(minify) {
     const fonts = (await Promise.all(FONTS.map(async (f) => {
         const b64 = (await readFile(src('fonts', f.file))).toString('base64');
         return `@font-face{font-family:'${f.family}';font-style:normal;font-weight:${f.weight};font-display:swap;src:url(data:font/woff2;base64,${b64}) format('woff2')}`;
     }))).join('\n');
     const rawCss = (await Promise.all(STYLES.map((f) => readFile(src('styles', f), 'utf8')))).join('\n');
-    const css = fonts + '\n' + (await transform(rawCss, { loader: 'css', minify })).code.trim();
-    const hash = createHash('sha256').update(code, 'utf8').digest('base64');
-    const csp = [
-        "default-src 'none'", `script-src 'sha256-${hash}'`, "style-src 'unsafe-inline'", 'font-src data:', 'img-src data:',
-        'connect-src ' + CONNECT.join(' '), "base-uri 'none'", "form-action 'none'", "object-src 'none'",
-    ].join('; ');
-    const tpl = await readFile(src('index.html'), 'utf8');
-    // Fungsi sebagai pengganti: supaya "$&" atau "$1" di dalam kode tidak ditafsirkan oleh replace().
-    const html = tpl.replace('{{CSP}}', () => csp).replace('{{CSS}}', () => css).replace('{{JS}}', () => code);
-    if (/\{\{(CSP|CSS|JS)\}\}/.test(html.slice(0, 2000))) throw new Error('Templat belum terisi penuh');
+    return fonts + '\n' + (await transform(rawCss, { loader: 'css', minify })).code.trim();
+}
+const cspOf = (code, connect) => [
+    "default-src 'none'", `script-src 'sha256-${createHash('sha256').update(code, 'utf8').digest('base64')}'`, "style-src 'unsafe-inline'", 'font-src data:', 'img-src data:',
+    'connect-src ' + connect, "base-uri 'none'", "form-action 'none'", "object-src 'none'",
+].join('; ');
+// Fungsi sebagai pengganti: supaya "$&" atau "$1" di dalam kode tidak ditafsirkan oleh replace().
+function fill(tpl, parts) {
+    const html = Object.entries(parts).reduce((h, [k, v]) => h.replace('{{' + k + '}}', () => v), tpl);
+    if (/\{\{[A-Z]+\}\}/.test(html.slice(0, 2500))) throw new Error('Templat belum terisi penuh');
+    return html;
+}
+
+export async function buildHtml({ minify = true } = {}) {
+    const code = await bundle(src('js', 'main.js'), minify), css = await styles(minify);
+    const html = fill(await readFile(src('index.html'), 'utf8'), { CSP: cspOf(code, CONNECT.join(' ')), CSS: css, JS: code });
     return { html, bytes: { js: code.length, css: css.length, html: html.length } };
 }
 
+// Halaman saham satu pasar. `data` = isi data/<pasar>.json (lihat tools/market/fetch.mjs). Tidak ada alamat yang boleh dihubungi.
+export async function buildMarketHtml(data, { minify = true } = {}) {
+    const code = await bundle(src('js', 'saham.js'), minify), css = await styles(minify);
+    // JSON ditanam sebagai blok data (bukan skrip): "<" ditulis \u003c supaya isi data tidak bisa menutup tag atau membuka tag baru.
+    const json = JSON.stringify(data).replace(/</g, '\\u003c');
+    const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+    const title = esc(`i2 Saham • ${data.short}: harga terhadap sejarahnya sendiri, diukur terhadap ${data.bench.name}`);
+    const html = fill(await readFile(src('saham.html'), 'utf8'), { TITLE: title, CSP: cspOf(code, "'none'"), CSS: css, DATA: json, JS: code });
+    return { html, bytes: { js: code.length, css: css.length, html: html.length, data: json.length } };
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-    const { html, bytes } = await buildHtml({ minify: !process.argv.includes('--dev') });
+    const minify = !process.argv.includes('--dev'), kb = (n) => (n / 1024).toFixed(0) + ' KB';
     await mkdir(path.join(ROOT, 'dist'), { recursive: true });
+    const { html, bytes } = await buildHtml({ minify });
     await writeFile(path.join(ROOT, 'dist', 'index.html'), html);
-    const kb = (n) => (n / 1024).toFixed(0) + ' KB';
     console.log(`dist/index.html  ${kb(bytes.html)}  (js ${kb(bytes.js)}, css+huruf ${kb(bytes.css)})`);
+    const files = (await readdir(path.join(ROOT, 'data')).catch(() => [])).filter((f) => /^[a-z0-9-]+\.json$/.test(f)).sort();
+    for (const f of files) {
+        const data = JSON.parse(await readFile(path.join(ROOT, 'data', f), 'utf8')), out = `saham-${data.market}.html`;
+        const m = await buildMarketHtml(data, { minify });
+        await writeFile(path.join(ROOT, 'dist', out), m.html);
+        console.log(`dist/${out}  ${kb(m.bytes.html)}  (js ${kb(m.bytes.js)}, data ${kb(m.bytes.data)}, css+huruf ${kb(m.bytes.css)})`);
+    }
 }
