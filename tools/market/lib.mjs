@@ -7,6 +7,7 @@ export const sig = (x, n = 6) => (typeof x === 'number' && Number.isFinite(x) ? 
 
 // Jawaban Yahoo (v8/finance/chart) → baris harian yang bersih. Penutupan sudah disesuaikan untuk stock split, belum untuk dividen.
 //  Bila `now` (detik) diberikan dan bursa sedang buka, batang hari itu dibuang: yang disimpan hanya penutupan sesi yang sudah selesai.
+const pos = (x) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? x : null);
 export function parseChart(json, now = null) {
     const r = json && json.chart && json.chart.result && json.chart.result[0];
     if (!r || !Array.isArray(r.timestamp)) throw new Error((json && json.chart && json.chart.error && json.chart.error.description) || 'jawaban tanpa deret harga');
@@ -16,9 +17,9 @@ export function parseChart(json, now = null) {
     r.timestamp.forEach((ts, i) => {
         const c = q.close && q.close[i];
         if (ts >= open) return;
-        if (typeof c === 'number' && Number.isFinite(c) && c > 0) byDay.set(Math.floor((ts + off) / DAY), { c, v: (q.volume && q.volume[i]) || 0 });
+        if (typeof c === 'number' && Number.isFinite(c) && c > 0) byDay.set(Math.floor((ts + off) / DAY), { c, v: (q.volume && q.volume[i]) || 0, h: Math.max(c, pos(q.high && q.high[i]) || c), l: Math.min(c, pos(q.low && q.low[i]) || c) });
     });
-    const rows = [...byDay.entries()].sort((a, b) => a[0] - b[0]).map(([day, x]) => ({ day, c: x.c, v: x.v }));
+    const rows = [...byDay.entries()].sort((a, b) => a[0] - b[0]).map(([day, x]) => ({ day, c: x.c, v: x.v, h: x.h, l: x.l }));
     const ev = r.events || {}, dayOf = (e) => Math.floor((e.date + off) / DAY);
     const div = Object.values(ev.dividends || {}).filter((d) => d.amount > 0).map((d) => [dayOf(d), sig(d.amount)]).sort((a, b) => a[0] - b[0]);
     const split = Object.values(ev.splits || {}).filter((s) => s.numerator > 0 && s.denominator > 0).map((s) => [dayOf(s), s.numerator, s.denominator]).sort((a, b) => a[0] - b[0]);
@@ -37,7 +38,8 @@ function fixSpikes(c, up, down) {
     return { c: out, fixed };
 }
 // Harian: lebih dari 2× atau kurang dari separuh dalam sehari.
-export function despike(rows) { const f = fixSpikes(rows.map((r) => r.c), 2, 0.5); return { rows: rows.map((r, i) => ({ ...r, c: f.c[i] })), fixed: f.fixed }; }
+//  Batang yang ditambal kehilangan rentang hariannya (tertinggi = terendah = penutupan), supaya rentang yang salah skala tidak ikut dihitung.
+export function despike(rows) { const f = fixSpikes(rows.map((r) => r.c), 2, 0.5); return { rows: rows.map((r, i) => (f.c[i] === r.c ? r : { ...r, c: f.c[i], h: f.c[i], l: f.c[i] })), fixed: f.fixed }; }
 // Mingguan: ambang yang sama dengan tanda "lompat" di flagsOf (2,5× atau 0,4×), untuk galat yang berlangsung beberapa hari dalam satu minggu.
 export function despikeWeekly(weekly) { const f = fixSpikes(weekly.c, 2.5, 0.4); return { ...weekly, c: f.c, fixed: f.fixed }; }
 
@@ -54,10 +56,11 @@ export function toWeekly(rows) {
 const median = (a) => { if (!a.length) return null; const s = [...a].sort((x, y) => x - y), m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 // Ringkasan dari data harian: harga terakhir, rentang 52 minggu, dan nilai transaksi harian tengah (ukuran likuiditas).
-export function dailyStats(rows) {
+//  quoteVol: volume sumber sudah dalam mata uang (aset kripto), jadi tidak dikalikan harga lagi.
+export function dailyStats(rows, quoteVol = false) {
     if (!rows.length) return { last: null, lastDay: null, hi52: null, lo52: null, mdv: null };
     const last = rows[rows.length - 1], yr = rows.filter((r) => r.day > last.day - 365), cs = yr.map((r) => r.c);
-    return { last: sig(last.c), lastDay: last.day, hi52: sig(Math.max(...cs)), lo52: sig(Math.min(...cs)), mdv: sig(median(rows.slice(-60).map((r) => r.c * r.v)), 3) };
+    return { last: sig(last.c), lastDay: last.day, hi52: sig(Math.max(...cs)), lo52: sig(Math.min(...cs)), mdv: sig(median(rows.slice(-60).map((r) => (quoteVol ? r.v : r.c * r.v))), 3) };
 }
 
 // Tanda bahaya mutu data. Halaman menampilkannya apa adanya; saham bertanda tidak ikut uji mundur.
@@ -72,6 +75,54 @@ export function flagsOf(weekly, stats, benchLastDay, fixed = 0) {
     if (weekly.filled > c.length * 0.05) f.push('bolong:' + weekly.filled);
     return f;
 }
+
+// ---------- teknikal dan jejak arus (dari data HARIAN) ----------
+// Semua angka di bawah dihitung pengambil data dari seluruh riwayat harian, lalu hanya ringkasannya yang disimpan.
+//  Artinya (naik, turun, akumulasi, distribusi) ditentukan di halaman: src/js/domain/technical.js.
+const mean = (a) => (a.length ? a.reduce((x, y) => x + y, 0) / a.length : null);
+const smaAt = (c, n) => (c.length >= n ? mean(c.slice(-n)) : null);
+function emaSeries(c, n) { const k = 2 / (n + 1), out = []; let e = null; c.forEach((v, i) => { e = i < n - 1 ? null : i === n - 1 ? mean(c.slice(0, n)) : v * k + e * (1 - k); out.push(e); }); return out; }
+
+// Ringkasan teknikal harian. null bila riwayatnya kurang dari 60 hari bursa.
+//  ma20/50/200 = rata-rata sederhana • rsi = RSI 14 hari (Wilder) • macd/macdS = MACD 12-26 dan garis sinyal 9 • macdH5 = selisih keduanya 5 hari lalu
+//  atr = rentang harian rata-rata 14 hari ÷ harga • r21/r63/r126 = hasil 1, 3, 6 bulan bursa • lo60/hi60 = terendah dan tertinggi 60 hari
+//  cross = hari bursa sejak MA50 memotong MA200 (positif: ke atas, negatif: ke bawah; null bila tidak ada dalam 250 hari)
+export function technical(rows) {
+    const n = rows.length; if (n < 60) return null;
+    const c = rows.map((r) => r.c), last = c[n - 1], ret = (k) => (n > k ? sig(last / c[n - 1 - k] - 1, 4) : null);
+    let up = 0, dn = 0; const from = Math.max(1, n - 250);
+    for (let i = from; i < n; i++) { const d = c[i] - c[i - 1], g = Math.max(d, 0), l = Math.max(-d, 0), k = i - from; if (k < 14) { up += g / 14; dn += l / 14; } else { up = (up * 13 + g) / 14; dn = (dn * 13 + l) / 14; } }
+    const rsi = up + dn > 0 ? 100 * up / (up + dn) : 50;
+    const tail = c.slice(-400), e12 = emaSeries(tail, 12), e26 = emaSeries(tail, 26), line = tail.map((_, i) => (e26[i] == null ? null : e12[i] - e26[i])).filter((v) => v != null), sigl = emaSeries(line, 9);
+    const m = line.length, macd = m ? line[m - 1] : null, macdS = m ? sigl[m - 1] : null, h5 = m > 5 && sigl[m - 6] != null ? line[m - 6] - sigl[m - 6] : null;
+    let atr = null; for (let i = Math.max(1, n - 120); i < n; i++) { const r = rows[i], pc = c[i - 1], tr = Math.max(r.h - r.l, Math.abs(r.h - pc), Math.abs(r.l - pc)); atr = atr == null ? tr : (atr * 13 + tr) / 14; }
+    let cross = null;
+    if (n >= 201) { const diff = (end) => mean(c.slice(end - 50, end)) - mean(c.slice(end - 200, end)), now = Math.sign(diff(n)); for (let k = 1; k <= 250 && n - k >= 200; k++) if (Math.sign(diff(n - k)) !== now && now !== 0) { cross = now * k; break; } }
+    const w = rows.slice(-60), v5 = mean(rows.slice(-5).map((r) => r.v)), v60 = mean(w.map((r) => r.v));
+    return {
+        ma20: sig(smaAt(c, 20), 5), ma50: sig(smaAt(c, 50), 5), ma200: sig(smaAt(c, 200), 5), rsi: sig(rsi, 3),
+        macd: sig(macd / last, 3), macdS: sig(macdS / last, 3), macdH5: h5 == null ? null : sig(h5 / last, 3), atr: sig(atr / last, 3),
+        r21: ret(21), r63: ret(63), r126: ret(126), lo60: sig(Math.min(...w.map((r) => r.l)), 5), hi60: sig(Math.max(...w.map((r) => r.h)), 5), cross, vr: v60 > 0 ? sig(v5 / v60, 3) : null,
+    };
+}
+
+// Jejak arus dari harga dan volume harian: pengganti kasar untuk "bandarmology". Ini BUKAN data broker: siapa yang membeli tidak terlihat.
+//  cmf20/cmf60 = Chaikin Money Flow: volume ditimbang letak penutupan dalam rentang harinya (+1 tutup di puncak, −1 di dasar)
+//  net20/net60 = (volume hari naik − volume hari turun) ÷ jumlah keduanya • spU/spD = hari bervolume > 2,5× nilai tengah 60 hari, saat naik/turun (20 hari)
+//  vr = volume 5 hari ÷ volume 60 hari • p20/p60 = perubahan harga 20 dan 60 hari. null bila kurang dari 65 hari atau sumbernya tanpa volume.
+export function flow(rows) {
+    const n = rows.length; if (n < 65) return null;
+    const w60 = rows.slice(-60); if (w60.filter((r) => r.v > 0).length < 40) return null;
+    const cmf = (k) => { let a = 0, b = 0; for (const r of rows.slice(-k)) { const rg = r.h - r.l; a += (rg > 0 ? (2 * r.c - r.h - r.l) / rg : 0) * r.v; b += r.v; } return b > 0 ? sig(a / b, 3) : null; };
+    const net = (k) => { let u = 0, d = 0; for (let i = n - k; i < n; i++) { const x = rows[i].c - rows[i - 1].c; if (x > 0) u += rows[i].v; else if (x < 0) d += rows[i].v; } return u + d > 0 ? sig((u - d) / (u + d), 3) : null; };
+    const med = median(w60.map((r) => r.v)); let spU = 0, spD = 0;
+    for (let i = n - 20; i < n; i++) if (med > 0 && rows[i].v > 2.5 * med) { if (rows[i].c >= rows[i - 1].c) spU++; else spD++; }
+    const v5 = mean(rows.slice(-5).map((r) => r.v)), v60 = mean(w60.map((r) => r.v)), chg = (k) => sig(rows[n - 1].c / rows[n - 1 - k].c - 1, 4);
+    return { cmf20: cmf(20), cmf60: cmf(60), net20: net(20), net60: net(60), spU, spD, vr: v60 > 0 ? sig(v5 / v60, 3) : null, p20: chg(20), p60: chg(60) };
+}
+
+// Ekor data harian untuk grafik jangka pendek: penutupan dan volume `n` hari bursa terakhir.
+export function dailyTail(rows, n = 130) { const t = rows.slice(-n); return t.length < 20 ? null : { t0: t[0].day, t1: t[t.length - 1].day, c: t.map((r) => sig(r.c, 5)), v: t.map((r) => sig(r.v, 3) || 0) }; }
 
 // ---------- laporan keuangan ----------
 // Pos yang diambil, dengan nama cadangan bila nama pertama kosong. ALIR = selama satu periode (tahunan dan 12 bulan terakhir);

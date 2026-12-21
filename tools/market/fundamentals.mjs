@@ -40,6 +40,7 @@ async function fxRate(from, to, now) {
 const id = process.argv[2];
 if (!id) { console.error('Pakai: node tools/market/fundamentals.mjs <pasar>'); process.exit(2); }
 const profile = JSON.parse(await readFile(path.join(ROOT, 'markets', id + '.json'), 'utf8'));
+if (profile.kind === 'kripto') { console.log(`Laporan keuangan ${profile.short}: aset kripto tidak punya laporan keuangan, dilewati.`); process.exit(0); }
 const file = path.join(ROOT, 'data', 'fund', id + '.json'), codes = profile.tickers.map((t) => t.code);
 let old = null; try { old = JSON.parse(await readFile(file, 'utf8')); } catch { /* belum ada */ }
 const ageDays = old && old.fetchedAt ? (Date.now() - new Date(old.fetchedAt).getTime()) / 864e5 : Infinity;

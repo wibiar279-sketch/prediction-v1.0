@@ -4,7 +4,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { DAY, dailyStats, despike, despikeWeekly, flagsOf, parseChart, toWeekly } from './lib.mjs';
+import { DAY, dailyStats, dailyTail, despike, despikeWeekly, flagsOf, flow, parseChart, technical, toWeekly } from './lib.mjs';
 
 const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const YEARS = 20, PAUSE = 400, TRIES = 3, MIN_OK = 0.6;
@@ -41,7 +41,8 @@ catch (e) {
     try { bench = await chart(B.symbol, p1, now); }
     catch (e2) { note('error', 'Pembanding gagal', `${B.symbol}: ${e2.message}. Berkas data lama tidak diubah.`); process.exit(1); }
 }
-const bRows = despike(bench.rows).rows, bStats = dailyStats(bRows), bW = toWeekly(bRows);
+const QV = !!profile.volumeInQuote, extras = (rows) => { const tk = technical(rows), fl = flow(rows), d = dailyTail(rows); return { ...(tk ? { tk } : {}), ...(fl ? { fl } : {}), ...(d ? { d } : {}) }; };
+const bRows = despike(bench.rows).rows, bStats = dailyStats(bRows, QV), bW = toWeekly(bRows);
 
 // Saham yang diperdagangkan dalam mata uang lain (misalnya saham berdolar AS di bursa Singapura atau London) tidak diikutkan:
 //  harganya tidak bisa ditulis atau dibandingkan dengan indeks pasar itu tanpa kurs.
@@ -50,10 +51,10 @@ const stocks = [], failed = [];
 for (const t of profile.tickers) {
     await sleep(PAUSE);
     try {
-        const d = await chart(t.symbol || t.code + profile.suffix, p1, now), clean = despike(d.rows), w = despikeWeekly(toWeekly(clean.rows)), s = dailyStats(clean.rows);
+        const d = await chart(t.symbol || t.code + profile.suffix, p1, now), clean = despike(d.rows), w = despikeWeekly(toWeekly(clean.rows)), s = dailyStats(clean.rows, QV);
         if (w.c.length < 8) throw new Error('riwayat terlalu pendek');
         if (d.currency && d.currency !== wantCur) throw new Error(`harganya dalam ${d.currency}, bukan ${wantCur}`);
-        stocks.push({ code: t.code, name: t.name, sector: t.sector, w0: w.w0, c: w.c, last: s.last, lastDay: s.lastDay, hi52: s.hi52, lo52: s.lo52, mdv: s.mdv, div: d.div, split: d.split, flags: flagsOf(w, s, bStats.lastDay, clean.fixed + w.fixed) });
+        stocks.push({ code: t.code, name: t.name, sector: t.sector, w0: w.w0, c: w.c, last: s.last, lastDay: s.lastDay, hi52: s.hi52, lo52: s.lo52, mdv: s.mdv, div: d.div, split: d.split, flags: flagsOf(w, s, bStats.lastDay, clean.fixed + w.fixed), ...(t.self ? { self: true } : {}), ...extras(clean.rows) });
     } catch (e) { failed.push({ code: t.code, error: e.message }); }
 }
 
@@ -61,9 +62,9 @@ const okShare = stocks.length / profile.tickers.length;
 if (okShare < MIN_OK) { note('error', 'Terlalu banyak saham gagal', `${failed.length} dari ${profile.tickers.length} gagal (${failed.slice(0, 5).map((f) => f.code + ': ' + f.error).join('; ')}). Berkas data lama tidak diubah.`); process.exit(1); }
 
 const body = {
-    v: 1, market: profile.id, short: profile.short, name: profile.name, currency: profile.currency, universe: profile.universe,
+    v: 1, market: profile.id, short: profile.short, name: profile.name, ...(profile.kind ? { kind: profile.kind } : {}), currency: profile.currency, universe: profile.universe,
     source: 'Yahoo Finance (titik data tidak resmi)', lastDay: bStats.lastDay,
-    bench: { symbol: B.symbol, name: B.name, ...(B.note ? { note: B.note } : {}), w0: bW.w0, c: bW.c, last: bStats.last },
+    bench: { symbol: B.symbol, name: B.name, ...(B.note ? { note: B.note } : {}), w0: bW.w0, c: bW.c, last: bStats.last, ...extras(bRows) },
     stocks, failed,
 };
 const file = path.join(ROOT, 'data', id + '.json');

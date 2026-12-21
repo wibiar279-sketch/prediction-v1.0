@@ -104,3 +104,50 @@ test('parseTimeseries: tanpa laporan tahunan atau jawaban penolakan → galat ya
     assert.equal(bare.fy[0].eps, 0.5, 'pos tanpa kode mata uang ikut mata uang laporannya');
     assert.ok(fundTypes().includes('annualTotalRevenue') && fundTypes().includes('trailingDilutedEPS') && fundTypes().includes('quarterlyTotalDebt') && !fundTypes().includes('quarterlyTotalRevenue'));
 });
+
+// ---------- teknikal dan jejak arus ----------
+const { dailyTail, flow, technical } = await import('../tools/market/lib.mjs');
+const bars = (n, f) => Array.from({ length: n }, (_, i) => { const x = f(i); return { day: 1000 + i, c: x.c, v: x.v ?? 1000, h: x.h ?? x.c * 1.01, l: x.l ?? x.c * 0.99 }; });
+
+test('technical: tren naik lurus → di atas semua rata-rata, RSI 100, potong ke atas tidak pernah terjadi', () => {
+    const t = technical(bars(300, (i) => ({ c: 100 + i })));
+    assert.ok(t.ma20 > t.ma50 && t.ma50 > t.ma200 && 399 > t.ma20);
+    assert.equal(t.rsi, 100); assert.ok(t.macd > 0); assert.equal(t.cross, null, 'MA50 selalu di atas MA200: tidak ada perpotongan');
+    assert.ok(Math.abs(t.r21 - (399 / 378 - 1)) < 1e-3); assert.ok(t.atr > 0.015 && t.atr < 0.03); assert.equal(t.vr, 1);
+    assert.equal(technical(bars(59, (i) => ({ c: 100 + i }))), null, 'kurang dari 60 hari bursa: tidak dihitung');
+    assert.equal(technical(bars(100, (i) => ({ c: 100 + i }))).ma200, null);
+});
+
+test('technical: berbalik turun → RSI rendah, MA50 memotong MA200 ke bawah dan harinya dihitung', () => {
+    const t = technical(bars(520, (i) => ({ c: i < 300 ? 100 + i : 400 - (i - 300) * 1.2 })));
+    assert.ok(t.rsi < 5); assert.ok(t.macd < 0); assert.ok(t.cross < 0 && t.cross > -220, String(t.cross));
+    assert.ok(t.lo60 < t.hi60 && t.lo60 <= 400 - 219 * 1.2);
+    const flat = technical(bars(120, () => ({ c: 50 })));
+    assert.equal(flat.rsi, 50, 'harga yang tidak bergerak = RSI 50, bukan 0 atau 100'); assert.equal(flat.macd, 0);
+});
+
+test('flow: tutup di puncak dengan volume besar saat naik = arus masuk; kebalikannya arus keluar', () => {
+    const inn = flow(bars(100, (i) => { const c = 100 + i * 0.2 * (i % 2 ? 1 : 0.9); return { c, h: c, l: c * 0.97, v: i % 2 ? 3000 : 1000 }; }));
+    assert.ok(inn.cmf20 > 0.9 && inn.cmf60 > 0.9, JSON.stringify(inn));
+    const up = flow(bars(100, (i) => ({ c: 100 + (i % 2 ? 2 : 0) + i * 0.01, v: i % 2 ? 3000 : 1000 })));
+    assert.ok(up.net20 > 0.4 && up.net60 > 0.4, JSON.stringify(up));
+    const out = flow(bars(100, (i) => { const c = 200 - i * 0.5; return { c, h: c * 1.03, l: c, v: 2000 }; }));
+    assert.ok(out.cmf20 < -0.9 && out.net20 === -1 && out.p20 < 0);
+    const spike = flow(bars(100, (i) => ({ c: 100 + i * 0.1, v: i === 95 ? 9000 : 1000 })));
+    assert.equal(spike.spU, 1); assert.equal(spike.spD, 0); assert.ok(spike.vr > 2);
+    assert.equal(flow(bars(100, (i) => ({ c: 100 + i, v: 0 }))), null, 'indeks tanpa volume: tidak dihitung');
+    assert.equal(flow(bars(64, (i) => ({ c: 100 + i }))), null);
+});
+
+test('parseChart membawa tertinggi dan terendah harian; batang yang ditambal kehilangan rentangnya', () => {
+    const j = yahoo([100, 101, 102, 103], [10, 50, 10, 11]);
+    j.chart.result[0].indicators.quote[0].high = [11, 55, 10.5, null]; j.chart.result[0].indicators.quote[0].low = [9, 45, 12, 10];
+    const rows = parseChart(j).rows;
+    assert.deepEqual(rows.map((r) => [r.h, r.l]), [[11, 9], [55, 45], [10.5, 10], [11, 10]], 'terendah di atas penutupan dan tertinggi kosong diganti penutupan');
+    const fixed = despike(rows);
+    assert.equal(fixed.fixed, 1); assert.deepEqual([fixed.rows[1].c, fixed.rows[1].h, fixed.rows[1].l], [10, 10, 10]);
+    const tail = dailyTail(bars(200, (i) => ({ c: 100 + i })), 130);
+    assert.equal(tail.c.length, 130); assert.equal(tail.t1, 1199); assert.equal(tail.t0, 1070); assert.equal(dailyTail(bars(10, () => ({ c: 1 }))), null);
+    assert.equal(dailyStats([{ day: 1, c: 10, v: 500 }], true).mdv, 500, 'volume yang sudah dalam mata uang tidak dikalikan harga');
+    assert.equal(dailyStats([{ day: 1, c: 10, v: 500 }]).mdv, 5000);
+});
