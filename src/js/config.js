@@ -11,7 +11,7 @@
 //  Semua ambang dan bobot adalah pilihan rancangan dari riset, BUKAN hasil penyetelan. Yang bisa diuji dari harga diuji mundur terpisah (tools/backtest → content/backtest.js) dan hasilnya hanya dilaporkan, tidak dipakai menyetel.
 //  Riwayat perubahan: lihat CHANGELOG.md.
 // ====================================================================
-export const APP_VER = 'i2 v3.1.1';
+export const APP_VER = 'i2 v3.2.0';
 export const THEMES = ['anggur', 'langit', 'mawar', 'malam']; // v3.1: tema lama ('gelap', 'terang') tidak dikenal lagi, jadi pilihan lama kembali ke bawaan (Anggur)
 export const TAB_KEYS = ['nilai', 'btc', 'analisa', 'skor', 'dana', 'catatan', 'ai'];
 export const DAY = 86400000, YEAR = 365.25 * DAY;

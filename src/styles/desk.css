@@ -34,4 +34,21 @@
 .tabs { display: flex; gap: 3px; background: var(--soft); border-radius: 14px; padding: 4px; margin-top: 14px; overflow-x: auto; scrollbar-width: none; } .tabs::-webkit-scrollbar { display: none; }
 .tabs > button { flex: 1 0 auto; border: 0; background: transparent; color: var(--ink2); font-weight: 600; font-size: 13px; padding: 7px 13px; border-radius: 11px; min-height: 36px; white-space: nowrap; } .tabs > button:hover { color: var(--ink); }
 .tabs > button[aria-selected="true"] { background: var(--on, var(--card)); color: var(--on-ink, var(--accent-ink)); box-shadow: 0 2px 8px -3px var(--lift); }
+/* diurutkan menurut dividen: di tabel ringkas kolom dividen menggantikan kolom harga terhadap sejarahnya */
+.kerja[data-mode="ringkas"][data-sort="dividen"] .dvc { display: table-cell; } .kerja[data-mode="ringkas"][data-sort="dividen"] .posc { display: none; }
+.dvc .small { white-space: nowrap; font-weight: 400; font-family: var(--font); font-size: 12px; font-variant-numeric: tabular-nums; }
+@media (max-width: 639px) { .kerja[data-sort="dividen"] #tbl th, .kerja[data-sort="dividen"] #tbl td { padding-left: 5px; padding-right: 5px; } .kerja[data-mode="ringkas"][data-sort="dividen"] .lapc { display: none; } }
+@media (max-width: 380px) { .dvc .small { white-space: normal; } }
+/* batang dividen per tahun; satu ruas = satu pembagian */
+.dvb { display: flex; align-items: flex-end; height: 196px; padding: 10px 8px 0; background: var(--canvas); border: 1px solid var(--line); border-radius: var(--r-box); }
+.dvy { flex: 1 1 0; min-width: 0; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; } .dvy:hover { background: var(--soft); }
+.dvt { font-size: 11px; line-height: 1; color: var(--ink2); margin-bottom: 5px; white-space: nowrap; letter-spacing: -.02em; }
+.dvs { flex: none; width: 64%; max-width: 36px; display: flex; flex-direction: column-reverse; gap: 2px; } .dvs i { display: block; flex: 1 1 0; min-height: 1px; background: var(--s1); } .dvs i:last-child { border-radius: 4px 4px 0 0; } .dvs i.odd { background: var(--s2); }
+.dvy.open .dvs i:not(.odd), .keys i.opn { background: var(--accent-bg); box-shadow: inset 0 0 0 1.5px var(--s1); }
+.dvl { width: 100%; text-align: center; font-size: 11px; color: var(--mute); border-top: 1px solid var(--axis); padding: 5px 0 8px; }
+@container (max-width: 520px) {
+    .dvb > :nth-last-child(n+9) { display: none; } .dvb { padding-left: 4px; padding-right: 4px; } .dvt { font-size: 10px; letter-spacing: -.04em; }
+    #tab-div .plain-table th, #tab-div .plain-table td { padding-left: 4px; padding-right: 4px; font-size: 12px; } #tab-div .plain-table .chip { display: block; width: max-content; margin: 2px 0 0 auto; }
+}
+@container (max-width: 340px) { .dvb > :nth-last-child(n+7) { display: none; } }
 .tabp > h3:first-child, .tabp > .mt16:first-child { margin-top: 14px; }

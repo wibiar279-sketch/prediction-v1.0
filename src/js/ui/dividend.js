@@ -1,0 +1,102 @@
+// ====================================================================
+// TAB DIVIDEN di rincian saham, dan sel dividen di daftar. Hitungannya di domain/dividend.js; di sini hanya kalimat, tabel, dan batang.
+//  u = pembantu halaman: { money, cash, axis, yieldTxt, moon } — uang mengikuti tombol IDR, jadi tidak ada mata uang yang ditulis di sini.
+// ====================================================================
+import { esc } from '../core/dom.js';
+import { BLN, nf } from '../core/numfmt.js';
+import { fin } from '../core/util.js';
+import { DV } from '../domain/dividend.js';
+import { FN } from '../domain/fundamental.js';
+import { chip, cls, dayStr, p0, tile, verdict } from './eqfmt.js';
+
+const ymd = (day) => new Date(day * 864e5), yr = (day) => ymd(day).getUTCFullYear(), dayMon = (day) => ymd(day).getUTCDate() + ' ' + BLN[ymd(day).getUTCMonth()], monYear = (day) => BLN[ymd(day).getUTCMonth()] + ' ' + yr(day);
+const list = (a) => (a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + (a.length > 2 ? ', dan ' : ' dan ') + a[a.length - 1]);
+const pcs = (x, d = 1) => (fin(x) ? nf(x * 100, d) + '%' : '–'), y2 = (x) => pcs(x, x >= 0.0995 ? 1 : 2);
+const ODD_WHY = 'Jauh di atas pembagian biasanya: mungkin dividen khusus sekali bayar, mungkin galat sumber', oddChip = (t = 'janggal') => chip('wrn', t, ODD_WHY);
+
+// Frekuensi: `tag` untuk petak dan tabel, `long` untuk judul.
+export function freqText(f) {
+    const now = `${nf(f.now)} kali dalam 12 bulan terakhir`;
+    if (f.key === 'tetap') return f.per >= 12 ? { tag: 'Tiap bulan', long: 'Membagi dividen tiap bulan' } : f.per === 1 ? { tag: '1× setahun', long: 'Membagi dividen sekali setahun' } : { tag: nf(f.per) + '× setahun', long: `Membagi dividen ${nf(f.per)} kali setahun${f.per === 4 ? ', kira-kira tiap 3 bulan' : ''}` };
+    if (f.key === 'berubah') return { tag: nf(f.now) + '× setahun', long: `${now}, sebelumnya ${nf(f.prev)} kali setahun` };
+    if (f.key === 'beragam') return { tag: nf(f.now) + '× setahun', long: now + (f.lo ? `; dalam 3 tahun terakhir berkisar ${nf(f.lo)}–${nf(f.hi)} kali setahun` : ', tetapi tidak tiap tahun membagi') };
+    if (f.key === 'baru') return { tag: nf(f.now) + '× setahun', long: (f.again ? 'Baru membagi lagi: ' : 'Baru mulai membagi: ') + now };
+    return f.key === 'henti' ? { tag: 'Berhenti', long: 'Tidak ada pembagian dalam 12 bulan terakhir' } : { tag: 'Belum pernah', long: 'Belum pernah membagi dividen' };
+}
+
+// Sel di daftar: persen dari harga, lalu nominal per saham dan berapa kali.
+export function divCell(d, u) {
+    if (!d || !d.last) return '<span class="mute">–</span>';
+    if (!d.round.list.length) return `<span class="mute">–</span><div class="small mute">terakhir ${yr(d.last.day)}</div>`;
+    return `<b>${u.yieldTxt(d.round.y, '–')}</b><div class="small mute">${u.money(d.round.sum)} • ${d.f.key === 'tetap' && d.f.per >= 12 ? 'tiap bln' : nf(d.round.list.length) + '×'}</div>${d.round.odd.length ? oddChip('+khusus?') : ''}`;
+}
+
+// Batang per tahun; tiap ruas = satu pembagian (yang pertama di bawah), jadi frekuensi dan nominal terbaca sekaligus.
+function bars(d, u, code) {
+    const ys = d.years.slice(-12), top = Math.max(...ys.map((q) => q.sum)), H = 132; if (!(top > 0)) return '';
+    const col = (q) => {
+        const h = Math.max(q.n ? 4 : 0, q.sum / top * H), merge = h / q.n < 4, seg = (amt, odd) => `<i${odd ? ' class="odd"' : ''} style="flex-grow:${(amt / top * 1000).toFixed(2)}"></i>`;
+        const reg = q.list.filter((e) => !e.odd).reduce((a, e) => a + e.amt, 0), odd = q.sum - reg, parts = merge ? (reg > 0 ? seg(reg) : '') + (odd > 1e-9 ? seg(odd, true) : '') : q.list.map((e) => seg(e.amt, e.odd)).join('');
+        const tip = `<b>${q.y}${q.open ? ' (berjalan)' : ''}: ${q.n ? u.money(q.sum) : 'tidak ada'}</b>${q.list.map((e) => `<br>${dayMon(e.day)} • ${u.money(e.amt)}${e.odd ? ' (janggal)' : ''}`).join('')}`;
+        return `<div class="dvy${q.open ? ' open' : ''}" data-tip="${esc(tip)}"><span class="dvt num">${q.n ? u.axis(q.sum) : '0'}</span><div class="dvs" style="height:${h.toFixed(1)}px">${parts}</div><span class="dvl num">${q.y}</span></div>`;
+    };
+    const odd = ys.some((q) => q.odd), open = ys.some((q) => q.open && q.n);
+    return `<h3 class="mt16">Dividen per saham tiap tahun</h3><p class="sub">Satu batang = satu tahun, satu ruas = satu pembagian. Nominalnya sudah disesuaikan untuk stock split.</p>
+        <div class="chart-box mt8"><div class="dvb" role="img" aria-label="Batang dividen per saham ${esc(code)} tiap tahun; angkanya ada di tabel di bawah">${ys.map(col).join('')}</div><div class="tip"></div></div>
+        ${odd || open ? `<div class="keys"><span><i style="background:var(--s1)"></i>pembagian biasa</span>${open ? '<span><i class="opn"></i>tahun berjalan, belum lengkap</span>' : ''}${odd ? '<span><i style="background:var(--s2)"></i>jauh di atas biasanya</span>' : ''}</div>` : ''}`;
+}
+// Keterangan mengambang di atas batang (penunjuk atau ketukan).
+export function bindBars(root) {
+    const hide = () => root.querySelectorAll('.dvb + .tip').forEach((t) => { t.style.display = 'none'; });
+    root.addEventListener('pointerover', (e) => {
+        const y = e.target.closest('.dvy'); if (!y) { hide(); return; }
+        const box = y.closest('.chart-box'), t = box.querySelector('.tip'); t.innerHTML = y.getAttribute('data-tip'); t.style.display = 'block';
+        const x = y.offsetLeft + y.offsetWidth + 6, w = t.offsetWidth; t.style.left = Math.max(0, x + w > box.clientWidth ? y.offsetLeft - w - 6 : x) + 'px'; t.style.top = '8px';
+    });
+    root.addEventListener('pointerleave', hide);
+}
+
+export function dividendBlock(a, st, u) {
+    const d = a.dv, f = d.f, r = d.round, from = Math.max(d.firstDay, 0);
+    if (f.key === 'belum') return `<h3 class="mt16">Dividen</h3>${verdict('mute', 'Belum pernah membagi dividen', `Tidak ada satu pun pembagian ${a.code} di data ini sejak ${monYear(from)}. Banyak perusahaan yang sedang tumbuh menahan labanya untuk usahanya sendiri; tidak adanya dividen bukan tanda baik atau buruk.`)}`;
+    const tx = freqText(f), odd = r.odd.length > 0, L = d.last, mon = d.months.length >= 12 ? [] : d.months.map((m) => BLN[m]), payout = a.fn && fin(a.fn.payout) ? a.fn.payout : null, g = d.grow, mv = d.moved, long = d.since != null && ymd(d.firstDay).getUTCFullYear() + 1 >= d.since;
+    const say = [
+        r.list.length ? `Dalam 12 bulan terakhir ${a.code} membagi ${u.money(r.sum)} per saham lewat ${nf(r.list.length)} pembagian, setara ${y2(r.y)} dari harga sekarang.` : `Pembagian terakhir ${u.money(L.amt)} per saham, ex-date ${dayStr(L.day)}.`,
+        mon.length ? `Ex-date biasanya jatuh di ${list(mon)}.` : '',
+        d.of >= 3 ? (d.paid === d.of && d.since != null ? `Tidak pernah absen sejak ${long ? 'data ini mulai (' + d.since + ')' : d.since}.` : `Membagi dividen di ${d.paid} dari ${d.of} tahun penuh terakhir.`) : '',
+    ].filter(Boolean).join(' ');
+    const flags = [
+        odd ? `${list(r.odd.map((e) => `${u.money(e.amt)} (ex-date ${dayStr(e.day)})`))} jauh di atas pembagian biasanya. Biasanya ini dividen khusus sekali bayar; kadang angka sumber yang keliru atau belum disesuaikan untuk stock split. <b>Tanpa itu, dividen 12 bulannya ${u.money(r.reg)}, atau ${y2(r.yReg)} dari harga.</b>` : '',
+        f.hole ? `Ada jeda panjang di data: tidak ada pembagian antara ${dayStr(f.hole.from)} dan ${dayStr(f.hole.to)}. Bisa memang tidak dibagikan, bisa luput dari sumbernya. Jumlah 12 bulan di atas mungkin terlalu rendah.` : '',
+        payout > FN.PAYOUT ? `Dividennya ${pcs(payout, 0)} dari labanya: lebih besar daripada yang dihasilkan. Wajar untuk dana properti (REIT); untuk usaha lain tidak bisa berlangsung terus.` : '',
+        a.suspect ? 'Data harga saham ini punya tanda mutu, jadi persen terhadap harga di masa lalu bisa keliru.' : '',
+    ].filter(Boolean).map((t) => `<div class="flag a mt8">${t}</div>`).join('');
+    const nextTxt = d.next == null ? null : 'sekitar ' + monYear(d.next), late = d.next != null && d.next <= a.lastDay;
+    const tiles = `<div class="tiles mt12">
+        ${tile('Dividen 12 bulan per saham', r.list.length ? u.money(r.sum) : 'tidak ada', r.list.length ? `${nf(r.list.length)} pembagian • ${y2(r.y)} dari harga${odd ? ` (${y2(r.yReg)} tanpa yang janggal)` : ''}` : `terakhir ${dayStr(L.day)}`)}
+        ${tile('Frekuensi', tx.tag, `${f.n.map((x) => (x == null ? 'belum tercatat' : nf(x) + '×')).join(', ')} dalam tiga masa 12 bulan, terbaru dulu`)}
+        ${tile('Pembagian terakhir', u.money(L.amt), `ex-date ${dayStr(L.day)}${fin(L.y) ? ` • ${y2(L.y)} dari harga waktu itu` : ''}`)}
+        ${tile('Berikutnya menurut pola', nextTxt || 'tidak terbaca', nextTxt ? (late ? 'sudah lewat dan belum tercatat di data; bisa mundur, bisa tidak dibagikan' : 'perkiraan dari pola tahun lalu, bukan jadwal resmi; bisa berubah atau batal') : 'polanya tidak cukup teratur untuk diperkirakan')}
+        ${tile('Untuk 100 lembar', r.reg > 0 ? u.cash(r.reg * 100) : '–', `setahun, sebelum pajak${odd ? ', tanpa yang janggal' : ''} • modalnya ${u.cash(a.last * 100)} pada harga sekarang${u.lot ? ' (1 lot)' : ''}`)}
+        ${tile(`Pertumbuhan ${DV.SPAN} tahun`, g ? `<span class="${cls(g.cagr)}">${p0(g.cagr)}</span> per tahun` : '–', g ? `${u.money(g.from.cmp)} (${g.from.y}) menjadi ${u.money(g.to.cmp)} (${g.to.y})` : 'tidak ada dua tahun penuh yang bisa dibandingkan')}
+        ${tile('Naik atau turun', mv.of ? `${nf(mv.up)} naik, ${nf(mv.dn)} turun` : '–', mv.of ? `dari ${nf(mv.of)} perbandingan antartahun${mv.cut ? ` • terakhir turun ${mv.cut.y} (${p0(mv.cut.chg)})` : ' • tidak pernah turun'}` : 'belum cukup tahun penuh')}
+        ${tile('Dividen ÷ laba', payout != null ? pcs(payout, 0) : '–', payout != null ? `bagian laba yang dibagikan dalam 12 bulan terakhir${odd ? ', tanpa yang janggal' : ''}` : 'tidak bisa dihitung: laporan atau PER-nya tidak ada')}
+    </div>`;
+    const yRow = (q) => `<tr><td>${q.y}${q.open ? ' <span class="small mute">berjalan</span>' : ''}</td><td class="num r">${q.n ? nf(q.n) + '×' : '–'}</td><td class="num r">${q.n ? u.money(q.sum) : 'tidak ada'}${q.odd ? ' ' + oddChip() : ''}</td><td class="num r ${cls(q.chg)}">${p0(q.chg)}</td><td class="num r">${q.n ? u.yieldTxt(q.y12, '–') : '–'}</td></tr>`;
+    const eRow = (e) => `<tr><td style="white-space:nowrap">${dayStr(e.day)}</td><td class="num r">${u.money(e.amt)}${e.odd ? ' ' + oddChip() : ''}</td><td class="num r">${y2(e.y)}</td><td class="num r">${e.gap ? nf(Math.round(e.gap / 30.4)) + ' bln' : '–'}</td></tr>`;
+    const yT = (rows) => `<div style="overflow-x:auto"><table class="plain-table mt8"><thead><tr><th>Tahun</th><th class="r">Frekuensi</th><th class="r">Total per saham</th><th class="r">Perubahan</th><th class="r" title="Total dividen dibagi harga rata-rata tahun itu">% harga</th></tr></thead><tbody>${rows.map(yRow).join('')}</tbody></table></div>`;
+    const eT = (rows) => `<div style="overflow-x:auto"><table class="plain-table mt8"><thead><tr><th>Ex-date</th><th class="r">Nominal per saham</th><th class="r" title="Dibagi harga penutupan minggu sebelumnya">% harga</th><th class="r" title="Jarak dari pembagian sebelumnya">Jarak</th></tr></thead><tbody>${rows.map(eRow).join('')}</tbody></table></div>`;
+    const ys = [...d.years].reverse(), es = [...d.ev].reverse(), sp = (st.split || []).filter((s) => s[0] > d.ev[0].day && s[0] <= a.lastDay && (s[1] % s[2] === 0 || s[2] % s[1] === 0) && s[1] !== s[2]).slice(-2);
+    return `<h3 class="mt16">Dividen</h3>${verdict(f.key === 'henti' || odd || f.hole ? 'warn' : 'acc', tx.long, say)}${flags}${tiles}
+        ${bars(d, u, a.code)}
+        <h3 class="mt16">Angka per tahun</h3><p class="sub">Tahun dihitung menurut ex-date. “% harga” = total tahun itu dibagi harga rata-ratanya. Perubahan dihitung tanpa pembagian yang janggal, dan dikosongkan bila jumlah pembagiannya tidak sebanding.</p>
+        ${yT(ys.slice(0, 10))}${ys.length > 10 ? `<details class="mt8"><summary class="small">${nf(ys.length - 10)} tahun sebelumnya (${ys[ys.length - 1].y}–${ys[10].y})</summary>${yT(ys.slice(10))}</details>` : ''}
+        <h3 class="mt16">Tiap pembagian</h3><p class="sub">“% harga” = nominal dibagi harga penutupan minggu sebelumnya; “jarak” dihitung dari pembagian sebelumnya.</p>
+        ${eT(es.slice(0, 8))}${es.length > 8 ? `<details class="mt8"><summary class="small">${nf(es.length - 8)} pembagian sebelumnya, sejak ${monYear(es[es.length - 1].day)}</summary>${eT(es.slice(8))}</details>` : ''}
+        <ul class="plain ink2 small mt12">
+            <li><b>Ex-date bukan tanggal bayar.</b> Yang berhak adalah pemegang saham sebelum ex-date; uangnya masuk beberapa hari sampai beberapa minggu kemudian. Tanggal bayar tidak ada di sumbernya.</li>
+            <li><b>Dividen bukan uang tambahan.</b> Pada ex-date harga biasanya turun kira-kira sebesar dividennya, jadi membeli sehari sebelumnya demi dividen tidak otomatis untung.</li>
+            <li><b>Persen yang tinggi bisa berarti harganya jatuh</b>, bukan dividennya bagus. Lihat apakah labanya cukup untuk membayarnya, dan apakah nominalnya pernah dipangkas.</li>
+            <li>Semua nominal sebelum pajak${sp.length ? ` dan sudah disesuaikan untuk stock split (${list(sp.map((s) => `${nf(s[1])}:${nf(s[2])} pada ${dayStr(s[0])}`))}); yang diumumkan sebelum itu angkanya berbeda` : ''}. Sumbernya bisa melewatkan pembagian; pastikan di pengumuman resmi emiten atau bursa.</li>
+        </ul>`;
+}

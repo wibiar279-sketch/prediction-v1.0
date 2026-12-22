@@ -63,10 +63,6 @@ export function track(s, b) {
 }
 export const trackOf = (t) => (t.of < 2 ? null : t.wins === t.of ? 'kuat' : t.wins === 0 ? 'lemah' : 'campuran');
 
-// Dividen: jumlah 12 bulan terakhir dibagi harga terakhir, dan berapa dari `years` tahun terakhir yang ada pembagiannya.
-export function divYield(st, lastDay) { if (!(st.last > 0)) return null; return st.div.filter((d) => d[0] > lastDay - 365 && d[0] <= lastDay).reduce((a, d) => a + d[1], 0) / st.last; }
-export function divYears(st, lastDay, years = 10) { let n = 0; for (let k = 0; k < years; k++) if (st.div.some((d) => d[0] > lastDay - 365 * (k + 1) && d[0] <= lastDay - 365 * k)) n++; return n; }
-
 // Satu saham → semua angka yang ditampilkan. `flags` datang dari pengambil data (lompat, basi, pendek, bolong, tambal).
 //  `st.self` = seri ini adalah pembandingnya sendiri (Bitcoin di halaman kripto): rekam jejak terhadap dirinya tidak punya arti, jadi dikosongkan.
 export function analyze(st, bench, lastDay) {
@@ -74,7 +70,7 @@ export function analyze(st, bench, lastDay) {
     return {
         code: st.code, name: st.name, sector: st.sector, last: st.last, flags: st.flags || [], weeks: st.c.length, self: !!st.self,
         ch, zone, tr, rec, dd: pk.dd, peak: pk.peak, peakW: pk.peakW, mdd: maxDrawdown(st, 520), vol: volAnn(st),
-        r1: ret(st, 52), x1: st.self ? null : excess(st, bench, 52), dy: divYield(st, lastDay), dyrs: divYears(st, lastDay), hi52: st.hi52, lo52: st.lo52, mdv: st.mdv,
+        r1: ret(st, 52), x1: st.self ? null : excess(st, bench, 52), lastDay, hi52: st.hi52, lo52: st.lo52, mdv: st.mdv,
         suspect: (st.flags || []).some((f) => /^(lompat|basi)/.test(f)),
     };
 }

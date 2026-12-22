@@ -62,8 +62,6 @@ test('rekam jejak dan label gabungan', () => {
     assert.equal(A.DDDD.ch, null); assert.equal(labelOf(A.DDDD, 'X').key, 'pendek');
     assert.equal(A.EEEE.suspect, true);
     assert.match(labelOf(A.BBBB, 'Indeks Uji').text, /Indeks Uji|wajar|Mahal|Murah/);
-    near(A.AAAA.dy, 0.03, 1e-9);
-    assert.equal(A.AAAA.dyrs, 2);
 });
 
 test('backtest: harga yang selalu kembali ke trennya mendukung klaim waktu; tanpa pengamatan = data kurang', () => {

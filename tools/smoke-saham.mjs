@@ -41,6 +41,16 @@ for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], 
     check((await page.locator('#det [data-range="0"].on').count()) === 1 && (await ink()).every((n) => n > 2000), `${label}: tombol rentang tidak bekerja`);
     await page.locator('#tbl [data-code="EEEE"] .symb').click();
     check(/tidak ikut uji mundur/.test(await t('#det')), `${label}: peringatan lompatan harga tidak tampil di rincian`);
+    // Dividen: CCCC = triwulanan, naik tiap tahun, satu dividen khusus; DDDD dan lainnya memakai dua pembagian tahunan bawaan.
+    await page.locator('#sort [data-sort="dividen"]').click();
+    check((await page.locator('#tbl th.dvc').isVisible()) && !(await page.locator('#tbl th.posc').isVisible()) && /\d%[\s\S]*Rp[\d.,]+ • 5×[\s\S]*khusus/.test(await t('#tbl tr[data-code="CCCC"] td.dvc')), `${label}: kolom dividen tidak memuat persen, nominal, dan jumlah pembagian`);
+    await page.locator('#tbl [data-code="CCCC"] .symb').click(); await page.locator('#det [data-tab="div"]').click();
+    const dv = await t('#det');
+    check(/Membagi dividen 4 kali setahun/.test(dv) && /Rp500 \(ex-date/.test(dv) && /Tanpa itu, dividen 12 bulannya Rp114/.test(dv) && /Berikutnya menurut pola/.test(dv) && /bukan jadwal resmi/.test(dv) && /\+10% per tahun/.test(dv) && /stock split \(5:1/.test(dv) && /Ex-date bukan tanggal bayar/.test(dv), `${label}: tab Dividen CCCC tidak lengkap`);
+    check((await page.locator('#det .dvb .dvy').count()) === 12 && (await page.locator('#det .dvb i.odd').count()) === 1, `${label}: batang dividen salah`);
+    await page.locator('#det .dvb .dvy').last().hover(); check(/berjalan/.test(await t('#det .dvb + .tip')) && /janggal/.test(await t('#det .dvb + .tip')), `${label}: keterangan batang dividen tidak muncul`);
+    await page.locator('#det [data-tab="harga"]').click(); check(!(await page.locator('#det .dvb').isVisible()), `${label}: tab Dividen tidak tertutup`);
+    await page.locator('#tbl [data-code="EEEE"] .symb').click();
     await page.locator('#sort [data-sort="abjad"]').click();
     check((await page.locator('#tbl tbody tr').first().getAttribute('data-code')) === 'AAAA', `${label}: urutan A–Z salah`);
     await page.locator('#f-sektor').selectOption('Energi');
@@ -193,7 +203,7 @@ for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], 
         await page.goto(pathToFileURL(file5).href);
         const t = (sel) => page.locator(sel).innerText(), open = async (code) => { await page.locator(`#tbl [data-code="${code}"] .symb`).click(); return detail(page); };
         check(/^i2 Kripto/.test(await page.title()) && /Kripto/.test(await t('#hd-kind')) && /Koin/.test(await t('#nav-unit')) && /Koin/.test(await t('#tbl-h')) && (await page.locator('#hal a.on[href="kripto.html"]').count()) === 1 && (await page.locator('#pasar').isHidden()), `${label}: kepala halaman kripto salah`);
-        check((await page.locator('#sort-div').isHidden()) && !/Dividen/.test(await t('#tbl')) && /Semua kategori/.test(await t('#f-sektor')), `${label}: kolom dividen atau kata sektor masih tampil`);
+        check((await page.locator('#sort-div').isHidden()) && (await page.locator('#det [data-tab="div"]').count()) === 0 && !/Dividen/.test(await t('#tbl')) && /Semua kategori/.test(await t('#f-sektor')), `${label}: kolom dividen atau kata sektor masih tampil`);
         const pat = await open('PAT');
         check(/patokan halaman ini/.test(pat) && (await page.locator('#cv-rel').count()) === 0 && /Hasil 1 tahun/.test(pat) && !/kalah dari/.test(await t('#tbl tr[data-code="PAT"]')), `${label}: patokan dibandingkan dengan dirinya sendiri`);
         await page.locator('#cur-idr').click(); check(/Rp197/.test(await t('#tbl tr[data-code="KOA"]')), `${label}: harga koin dalam rupiah salah`);

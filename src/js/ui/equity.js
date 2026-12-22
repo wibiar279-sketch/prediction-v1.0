@@ -12,13 +12,15 @@ import { BLN, nf } from '../core/numfmt.js';
 import { lsGet, lsSet } from '../core/storage.js';
 import { fin } from '../core/util.js';
 import { EQ, analyze, at, backtest, cheapness, episodes, labelOf, lastW, maSeries, median, outlook, ret, weekMonday, zoneOf } from '../domain/equity.js';
+import { dividends, regularYield } from '../domain/dividend.js';
 import { FN, SIEVES, fundamentals, isoDay, lookBack, readingOf, sieve, sieveNeedsFund } from '../domain/fundamental.js';
 import { flowOf, technicalOf } from '../domain/technical.js';
+import { bindBars, divCell, dividendBlock } from './dividend.js';
 import { TONE, VTONE, chip, cls, dayStr, p0, share, wkStr } from './eqfmt.js';
 import { plotXY } from './plot.js';
 import { agentBlock, agentSection, drawDaily, flowBlock, outlookBlock, techBlock, techCell } from './research.js';
 
-const THEMES = ['anggur', 'langit', 'mawar', 'malam'], TABS = ['harga', 'lap', 'tek', 'depan', 'agen'], SORTS = ['harga', 'jejak', 'dividen', 'laporan', 'abjad'], RANGES = [260, 520, 0];
+const THEMES = ['anggur', 'langit', 'mawar', 'malam'], TABS = ['harga', 'div', 'lap', 'tek', 'depan', 'agen'], SORTS = ['harga', 'jejak', 'dividen', 'laporan', 'abjad'], RANGES = [260, 520, 0];
 const PRE = { IDR: 'Rp', USD: 'US$', CAD: 'C$', JPY: '¥', HKD: 'HK$', SGD: 'S$', AUD: 'A$', INR: '₹', EUR: '€' };
 const WHOLE_FROM = { IDR: 100, JPY: 100, GBX: 100 }; // mulai harga berapa pecahan tidak lagi ditulis; mata uang lain: 1.000
 const ZONE = { murah: { t: 'Murah', c: 'acc' }, wajar: { t: 'Wajar', c: 'wait' }, mahal: { t: 'Mahal', c: 'wrn' } };
@@ -46,6 +48,10 @@ const level = (v) => (K ? money(v) : nf(v, 0));
 const axisMoney = (v) => (v >= 1e9 ? nf(v / 1e9, 1) + ' M' : v >= 1e6 ? nf(v / 1e6, v >= 1e8 ? 0 : 1) + ' jt' : v >= 1e4 ? nf(v / 1e3, 0) + ' rb' : nf(v, v >= 100 ? 0 : v >= 1 ? 2 : 4));
 const yearOfW = (w) => new Date(weekMonday(w) * 864e5).getUTCFullYear();
 const zoneChip = (z) => (z ? chip(ZONE[z].c, ZONE[z].t) : chip('wait', 'Belum bisa dinilai'));
+// Yang dipakai tab Dividen: uang mengikuti tombol IDR; jumlah untuk banyak lembar di London ditulis dalam pound, bukan pence.
+const cash = (v) => (D.currency === 'GBX' && !inIdr() && fin(v) ? '£' + nf(v / 100, Math.abs(v) >= 1e5 ? 0 : 2) : money(v)), trim = (t) => t.replace(/,(\d+)/, (_, d) => { const x = d.replace(/0+$/, ''); return x ? ',' + x.padEnd(2, '0') : ''; });
+// Nominal dividen sering kecil dan bulat: ekor nolnya dibuang (Rp35,00 menjadi Rp35; C$0,9600 menjadi C$0,96).
+const divKit = () => ({ money: (v) => trim(money(v)), cash: (v) => trim(cash(v)), yieldTxt, axis: (v) => trim(axisMoney(v * fxF())), lot: D.market === 'idx' });
 const horizonTxt = (h) => (h === 52 ? '1 tahun' : nf(h / 52, 0) + ' tahun');
 // Imbal di atas 15% hampir selalu dividen khusus sekali bayar atau galat data sumber, bukan imbal yang bisa diharapkan berulang.
 const DY_ODD = 0.15, yieldTxt = (y, none) => (fin(y) && y > 0 ? nf(y * 100, 1) + '%' + (y > DY_ODD ? ' <span class="chip wrn" title="Imbal setinggi ini biasanya dividen khusus sekali bayar atau galat data">?</span>' : '') : none);
@@ -88,6 +94,7 @@ function renderHead() {
             : K ? '<b>Apa yang tidak diukur.</b> Koin tidak punya laporan keuangan. Pemakaian jaringan, pendapatan biaya, jadwal pembukaan kunci token, dan risiko aturan tidak ada di halaman ini (sebagian ada di meja kripto langsung). Koin yang ditinggalkan pemakainya akan terus tampak “murah” sampai habis, dan kebanyakan koin dalam sejarah berakhir begitu.'
                 : '<b>Apa yang tidak diukur.</b> Laba, utang, arus kas, tata kelola, dan valuasi (PER, PBV) tidak ada di sini. Saham yang bisnisnya memburuk akan terus tampak “murah” sampai habis.',
         `<b>Rekam jejak</b> membandingkan hasil harga saham dengan ${esc(D.bench.name)} selama 3, 5, dan 10 tahun. Dividen tidak dihitung di kedua sisi.`,
+        ...(K ? [] : ['<b>Dividen</b> dibaca dari ex-date dan nominal per saham. Nominal yang jauh di atas biasanya ditandai dan tidak dihitung dalam urutan, karena dividen khusus tidak berulang. “Berikutnya” adalah perkiraan dari pola, bukan jadwal.']),
         '<b>Uji mundur di bawah</b> memeriksa apakah “murah” menurut ukuran ini pernah berarti sesuatu di pasar ini. Baca hasilnya sebelum memakai tabel.',
         '<b>Teknikal dan jejak arus</b> dihitung dari harga dan volume harian dan bicara tentang beberapa minggu sampai bulan. Jejak arus bukan data broker: siapa yang membeli tidak terlihat. Keduanya tidak diuji mundur di halaman ini.',
         '<b>Catatan agen</b> (berita, orang, transaksi orang dalam yang dilaporkan resmi, rumor, skenario) ditulis model bahasa dari pencarian web. Ia bisa salah; tiap butir punya tautan sumber, dan peluang yang ditulisnya dinilai kemudian oleh kode.',
@@ -162,27 +169,27 @@ function renderPicks() {
 // ---------- daftar saham ----------
 function sorted() {
     const list = A.filter((a) => (!V.sector || a.sector === V.sector) && sieve(a, V.sieve)), last = (v, sign) => (fin(v) ? v * sign : Infinity);
-    const key = { harga: (a) => last(a.ch && a.ch.pctl, 1), jejak: (a) => last(a.tr.x5, -1), dividen: (a) => last(a.dy, -1), laporan: (a) => (a.fn && a.fn.grade !== 'kurang' ? -a.fn.pass / a.fn.of : Infinity), abjad: () => 0 }[V.sort];
+    const key = { harga: (a) => last(a.ch && a.ch.pctl, 1), jejak: (a) => last(a.tr.x5, -1), dividen: (a) => last(a.dv && a.dv.round.yReg, -1), laporan: (a) => (a.fn && a.fn.grade !== 'kurang' ? -a.fn.pass / a.fn.of : Infinity), abjad: () => 0 }[V.sort];
     // Urutan "laporan": yang lolos paling banyak di atas; di antara yang sama, yang paling murah terhadap sejarahnya dulu.
     return list.sort((p, q) => key(p) - key(q) || (V.sort === 'laporan' ? last(p.ch && p.ch.pctl, 1) - last(q.ch && q.ch.pctl, 1) : 0) || p.code.localeCompare(q.code));
 }
 function renderTable() {
-    const bn = esc(D.bench.name), rows = sorted();
-    const head = `<thead><tr><th>Saham</th><th class="r">Harga</th><th style="min-width:104px">Harga terhadap sejarahnya</th><th class="r hm x">Zona murah di bawah</th><th class="r x">vs ${bn} 5 th</th><th class="hm x">Menang vs ${bn}</th><th class="r hm x">Dari puncak</th>${K ? '' : '<th class="r hm x">Dividen 12 bln</th>'}${HAS ? '<th class="r hm x" title="Harga dibagi laba per saham 12 bulan terakhir">PER</th><th title="Berapa dari pemeriksaan laporan keuangan yang lolos">Laporan</th>' : ''}<th class="hm x" title="Tren dari harga harian; arus dari harga dan volume harian, bukan data broker">Tren dan arus</th><th class="hm x">Keadaan</th></tr></thead>`;
+    const bn = esc(D.bench.name), rows = sorted(), kit = divKit(); $('kerja').setAttribute('data-sort', V.sort);
+    const head = `<thead><tr><th>Saham</th><th class="r">Harga</th><th class="posc" style="min-width:104px">Harga terhadap sejarahnya</th><th class="r hm x">Zona murah di bawah</th><th class="r x">vs ${bn} 5 th</th><th class="hm x">Menang vs ${bn}</th><th class="r hm x">Dari puncak</th>${K ? '' : '<th class="r hm x dvc" title="Persen dari harga, lalu nominal per saham dan jumlah pembagiannya">Dividen 12 bln</th>'}${HAS ? '<th class="r hm x" title="Harga dibagi laba per saham 12 bulan terakhir">PER</th><th class="lapc" title="Berapa dari pemeriksaan laporan keuangan yang lolos">Laporan</th>' : ''}<th class="hm x" title="Tren dari harga harian; arus dari harga dan volume harian, bukan data broker">Tren dan arus</th><th class="hm x">Keadaan</th></tr></thead>`;
     const body = rows.map((a) => {
         const lb = labelOf(a, D.bench.name), sus = a.suspect ? ' <span class="chip wrn" title="Data saham ini punya tanda mutu; lihat rincian">data ?</span>' : '';
         const pos = a.ch ? `<div class="row" style="gap:6px"><span class="num" style="min-width:36px">${share(a.ch.pctl)}</span>${zoneChip(a.zone)}</div><div class="meter" title="0% = belum pernah semurah ini; 100% = belum pernah semahal ini"><i style="width:${Math.max(2, a.ch.pctl * 100).toFixed(1)}%;background:${ZCOL[a.zone]}"></i></div>` : '<span class="mute small">riwayat terlalu pendek</span>';
         return `<tr class="coin${a.code === V.sel ? ' sel' : ''}" data-code="${esc(a.code)}"><td><button type="button" class="symb" data-code="${esc(a.code)}" aria-label="Buka rincian ${esc(a.code)}">${esc(a.code)}</button>${sus}<div class="small mute">${esc(a.name)}</div><div class="bt-only-m small ink2 x">${esc(lb.text)}</div></td>
-            <td class="num r">${money(a.last)}</td><td>${pos}</td><td class="num r hm x">${a.ch ? money(a.ch.cheapBelow) : '–'}</td>
+            <td class="num r">${money(a.last)}</td><td class="posc">${pos}</td><td class="num r hm x">${a.ch ? money(a.ch.cheapBelow) : '–'}</td>
             <td class="num r x ${cls(a.tr.x5)}">${p0(a.tr.x5)}</td><td class="hm x" style="white-space:nowrap">${a.tr.of ? `<span class="num">${a.tr.wins} dari ${a.tr.of}</span> rentang` : '<span class="mute">–</span>'}</td>
-            <td class="num r hm x">${p0(a.dd)}</td>${K ? '' : `<td class="num r hm x">${yieldTxt(a.dy, '–')}</td>`}${HAS ? `<td class="num r hm x">${a.fn && a.fn.per != null ? times(a.fn.per) : a.fn && a.fn.perWhy === 'rugi' ? '<span class="mute">rugi</span>' : '–'}</td><td>${gradeChip(a.fn)}</td>` : ''}<td class="hm x">${techCell(stock(a.code))}</td><td class="hm x">${chip(TONE[lb.tone], lb.text)}</td></tr>`;
+            <td class="num r hm x">${p0(a.dd)}</td>${K ? '' : `<td class="num r hm x dvc">${divCell(a.dv, kit)}</td>`}${HAS ? `<td class="num r hm x">${a.fn && a.fn.per != null ? times(a.fn.per) : a.fn && a.fn.perWhy === 'rugi' ? '<span class="mute">rugi</span>' : '–'}</td><td class="lapc">${gradeChip(a.fn)}</td>` : ''}<td class="hm x">${techCell(stock(a.code))}</td><td class="hm x">${chip(TONE[lb.tone], lb.text)}</td></tr>`;
     }).join('');
     put('tbl', head + '<tbody>' + (body || `<tr><td colspan="${10 + (HAS ? 2 : 0) - (K ? 1 : 0)}" class="ink2" style="padding:14px 8px">Tidak ada saham yang cocok dengan saringan “${esc(SIEVE[V.sieve])}”${V.sector ? ' di sektor ' + esc(V.sector) : ''} saat ini. Itu keadaan yang wajar, bukan galat.</td></tr>`) + '</tbody>');
     renderSieveNote();
     const full = G.mode === 'lengkap', mb = $('mode'); $('kerja').setAttribute('data-mode', full ? 'lengkap' : 'ringkas'); mb.textContent = full ? 'Tampilan ringkas' : 'Tabel lengkap'; mb.setAttribute('aria-pressed', full ? 'true' : 'false');
     document.querySelectorAll('#picks [data-code]').forEach((x) => x.classList.toggle('sel', x.getAttribute('data-code') === V.sel));
     txt('tbl-sub', `${V.sieve || V.sector ? `${rows.length} dari ${A.length} saham cocok dengan saringan` : `${rows.length} saham`}. Klik satu baris untuk rinciannya.`);
-    txt('tbl-note', `Daftar saham: ${D.universe} Kolom “Keadaan” (di tabel lengkap) menggabungkan harga dan rekam jejak; itu keterangan, bukan anjuran.${HAS ? ' Kolom “Laporan” = berapa pemeriksaan laporan keuangan yang lolos.' : ''} “vs ${D.bench.name} 5 th” = hasil harga saham dibagi hasil ${D.bench.name} pada rentang yang sama; +10% berarti uang di saham ini menjadi 1,10× uang di indeks. “Dari puncak” = jarak dari penutupan mingguan tertinggi dalam data. “Tren dan arus” dihitung dari harga dan volume harian; arus bukan data broker.`);
+    txt('tbl-note', `Daftar saham: ${D.universe} Kolom “Keadaan” (di tabel lengkap) menggabungkan harga dan rekam jejak; itu keterangan, bukan anjuran.${HAS ? ' Kolom “Laporan” = berapa pemeriksaan laporan keuangan yang lolos.' : ''} “vs ${D.bench.name} 5 th” = hasil harga saham dibagi hasil ${D.bench.name} pada rentang yang sama; +10% berarti uang di saham ini menjadi 1,10× uang di indeks. ${K ? '' : '“Dividen 12 bln” = persen dari harga, nominal per saham, dan jumlah pembagiannya. '}“Dari puncak” = jarak dari penutupan mingguan tertinggi dalam data. “Tren dan arus” dihitung dari harga dan volume harian; arus bukan data broker.`);
     document.querySelectorAll('#sort [data-sort]').forEach((b) => b.classList.toggle('on', b.getAttribute('data-sort') === V.sort));
 }
 
@@ -221,12 +228,12 @@ function renderDetail() {
     const tr = a.tr, eps = ch ? episodes(st) : [];
     const epRow = (e) => `<tr><td>${wkStr(e.w)}${e.open ? ' ' + chip('acc', 'masih berjalan') : ''}</td><td class="num r">${money(e.price)}</td><td class="num r hm">${nf(e.weeks)} minggu</td><td class="num r ${cls(e.further)}">${p0(e.further)}</td><td class="num r ${cls(e.f1)}">${fin(e.f1) ? p0(e.f1) : 'belum setahun'}</td><td class="num r hm ${cls(e.f3)}">${fin(e.f3) ? p0(e.f3) : '–'}</td></tr>`;
     const flags = a.flags.map((f) => { const [k, n] = f.split(':'); return FLAG[k] ? `<div class="flag a">${esc(FLAG[k](n))}</div>` : ''; }).join('');
-    const r1 = ret(st, 52), tabs = TABS.filter((k) => k !== 'lap' || HAS), NAME = { harga: 'Harga', lap: 'Laporan keuangan', tek: 'Teknikal dan arus', depan: 'Ke depan', agen: 'Catatan agen' };
+    const r1 = ret(st, 52), tabs = TABS.filter((k) => (k !== 'lap' || HAS) && (k !== 'div' || !K)), NAME = { harga: 'Harga', div: 'Dividen', lap: 'Laporan keuangan', tek: 'Teknikal dan arus', depan: 'Ke depan', agen: 'Catatan agen' };
     if (!tabs.includes(V.tab)) V.tab = 'harga';
     const panel = (k, html) => (tabs.includes(k) ? `<div class="tabp" role="tabpanel" id="tab-${k}" aria-label="${NAME[k]}"${V.tab === k ? '' : ' hidden'}>${html}</div>` : '');
     const fxLine = inIdr() ? `<p class="small mute mt4">Rupiah dihitung dengan satu kurs (${dayStr(D.idr.day)}) untuk semua tanggal; persen perubahan tetap menurut ${esc(D.currency === 'GBX' ? 'GBP' : D.currency)}.</p>` : '';
     put('det', `<div class="row between wrapf" style="align-items:flex-start"><div class="grow"><h2>${esc(a.code)} <span class="mute" style="font-weight:500">${esc(a.name)}</span></h2><p class="sub">${esc(a.sector)} • harga per ${dayStr(st.lastDay)}</p></div><div>${zoneChip(a.zone)}</div></div>
-        <div class="harga mt8">${money(a.last)}</div><div class="harga-sub"><span>1 tahun <b class="num ${cls(r1)}">${p0(r1)}</b></span><span>dari puncak <b class="num">${p0(a.dd)}</b></span>${inIdr() ? `<span class="num">${D.currency === 'GBX' ? nf(a.last, 0) + 'p' : (PRE[D.currency] || D.currency + ' ') + nf(a.last, digits(a.last, D.currency))}</span>` : ''}</div>
+        <div class="harga mt8">${money(a.last)}</div><div class="harga-sub"><span>1 tahun <b class="num ${cls(r1)}">${p0(r1)}</b></span><span>dari puncak <b class="num">${p0(a.dd)}</b></span>${!K && a.dv.round.list.length ? `<span>dividen 12 bln <b class="num">${divKit().money(a.dv.round.sum)}</b> (${nf(a.dv.round.list.length)}×)</span>` : ''}${inIdr() ? `<span class="num">${D.currency === 'GBX' ? nf(a.last, 0) + 'p' : (PRE[D.currency] || D.currency + ' ') + nf(a.last, digits(a.last, D.currency))}</span>` : ''}</div>
         <div class="verdict ${vt} mt12"><div class="vi" aria-hidden="true">${lb.tone === 'up' ? '✓' : lb.tone === 'dn' || lb.tone === 'warn' ? '!' : 'i'}</div><div><div class="vt">${esc(lb.text)}</div><div class="ink2 mt4">${esc(why)}</div></div></div>
         ${flags}
         <div class="tabs" role="tablist" aria-label="Bagian rincian">${tabs.map((k) => `<button type="button" role="tab" data-tab="${k}" aria-controls="tab-${k}" aria-selected="${V.tab === k}"${V.tab === k ? '' : ' tabindex="-1"'}>${NAME[k]}</button>`).join('')}</div>
@@ -236,7 +243,7 @@ function renderDetail() {
             ${tile('Zona murah menurut sejarahnya', ch ? 'di bawah ' + money(ch.cheapBelow) : '–', ch ? `zona mahal di atas ${money(ch.dearAbove)} • rata-rata ${EQ.MA} minggu ${money(ch.ma)}` : 'riwayat belum cukup')}
             ${tile('Dari puncak', p0(a.dd), `puncak ${money(a.peak)} pada ${wkStr(a.peakW)} • jatuh terdalam 10 tahun ${p0(a.mdd)}`)}
             ${K ? tile('Nilai transaksi harian', moneyBig(a.mdv), 'nilai tengah 60 hari menurut sumber; bursa kripto bisa melaporkan volume yang digelembungkan')
-        : tile('Dividen 12 bulan', yieldTxt(a.dy, 'tidak ada'), (a.dy > DY_ODD ? 'imbal setinggi ini biasanya dividen khusus sekali bayar atau galat data • ' : '') + `membagi dividen di ${a.dyrs} dari 10 tahun terakhir • nilai transaksi harian ${moneyBig(a.mdv)}`)}
+        : tile('Dividen 12 bulan', yieldTxt(a.dy, 'tidak ada'), (a.dv.round.list.length ? `${divKit().money(a.dv.round.sum)} per saham dari ${nf(a.dv.round.list.length)} pembagian; rinciannya di tab Dividen • ` : a.dv.last ? `terakhir ${dayStr(a.dv.last.day)} • ` : '') + `nilai transaksi harian ${moneyBig(a.mdv)}`)}
         </div>
         <div class="row between wrapf mt16"><h3>Harga dan rata-rata ${EQ.MA} minggu</h3><div class="seg" id="range" role="group" aria-label="Rentang grafik">${RANGES.map((r) => `<button type="button" data-range="${r}" class="${V.range === r ? 'on' : ''}">${r ? nf(r / 52, 0) + ' tahun' : 'Semua'}</button>`).join('')}</div></div>
         ${fxLine}
@@ -254,6 +261,7 @@ function renderDetail() {
             ${tile('Gejolak setahun', fin(a.vol) ? nf(a.vol * 100, 0) + '%' : '–', 'simpangan baku hasil mingguan 2 tahun terakhir, disetahunkan')}
         </div>`}
         <details class="mt12"><summary class="small">Angka di balik grafik (penutupan tiap akhir tahun)</summary><div style="overflow-x:auto"><table class="plain-table mt8"><thead><tr><th>Tahun</th><th class="r">${esc(a.code)}</th><th class="r">Perubahan</th><th class="r">${esc(bn)}</th><th class="r">Perubahan</th></tr></thead><tbody>${yearRows(st)}</tbody></table></div></details>`)}
+        ${panel('div', K ? '' : dividendBlock(a, st, divKit()))}
         ${panel('lap', HAS ? fundBlock(a) : '')}
         ${panel('tek', techBlock(a, st, money) + flowBlock(a, st))}
         ${panel('depan', outlookBlock(a, ch ? [outlook(st, 52), outlook(st, 156)] : null, a.zone ? ZONE[a.zone].t.toLowerCase() : '') + `${eps.length ? `<h3 class="mt16">Kapan ${esc(a.code)} pernah masuk zona murah</h3><p class="sub">Dihitung dari minggu pertama masuk zona, bukan dari titik terendahnya.</p>
@@ -397,6 +405,7 @@ function renderAbout() {
             </ul></div>
             <div><h3>Yang belum ada</h3><ul class="plain ink2">
                 ${HAS ? '<li>Uji mundur untuk pemeriksaan laporan keuangan: sumbernya hanya memuat beberapa tahun buku terakhir dan tidak mencatat kapan tiap angka terbit. Yang ada hanya satu kali tengok ke belakang di bagian Uji mundur.</li><li>Sejarah PER dan PBV tiap saham, tata kelola, mutu aset, dan apa pun yang tidak tertulis di angka ringkasan.</li>' : K ? '<li>Data jaringan (pemakai, biaya, nilai terkunci), jadwal pembukaan kunci token, dan konsentrasi pemegang. Tanpa itu, “harga bagus” di sini hanya berarti “rendah dibanding masa lalunya sendiri”.</li>' : '<li>Laporan keuangan dan valuasi (laba, utang, PER, PBV). Tanpa itu, “harga bagus” di sini hanya berarti “rendah dibanding masa lalunya sendiri”.</li>'}
+                ${K ? '' : '<li>Tanggal pembayaran dividen, jenisnya (interim, final, khusus), dan dividen yang sudah diumumkan tetapi belum ex-date: sumbernya hanya memuat ex-date dan nominal.</li>'}
                 <li>Data broker (siapa membeli dan menjual): sumbernya tidak memuatnya, jadi “jejak arus” hanya dibaca dari harga dan volume.</li>
                 <li>Uji mundur untuk teknikal dan jejak arus: ambangnya dipilih sebelum melihat hasil dan belum diperiksa terhadap masa lalu.</li>
                 <li>Saham di luar daftar ${nf(D.stocks.length)} ini, dan saham yang sudah keluar bursa.</li>
@@ -419,12 +428,12 @@ function load(id) {
     D = data; K = D.kind === 'kripto'; KEY = 'i2s_' + D.market + '_v1';
     const st = lsGet(KEY, {}) || {};
     V = { sort: SORTS.includes(st.sort) ? st.sort : 'harga', range: RANGES.includes(st.range) ? st.range : 520, sector: '', sieve: '', tab: TABS.includes(st.tab) ? st.tab : 'harga', sel: typeof st.sel === 'string' ? st.sel : '' };
-    A = D.stocks.map((s) => analyze(s, D.bench, D.lastDay));
+    A = D.stocks.map((s) => { const a = analyze(s, D.bench, D.lastDay); a.dv = K ? null : dividends(s, D.lastDay); a.dy = K ? null : a.dv.round.y; return a; });
     HAS = !!(D.fund && D.fund.stocks && Object.keys(D.fund.stocks).length);
     if (HAS) {
         const env = { scale: D.currency === 'GBX' ? 100 : 1, base: D.fund.base, fx: D.fund.fx || {}, lastDay: D.lastDay };
-        // Imbal dividen yang janggal (di atas 15%) tidak dipakai untuk menghitung bagian laba yang dibagikan.
-        A.forEach((a) => { a.fn = fundamentals(D.fund.stocks[a.code], stock(a.code), env, a.dy > DY_ODD ? null : a.dy); });
+        // Bagian laba yang dibagikan dihitung tanpa pembagian yang janggal, dan tidak dihitung bila imbalnya sendiri janggal (di atas 15%).
+        A.forEach((a) => { a.fn = fundamentals(D.fund.stocks[a.code], stock(a.code), env, K ? null : regularYield(stock(a.code), D.lastDay)); });
     }
     if ((V.sort === 'laporan' && !HAS) || (V.sort === 'dividen' && K)) V.sort = 'harga';
     // Uji mundur dan tengok ke belakang: tanpa seri yang datanya melompat, dan tanpa seri yang menjadi pembandingnya sendiri.
@@ -461,6 +470,7 @@ export function init(list, get) {
 
     const pickRow = (e) => { const el = e.target.closest('[data-code]'); if (!el || !info(el.getAttribute('data-code'))) return; V.sel = el.getAttribute('data-code'); save(); renderTable(); renderDetail(); const side = window.innerWidth >= 1100 && G.mode === 'ringkas', top = $('det').getBoundingClientRect().top; if (!side || top < 0 || top > window.innerHeight * 0.6) $('det').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     $('tbl').addEventListener('click', pickRow);
+    bindBars($('det'));
     $('agen').addEventListener('click', pickRow);
     $('picks').addEventListener('click', pickRow);
     $('mode').addEventListener('click', () => { G.mode = G.mode === 'lengkap' ? 'ringkas' : 'lengkap'; saveG(); renderTable(); drawCharts(); });
