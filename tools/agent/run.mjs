@@ -13,7 +13,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { addForecasts, resolveLog } from '../../src/js/domain/agentlog.js';
 import { fundamentals } from '../../src/js/domain/fundamental.js';
-import { analyze } from '../../src/js/domain/equity.js';
+import { regularYield } from '../../src/js/domain/dividend.js';
 import { buildPrompt, cleanReport, costOf, forecastsOf, hasContent, pickTargets, readConfig, research } from './lib.mjs';
 
 const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
@@ -48,7 +48,7 @@ const total = { in: 0, out: 0, search: 0 }, fresh = [], touched = new Set(); let
 for (const t of targets) {
     const m = byId.get(t.market), st = m.stocks.find((s) => s.code === t.code), fund = await json('data', 'fund', t.market + '.json');
     let grade = null;
-    try { const f = fund && fund.stocks && fund.stocks[t.code] ? fundamentals(fund.stocks[t.code], st, { scale: m.currency === 'GBX' ? 100 : 1, base: fund.base, fx: fund.fx || {}, lastDay: m.lastDay }, analyze(st, m.bench, m.lastDay).dy) : null; grade = f && f.grade !== 'kurang' ? `${f.grade}, lolos ${f.pass} dari ${f.of}` : null; } catch { grade = null; }
+    try { const f = fund && fund.stocks && fund.stocks[t.code] ? fundamentals(fund.stocks[t.code], st, { scale: m.currency === 'GBX' ? 100 : 1, base: fund.base, fx: fund.fx || {}, lastDay: m.lastDay }, regularYield(st, m.lastDay)) : null; grade = f && f.grade !== 'kurang' ? `${f.grade}, lolos ${f.pass} dari ${f.of}` : null; } catch { grade = null; }
     try {
         const res = await research(client, cfg, buildPrompt(m, st, today, grade));
         total.in += res.usage.in; total.out += res.usage.out; total.search += res.usage.search;

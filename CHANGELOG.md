@@ -1,5 +1,27 @@
 # Riwayat perubahan
 
+## 3.2.0 — 22 Des 2026
+
+### Ditambah
+- **Tab Dividen** di rincian tiap saham, sepuluh pasar: frekuensi (tiap bulan, 4×, 2×, 1× setahun, berubah, atau berhenti),
+  nominal per saham 12 bulan terakhir, pembagian terakhir, perkiraan berikutnya menurut pola, hasil untuk 100 lembar,
+  pertumbuhan 5 tahun, berapa kali naik dan turun, dan dividen dibagi laba. Lalu batang per tahun (satu ruas = satu
+  pembagian), tabel per tahun, dan daftar semua pembagian sejak 2007 atau sejak tercatat.
+- Kolom "Dividen 12 bln" kini memuat persen, nominal per saham, dan jumlah pembagiannya. Kolom ini juga muncul di tabel
+  ringkas dan di HP saat daftar diurutkan menurut dividen (sebelumnya urutannya berubah tanpa angkanya terlihat).
+
+### Diperbaiki
+- **Dividen khusus tidak lagi tampak seperti imbal rutin.** Contoh: Costco membagi US$30 sekali bayar pada November 2026;
+  imbalnya tertulis 3,5%, padahal tanpa itu 0,55%. Pembagian yang jauh di atas biasanya ditandai "janggal", dan tidak
+  ikut dalam urutan, pertumbuhan, dan perbandingan dividen terhadap laba.
+- Ex-date yang bergeser beberapa hari tidak lagi membuat dividen setahun terhitung dua kali atau hilang.
+
+### Batasnya
+- Sumbernya hanya memuat ex-date dan nominal. Tanggal pembayaran, jenis dividen, dan dividen yang sudah diumumkan tetapi
+  belum ex-date tidak ada. "Janggal" adalah dugaan dari besarnya, dan "berikutnya" adalah perkiraan dari pola.
+- Sumbernya kadang melewatkan pembagian (contoh: Accenture, Oktober 2025 dan Januari 2026). Jeda yang tidak lazim pada
+  pembagi triwulanan dan bulanan ditulis di halaman, tetapi tidak semua yang luput bisa dikenali.
+
 ## 3.1.1 — 22 Des 2026
 
 Pemeriksaan tampilan menyeluruh: 288 keadaan (3 halaman, 10 pasar, 4 tema, layar 1366 dan 390 piksel, semua tab).

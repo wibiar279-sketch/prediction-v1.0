@@ -143,6 +143,24 @@ Yang harus diketahui:
   alur tidak gagal: halaman memakai laporan terakhir dan menulis tanggalnya; tanpa berkas laporan, halaman kembali
   menjadi halaman harga saja.
 
+### Dividen
+
+Tab "Dividen" di rincian saham menjawab: berapa kali setahun, berapa rupiah (atau dolar, yen, …) per saham, seberapa
+rutin, dan apakah pernah dipangkas. Hitungannya di `src/js/domain/dividend.js`, dari ex-date dan nominal per saham yang
+diambil bersama harga sejak akhir 2006 (sudah disesuaikan untuk stock split oleh sumbernya).
+
+| Angka | Cara menghitung |
+|---|---|
+| Frekuensi | Pola tetap dicari lewat jarak setahun antarpembagian, jadi tidak meleset saat ex-date bergeser beberapa hari. Bila polanya berubah, yang ditulis adalah jumlah 12 bulan terakhir dan jumlah sebelumnya |
+| Dividen 12 bulan | Satu putaran terakhir (misalnya empat pembagian untuk pembagi triwulanan), ditambah pembagian janggal dalam 365 hari terakhir |
+| Janggal | Pembagian yang paling sedikit 2,5× dari hampir semua pembagian lain dalam tiga tahun di sekitarnya, tidak berulang di musim yang sama, dan tidak berlanjut; atau satu pembagian di atas 15% harga |
+| Berikutnya | Tanggal pembagian tahun lalu ditambah setahun. Perkiraan dari pola, bukan jadwal |
+| Perubahan, pertumbuhan | Antartahun kalender penuh, tanpa yang janggal; dikosongkan bila jumlah pembagiannya tidak sebanding |
+
+Yang janggal tidak dibuang: ia tetap tampil dan tetap ada di jumlah 12 bulan, tetapi dipisahkan, dan tidak ikut dalam
+urutan "Dividen", pertumbuhan, dan perbandingan dividen terhadap laba. Tanggal pembayaran, jenis dividen (interim, final,
+khusus), dan dividen yang sudah diumumkan tetapi belum ex-date tidak ada di sumbernya.
+
 ### Saringan gabungan
 
 Di atas daftar saham ada satu pilihan yang menyisakan hanya saham yang memenuhi beberapa syarat sekaligus:
@@ -310,7 +328,7 @@ src/
     ai/               klien Claude (streaming SSE), anggaran, prompt, riset dua langkah, fakta makro
     ui/               tiap bagian halaman + grafik kanvas
     main.js           penyambung peristiwa dan titik mulai halaman kripto
-    saham.js          titik mulai halaman saham dan riset kripto (hitungan: domain/equity.js, fundamental.js, technical.js,
+    saham.js          titik mulai halaman saham dan riset kripto (hitungan: domain/equity.js, dividend.js, fundamental.js, technical.js,
                       agentlog.js; tampilan: ui/equity.js, ui/research.js)
     selftest.js       61 uji hitungan yang bisa dijalankan dari halaman ("Uji diri")
 markets/              satu berkas per pasar (sepuluh bursa saham dan kripto): pembanding, akhiran simbol, daftar

@@ -6,6 +6,11 @@ export function walk(seed, n, { start = 1000, mu = 0.001, sd = 0.03, pull = 0 } 
     for (let i = 0; i < n; i++) { const z = (r() + r() + r() + r() - 2) * Math.sqrt(3); dev = dev * (1 - pull) + z * sd; c.push(+(start * Math.exp(mu * i + dev)).toPrecision(6)); }
     return c;
 }
+// Pembagi triwulanan selama 12 tahun, naik 10% tiap tahun, dengan satu dividen khusus (20× yang biasa) 100 hari sebelum data terakhir.
+export function fixtureDividends(lastDay) {
+    const d = []; for (let k = 47; k >= 0; k--) d.push([lastDay - 30 - Math.round(k * 91.25), +(10 * Math.pow(1.1, 11 - Math.floor(k / 4))).toFixed(4)]);
+    return d.concat([[lastDay - 100, 500]]).sort((a, b) => a[0] - b[0]);
+}
 export function fixtureMarket() {
     const W0 = 1930, N = 1040, lastDay = (W0 + N - 1) * 7 - 3 + 4;
     const mk = (code, name, sector, seed, n, o, extra = {}) => { const c = walk(seed, n, o), last = c[c.length - 1]; return { code, name, sector, w0: W0 + N - n, c, last, lastDay, hi52: Math.max(...c.slice(-52)), lo52: Math.min(...c.slice(-52)), mdv: 5e10, div: [[lastDay - 200, last * 0.03], [lastDay - 560, last * 0.02]], split: [], flags: [], ...extra }; };
@@ -15,7 +20,7 @@ export function fixtureMarket() {
         stocks: [
             mk('AAAA', 'Alfa Pulih', 'Bank', 11, N, { mu: 0.0015, sd: 0.05, pull: 0.03 }),
             mk('BBBB', 'Beta Turun', 'Bank', 12, N, { mu: -0.001, sd: 0.03 }),
-            mk('CCCC', 'Citra Naik', 'Energi', 13, N, { mu: 0.003, sd: 0.03 }),
+            mk('CCCC', 'Citra Naik', 'Energi', 13, N, { mu: 0.003, sd: 0.03 }, { div: fixtureDividends(lastDay), split: [[lastDay - 1500, 5, 1]] }),
             mk('DDDD', 'Delta Baru', 'Energi', 14, 150, { sd: 0.04 }, { flags: ['pendek:150'] }),
             mk('EEEE', 'Eka Lompat', 'Ritel', 15, N, { sd: 0.03 }, { flags: ['lompat:2', 'tambal:1'] }),
         ],
