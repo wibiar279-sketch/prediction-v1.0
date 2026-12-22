@@ -31,10 +31,13 @@ export function drawMap(rows) {
         if (selP || hov) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 3.5, 0, Math.PI * 2); ctx.strokeStyle = ink; ctx.lineWidth = 1.6; ctx.stroke(); }
     });
     ctx.font = "600 12px 'Plus Jakarta Sans', sans-serif"; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-    mapPts.slice().sort((a, b) => (b.sym === S.sel) - (a.sym === S.sel) || b.r - a.r).forEach((p) => {       // nama: yang terpilih dulu, lalu yang besar; lewati bila menabrak nama lain
-        const w = ctx.measureText(p.sym).width, right = p.x + p.r + 4 + w < W - pr, bx = right ? p.x + p.r + 4 : p.x - p.r - 4 - w, box = [bx - 1, p.y - 7, bx + w + 1, p.y + 7];
-        if (p.sym !== S.sel && boxes.some((q) => !(box[2] < q[0] || box[0] > q[2] || box[3] < q[1] || box[1] > q[3]))) return;
-        boxes.push(box); ctx.fillStyle = p.st === 'gugur' ? dn : ink; ctx.fillText(p.sym, bx, p.y);
+    // nama: yang terpilih dulu, lalu yang besar; dicoba di kanan, kiri, atas, bawah, dan dilewati bila semuanya menabrak nama atau lingkaran lain
+    const hit = (b, p) => boxes.some((q) => !(b[2] < q[0] || b[0] > q[2] || b[3] < q[1] || b[1] > q[3])) || mapPts.some((o) => o !== p && Math.hypot(o.x - clamp(o.x, b[0], b[2]), o.y - clamp(o.y, b[1], b[3])) < o.r);
+    mapPts.slice().sort((a, b) => (b.sym === S.sel) - (a.sym === S.sel) || b.r - a.r).forEach((p) => {
+        const w = ctx.measureText(p.sym).width, g = p.r + (p.sym === S.sel ? 7 : 4);
+        const at = [[p.x + g, p.y], [p.x - g - w, p.y], [p.x - w / 2, p.y - g - 6], [p.x - w / 2, p.y + g + 6]].filter((q) => q[0] >= pl && q[0] + w < W - pr && q[1] > pt + 6 && q[1] < H - pb - 6).map((q) => ({ x: q[0], y: q[1], b: [q[0] - 1, q[1] - 7, q[0] + w + 1, q[1] + 7] }));
+        const t = at.find((q) => !hit(q.b, p)) || (p.sym === S.sel ? at[0] : null);
+        if (t) { boxes.push(t.b); ctx.fillStyle = p.st === 'gugur' ? dn : ink; ctx.fillText(p.sym, t.x, t.y); }
     });
 }
 export function mapAt(ev) {

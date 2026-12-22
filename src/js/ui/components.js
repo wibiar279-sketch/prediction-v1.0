@@ -35,10 +35,10 @@ export function noteHtml(text, sources) {
 }
 export const srcLinks = (sources, n) => (Array.isArray(sources) ? sources : []).slice(0, n).map((x, i) => '<a class="cite" href="' + esc(safeUrl(x.u)) + '" target="_blank" rel="noopener noreferrer">' + (i + 1) + '</a> ' + link(x.u, x.t ? str(x.t, 70) : '')).join(' • ');
 // Garis kecil harga dua tahun terakhir (skala logaritma)
-export function spark(h, w, ht) {
-    if (!h || !h.ks || h.ks.length < 8) return '';
-    const a = h.ks.slice(-104).map((k) => Math.log(k[1])), lo = Math.min.apply(null, a), hi = Math.max.apply(null, a), sp = hi - lo || 1;
-    const pts = a.map((v, i) => (i / (a.length - 1) * w).toFixed(1) + ',' + (ht - 2 - (v - lo) / sp * (ht - 4)).toFixed(1)).join(' ');
-    return '<svg width="' + w + '" height="' + ht + '" viewBox="0 0 ' + w + ' ' + ht + '" aria-hidden="true"><polyline points="' + pts + '" fill="none" style="stroke:var(--accent)" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg>';
+export function spark(h) {
+    if (!h || !h.ks || h.ks.length < 8) return '<div class="spark mt8 small mute">riwayat harga belum cukup</div>';
+    const a = h.ks.slice(-104).map((k) => Math.log(k[1])), lo = Math.min.apply(null, a), sp = Math.max.apply(null, a) - lo || 1;
+    const pts = a.map((v, i) => (i / (a.length - 1) * 200).toFixed(1) + ',' + (35 - (v - lo) / sp * 32).toFixed(1)).join(' ');
+    return '<svg class="spark mt8" viewBox="0 0 200 38" preserveAspectRatio="none" aria-hidden="true"><polygon points="0,38 ' + pts + ' 200,38" style="fill:var(--accent);opacity:.09"/><polyline points="' + pts + '" fill="none" style="stroke:var(--accent)" stroke-width="1.8" stroke-linejoin="round" vector-effect="non-scaling-stroke"/></svg>';
 }
 export const meter = (frac, cls) => '<div class="meter"><i class="' + cls + '" style="width:' + Math.round(clamp(frac, 0, 1) * 100) + '%"></i></div>';

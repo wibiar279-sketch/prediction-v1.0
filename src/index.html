@@ -81,7 +81,7 @@
 
     <div id="sec-koin" class="anchor"></div>
     <div class="wrap grid2 mt12">
-        <div class="col">
+        <div class="col ikut">
             <!-- 4. PETA KOIN -->
             <section class="card" aria-label="Peta koin">
                 <div class="row between wrapf"><div><h2>Peta koin</h2><p class="sub">Makin ke kanan makin kuat bukti bertahannya; makin ke atas makin lebar ruang naiknya. Makin besar lingkaran, makin besar nilai pasarnya (ukuran memakai skala logaritma, tidak sebanding lurus).</p></div></div>
@@ -102,10 +102,10 @@
                 <div class="scroll-y mt8">
                     <table>
                         <thead><tr>
-                            <th scope="col">Koin</th><th scope="col" class="r hm">Harga</th><th scope="col" class="r hm">Nilai pasar</th><th scope="col" class="r hm">Dari puncak</th>
+                            <th scope="col">Koin</th><th scope="col" class="r hm">Harga<div style="font-weight:500">nilai pasar</div></th><th scope="col" class="r hm">Dari puncak</th>
                             <th scope="col" title="Seberapa kuat bukti koin ini bisa bertahan 5–10 tahun">Daya tahan</th><th scope="col" title="Seberapa besar ruang naiknya bila bertahan">Ruang naik</th><th scope="col" class="r" title="Hasil memegang koin ini dibanding memegang Bitcoin (3 tahun; 1 tahun bila riwayatnya pendek). 1,00× = sama.">vs BTC</th>
                         </tr></thead>
-                        <tbody id="tbl"><tr><td colspan="7" class="mute">Memuat…</td></tr></tbody>
+                        <tbody id="tbl"><tr><td colspan="6" class="mute">Memuat…</td></tr></tbody>
                     </table>
                 </div>
                 <p class="small mute mt8">"Daya tahan" dan "Ruang naik" sengaja dipisah dan tidak dijumlah: koin yang ruang naiknya besar biasanya justru yang paling mungkin mati. Angka kedua = poin yang datanya tersedia. Urutan: yang lolos saringan dulu, lalu menurut jumlah poin (data yang tidak tersedia tidak menambah poin). Di layar sempit kolom harga disembunyikan; ketuk koinnya untuk melihat harga. Singkatan: T = triliun, M = miliar, jt = juta; ⚠ = jumlah peringatan; ★ = ada di keranjang rencana beli.</p>
@@ -132,13 +132,13 @@
     <div id="sec-grafik" class="anchor"></div>
     <section class="wrap card mt16" aria-label="Grafik harga multi-rentang">
         <div class="row between wrapf">
-            <div class="grow"><h2><span class="hico bg-accent" aria-hidden="true">◫</span> Grafik <span id="pc-sym" class="num"></span> <span id="pc-live" class="chip wait" role="status" style="vertical-align:middle">menunggu</span></h2><p class="sub">Dari 1 detik sampai 1 minggu, diperbarui langsung. Kerucut di kanan meramal <b>lebar</b> gerakan berikutnya, bukan arahnya, dan diuji terhadap masa lalu di panel samping. Tekan pembanding (BTC, ETH) untuk melihat koin ini diukur terhadapnya.</p></div>
+            <div class="grow"><h2><span class="hico bg-accent" aria-hidden="true">◫</span> Grafik <span id="pc-sym"></span> <span id="pc-live" class="chip wait" role="status" style="vertical-align:middle">menunggu</span></h2><p class="sub">Dari 1 detik sampai 1 minggu, diperbarui langsung. Kerucut di kanan meramal <b>lebar</b> gerakan berikutnya, bukan arahnya, dan diuji terhadap masa lalu di panel samping. Tekan pembanding (BTC, ETH) untuk melihat koin ini diukur terhadapnya.</p></div>
             <div class="seg" id="pc-tf" role="group" aria-label="Rentang tiap candle"></div>
         </div>
         <div class="tools mt8" id="pc-tools"></div>
         <div class="tools mt8" id="pc-cmp"></div>
         <div class="pc-grid mt8">
-            <div>
+            <div class="tempel">
                 <div class="chart-box"><div id="pc-ohlc" class="pc-ohlc num" aria-live="off"></div><canvas id="pc" class="chart" tabindex="0" role="img" aria-label="Grafik candle koin terpilih dengan volume dan kerucut ramalan; angka terakhir ada di tabel di bawah grafik"></canvas></div>
                 <div class="row wrapf mt8" style="gap:12px"><span id="pc-legend" class="row wrapf" style="gap:12px"></span><span class="small mute">Seret untuk menggeser • Ctrl + roda atau tombol −/+ untuk memperbesar • panah kiri/kanan saat grafik terfokus</span></div>
                 <details class="mt8"><summary>24 candle terakhir dalam tabel</summary><div id="pc-table" class="mt8"></div></details>
