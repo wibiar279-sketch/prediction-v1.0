@@ -15,6 +15,7 @@
   dan ditanam di berkas; satu kurs dipakai untuk semua tanggal.
 - Halaman kripto langsung memakai kurs yang ditanam saat build bila sumber kurs langsung tidak terjangkau, jadi pilihan
   IDR tidak lagi diam-diam kembali ke dolar.
+- `docs/i2-cara-pakai.pptx` diperbarui dengan tangkapan layar dan langkah untuk tampilan baru.
 
 ### Diperbaiki
 - **Rekam jejak terhadap indeks kosong** bila data saham sudah masuk minggu baru sementara indeksnya belum. Pada data
