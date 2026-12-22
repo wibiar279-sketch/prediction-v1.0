@@ -8,6 +8,7 @@ export const sig = (x, n = 6) => (typeof x === 'number' && Number.isFinite(x) ? 
 // Jawaban Yahoo (v8/finance/chart) → baris harian yang bersih. Penutupan sudah disesuaikan untuk stock split, belum untuk dividen.
 //  Bila `now` (detik) diberikan dan bursa sedang buka, batang hari itu dibuang: yang disimpan hanya penutupan sesi yang sudah selesai.
 const pos = (x) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? x : null);
+const EMPTY = 'penutupan kosong di sumber';
 export function parseChart(json, now = null) {
     const r = json && json.chart && json.chart.result && json.chart.result[0];
     if (!r || !Array.isArray(r.timestamp)) throw new Error((json && json.chart && json.chart.error && json.chart.error.description) || 'jawaban tanpa deret harga');
@@ -17,9 +18,16 @@ export function parseChart(json, now = null) {
     r.timestamp.forEach((ts, i) => {
         const c = q.close && q.close[i];
         if (ts >= open) { skip.push([Math.floor((ts + off) / DAY), 'sesi belum tutup']); return; }
-        if (!(typeof c === 'number' && Number.isFinite(c) && c > 0)) skip.push([Math.floor((ts + off) / DAY), 'penutupan kosong di sumber']);
+        if (!(typeof c === 'number' && Number.isFinite(c) && c > 0)) skip.push([Math.floor((ts + off) / DAY), EMPTY]);
         else byDay.set(Math.floor((ts + off) / DAY), { c, v: (q.volume && q.volume[i]) || 0, h: Math.max(c, pos(q.high && q.high[i]) || c), l: Math.min(c, pos(q.low && q.low[i]) || c) });
     });
+    // Sesudah tengah malam waktu bursa sumber mengosongkan penutupan hari sebelumnya selama beberapa jam, padahal harga terakhir sesi itu tetap ada
+    //  di ringkasan jawaban yang sama (meta). Dipakai hanya bila harinya persis hari kosong yang paling akhir dan sesinya pasti sudah tutup.
+    const m = r.meta || {}, md = Math.floor((m.regularMarketTime + off) / DAY), k = skip.findIndex(([d, why]) => d === md && why === EMPTY);
+    if (now != null && reg && m.regularMarketTime < open && k >= 0 && pos(m.regularMarketPrice) && md > Math.max(...byDay.keys())) {
+        const c = m.regularMarketPrice; skip.splice(k, 1);
+        byDay.set(md, { c, v: pos(m.regularMarketVolume) || 0, h: Math.max(c, pos(m.regularMarketDayHigh) || c), l: Math.min(c, pos(m.regularMarketDayLow) || c) });
+    }
     const rows = [...byDay.entries()].sort((a, b) => a[0] - b[0]).map(([day, x]) => ({ day, c: x.c, v: x.v, h: x.h, l: x.l }));
     const ev = r.events || {}, dayOf = (e) => Math.floor((e.date + off) / DAY);
     const div = Object.values(ev.dividends || {}).filter((d) => d.amount > 0).map((d) => [dayOf(d), sig(d.amount)]).sort((a, b) => a[0] - b[0]);

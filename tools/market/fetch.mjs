@@ -67,6 +67,8 @@ if (okShare < MIN_OK) { note('error', 'Terlalu banyak saham gagal', `${failed.le
 //  Gagal mengambil kurs tidak menggagalkan data harga: kurs terakhir yang baik dipakai lagi, dan halaman menulis tanggalnya.
 const file = path.join(ROOT, 'data', id + '.json');
 let old = null; try { old = JSON.parse(await readFile(file, 'utf8')); } catch { /* belum ada */ }
+// Data tidak boleh mundur: bila sumber kali ini kehilangan hari yang sudah pernah terbaca, berkas lama lebih baik daripada yang baru.
+if (old && old.lastDay > bStats.lastDay) { note('warning', 'Sumber mundur', `${profile.short}: sumber hanya sampai ${new Date(bStats.lastDay * DAY * 1000).toISOString().slice(0, 10)}${bench.tail.length ? ` (${tailTxt(bench)})` : ''}, data yang ada lebih baru. Berkas data lama tidak diubah.`); process.exit(0); }
 let idr = null;
 if (profile.currency !== 'IDR') {
     const from = profile.currency === 'GBX' ? 'GBP' : profile.currency, k = profile.currency === 'GBX' ? 0.01 : 1;

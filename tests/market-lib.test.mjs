@@ -31,6 +31,18 @@ test('parseChart membuang batang sesi yang belum tutup, dan hanya itu', () => {
     assert.deepEqual(parseChart(j).rows.map((r) => r.day), [100, 101, 102], 'tanpa jam: tidak ada yang dibuang');
 });
 
+test('parseChart mengisi penutupan kosong terakhir dari harga penutupan di meta, hanya bila sesinya sudah tutup', () => {
+    const end = ts(102) + 7 * 3600, make = (closes, meta) => { const j = yahoo([100, 101, 102], closes); Object.assign(j.chart.result[0].meta, { regularMarketPrice: 12, regularMarketTime: end - 60, regularMarketDayHigh: 13, regularMarketDayLow: 11, regularMarketVolume: 500, currentTradingPeriod: { regular: { start: ts(103), end: ts(103) + 7 * 3600 } } }, meta); return j; };
+    const night = ts(102) + 16 * 3600, p = parseChart(make([10, 11, null]), night);
+    assert.deepEqual(p.rows[2], { day: 102, c: 12, v: 500, h: 13, l: 11 }); assert.deepEqual(p.tail, []);
+    const last = (closes, meta, now = night) => parseChart(make(closes, meta), now).rows.at(-1).day;
+    assert.equal(last([10, 11, null], { currentTradingPeriod: { regular: { start: ts(102), end } }, regularMarketTime: ts(102) + 3600 }, ts(102) + 3700), 101, 'sesi masih buka: harga berjalan bukan penutupan');
+    assert.equal(last([10, 11, null], { regularMarketTime: ts(103) + 60 }), 101, 'harga milik hari lain (misalnya kripto yang berjalan terus)');
+    assert.equal(last([10, 11, null], { regularMarketPrice: null }), 101, 'tanpa harga di meta');
+    assert.equal(last([10, 11, null], { currentTradingPeriod: undefined }), 101, 'tanpa jam sesi: tidak ditebak');
+    assert.equal(parseChart(make([10, 11, 12.5]), night).rows[2].c, 12.5, 'penutupan yang ada tidak ditimpa');
+});
+
 test('parseChart menyebut alasan tiap hari sesudah batang terakhir yang terpakai', () => {
     const j = yahoo([100, 101, 102, 103], [null, 11, null, 13]);
     j.chart.result[0].meta.currentTradingPeriod = { regular: { start: ts(103), end: ts(103) + 24 * 3600 } };

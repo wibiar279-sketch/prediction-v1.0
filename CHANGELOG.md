@@ -1,5 +1,15 @@
 # Riwayat perubahan
 
+## 3.2.2 — 23 Des 2026
+
+### Diperbaiki
+- **Pengambilan data sesudah tengah malam waktu bursa bisa memundurkan data.** Sumber mengosongkan penutupan hari
+  sebelumnya selama beberapa jam (kira-kira sampai 09.30 WIB). Pada 23 Des 00.06 WIB akibatnya IDX tidak maju ke 22 Des
+  dan Jepang mundur dari 22 ke 21 Des. Sekarang penutupan itu dibaca dari ringkasan di jawaban yang sama, hanya bila
+  sesinya sudah tutup.
+- **Data tidak pernah mundur lagi:** bila sumber kehilangan hari yang sudah pernah terbaca, berkas lama dipertahankan dan
+  alurnya memberi peringatan.
+
 ## 3.2.1 — 22 Des 2026
 
 ### Ditambah
