@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{TITLE}}</title>
+    <!-- Berkas ini HASIL BUILD (npm run build) dari src/ dan data/. Jangan disunting langsung.
+         Halaman ini tidak membuka koneksi ke mana pun: data tiap pasar sudah tertanam di dalam berkas dan diperbarui lewat build berikutnya. -->
+    <meta http-equiv="Content-Security-Policy" content="{{CSP}}">
+    <meta name="referrer" content="no-referrer">
+    <meta name="robots" content="noindex, nofollow">
+    <meta name="color-scheme" content="light dark">
+    <style>{{CSS}}</style>
+</head>
+<body data-theme="anggur">
+    <a class="skip" href="#isi">Langsung ke isi</a>
+
+    <header class="wrap row between wrapf top" style="gap:12px 20px">
+        <div class="row brand">
+            <div class="logo" aria-hidden="true"><svg width="27" height="27" viewBox="0 0 26 26" fill="none"><path d="M2 15c3-6 5-6 8 0s5 6 8 0 4-5 6-2" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="20" cy="7" r="2.2" fill="#fff"/></svg></div>
+            <div class="grow">
+                <h1>i2 <span id="hd-kind">Saham</span></h1>
+                <p id="hd-sub" class="ink2 small"></p>
+            </div>
+        </div>
+{{NAV}}
+        <div class="row wrapf alat">
+            <span id="stat" class="chip wait" role="status"></span>
+            <div class="seg" id="cur" role="group" aria-label="Mata uang tampilan" hidden>
+                <button type="button" data-cur="asli" id="cur-asli">USD</button>
+                <button type="button" data-cur="idr" id="cur-idr">IDR</button>
+            </div>
+            <div class="sws" id="themes" role="group" aria-label="Warna tampilan">
+                <button type="button" class="swatch" data-theme-btn="anggur" title="Tema Anggur" aria-label="Tema Anggur" style="--sw:#6b4ee6"></button>
+                <button type="button" class="swatch" data-theme-btn="langit" title="Tema Langit" aria-label="Tema Langit" style="--sw:#2b6fdb"></button>
+                <button type="button" class="swatch" data-theme-btn="mawar" title="Tema Mawar" aria-label="Tema Mawar" style="--sw:#a23e8c"></button>
+                <button type="button" class="swatch" data-theme-btn="malam" title="Tema Malam (gelap)" aria-label="Tema Malam (gelap)" style="--sw:#2a2354"></button>
+            </div>
+        </div>
+    </header>
+
+    <nav id="pasar" class="wrap pasar" aria-label="Pasar" style="margin:0 auto 14px" hidden></nav>
+
+    <main id="isi">
+    <div id="sec-ring" class="anchor"></div>
+    <section id="ring" class="wrap market" aria-label="Ringkasan pasar"></section>
+    <p id="ring-read" class="wrap say mt12"></p>
+
+    <section class="wrap mt16" aria-label="Sorotan">
+        <div class="row between wrapf" style="padding:0 6px;margin-bottom:4px"><div><h2 id="pick-h"></h2><p id="pick-sub" class="sub"></p></div></div>
+        <div id="picks" class="picks"></div>
+    </section>
+
+    <nav id="nav" class="wrap nav mt8" aria-label="Bagian halaman">
+        <a href="#sec-ring">Ringkasan</a><a href="#sec-saham" id="nav-unit">Saham</a><a href="#det">Rincian</a><a href="#eps">Riwayat zona murah</a><a href="#sec-uji">Uji mundur</a><a href="#sec-agen">Agen</a><a href="#sec-tentang">Tentang</a>
+    </nav>
+
+    <div id="sec-saham" class="anchor"></div>
+    <div id="kerja" class="wrap kerja mt16" data-mode="ringkas">
+        <section id="daftar" class="card" aria-label="Daftar saham">
+            <div class="row between" style="align-items:flex-start"><div><h2 id="tbl-h">Saham</h2><p id="tbl-sub" class="sub"></p></div><button type="button" id="mode" class="btn" style="flex:none" aria-pressed="false">Tabel lengkap</button></div>
+            <div class="row wrapf mt8" style="gap:8px">
+                <label class="sr" for="f-saring">Saringan</label>
+                <select id="f-saring" style="width:auto;flex:1 1 0;min-width:0"></select>
+                <label class="sr" for="f-sektor">Sektor</label>
+                <select id="f-sektor" style="width:auto;flex:1 1 0;min-width:0"></select>
+            </div>
+            <div class="seg mt8" id="sort" role="group" aria-label="Urutkan">
+                <button type="button" data-sort="harga" title="Yang paling murah terhadap sejarahnya sendiri di atas">Termurah</button>
+                <button type="button" data-sort="jejak" title="Yang paling jauh mengalahkan indeks dalam 5 tahun di atas">Terkuat 5 th</button>
+                <button type="button" data-sort="dividen" id="sort-div" title="Dividen 12 bulan terakhir dibagi harga, terbesar di atas">Dividen</button>
+                <button type="button" data-sort="laporan" id="sort-lap" title="Yang lolos paling banyak pemeriksaan laporan keuangan di atas; di antara yang sama, yang termurah dulu" hidden>Laporan</button>
+                <button type="button" data-sort="abjad">A–Z</button>
+            </div>
+            <div id="saring-note" class="flag a mt8" role="status" hidden></div>
+            <div class="scroll-y mt8" style="max-height:560px"><table id="tbl"></table></div>
+            <details class="mt8 small mute"><summary>Arti kolom</summary><p class="mt4" id="tbl-note"></p></details>
+        </section>
+        <section id="det" class="card" aria-label="Rincian saham" aria-live="polite"></section>
+    </div>
+
+    <section class="wrap flag a mt16" aria-label="Yang harus diketahui dulu">
+        <details>
+            <summary id="base-sum">Baca ini dulu: “murah terhadap sejarahnya sendiri” bukan berarti akan naik.</summary>
+            <ul class="plain" id="base"></ul>
+        </details>
+    </section>
+
+    <section id="eps" class="wrap card mt16" aria-label="Riwayat zona murah"></section>
+
+    <div id="sec-uji" class="anchor"></div>
+    <section id="uji" class="wrap card mt16" aria-label="Uji mundur"></section>
+
+    <div id="sec-agen" class="anchor"></div>
+    <section id="agen" class="wrap card mt16" aria-label="Agen riset"></section>
+
+    <div id="sec-tentang" class="anchor"></div>
+    <section id="tentang" class="wrap card mt16" aria-label="Tentang halaman ini"></section>
+    </main>
+
+    <footer class="wrap small mute mt16" style="text-align:center"><p id="foot-note">i2 Saham adalah alat bantu berpikir, bukan nasihat keuangan dan bukan anjuran membeli atau menjual. Saham bisa turun lebih dari separuh dan bertahun-tahun tidak kembali.</p><p class="mt4">Versi <b id="app-ver"></b>. <span id="app-ver-note"></span></p></footer>
+
+{{DATA}}
+    <script>{{JS}}</script>
+</body>
+</html>

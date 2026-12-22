@@ -1,5 +1,309 @@
 # Riwayat perubahan
 
+## 3.1.0 — 22 Des 2026
+
+### Diubah
+- **Tampilan baru di ketiga halaman**: latar terang bergradasi lembut, judul berhuruf Fredoka, kartu membulat. Empat tema
+  (Anggur, Langit, Mawar, Malam) menggantikan "gelap" dan "terang"; pilihan tema lama kembali ke Anggur. Kontras teks
+  dan warna deret grafik diperiksa untuk keempat tema, termasuk untuk buta warna.
+- **Halaman saham dan riset kripto ditata ulang**: ringkasan dengan busur ukur, kartu sorotan, daftar ringkas di kiri
+  dan rincian bertab di kanan (Harga, Laporan keuangan, Teknikal dan arus, Ke depan, Catatan agen). Semua kolom lama
+  masih ada di "Tabel lengkap".
+
+### Ditambah
+- **Tombol IDR** di riset kripto (bawaan: rupiah) dan di semua pasar saham selain IDX. Kurs diambil bersama data harian
+  dan ditanam di berkas; satu kurs dipakai untuk semua tanggal.
+- Halaman kripto langsung memakai kurs yang ditanam saat build bila sumber kurs langsung tidak terjangkau, jadi pilihan
+  IDR tidak lagi diam-diam kembali ke dolar.
+- `docs/i2-cara-pakai.pptx` diperbarui dengan tangkapan layar dan langkah untuk tampilan baru.
+
+### Diperbaiki
+- **Rekam jejak terhadap indeks kosong** bila data saham sudah masuk minggu baru sementara indeksnya belum. Pada data
+  22 Des 2026 ini mengenai IDX, Australia, Hong Kong, Jepang, dan Singapura: kolom "vs indeks", label "Murah, tetapi
+  kalah dari indeks", saringan "Murah + rekam jejak kuat", dan tengok ke belakang laporan keuangan ikut kosong.
+- Jarak dari harga tertinggi 60 hari di tab teknikal salah hitung sejak 3.0.0 (misalnya tertulis −81,7%, seharusnya
+  −45,0%).
+
+## 3.0.0 — 22 Des 2026
+
+### Diubah (memutus tautan lama)
+- **Semua halaman saham menjadi satu berkas: `dist/saham.html`.** Sepuluh pasar ada di dalamnya dengan pemilih pasar;
+  data tiap pasar baru diurai saat dibuka. Pasar, saham, dan tema terakhir diingat; `?pasar=usa` membuka pasar tertentu.
+  Berkas `dist/saham-<pasar>.html` tidak dibuat lagi, jadi tautan atau penanda lama ke berkas itu tidak berlaku.
+
+### Ditambah
+- **Halaman riset kripto: `dist/kripto.html`.** 28 koin besar terhadap Bitcoin dengan mesin yang sama dengan halaman
+  saham. Tanpa dividen dan laporan keuangan; Bitcoin tidak dibandingkan dengan dirinya sendiri. Halaman kripto langsung
+  (`dist/index.html`) tetap ada dan ketiganya saling bertaut.
+- **Teknikal** di rincian tiap saham dan koin: tren terhadap rata-rata 50 dan 200 hari, RSI, MACD, letak dalam rentang
+  60 hari, hasil 1/3/6 bulan, grafik harian. Kolom "Tren dan arus" di tabel.
+- **Jejak arus** (pengganti jujur untuk "bandarmologi"): Chaikin Money Flow 20/60 hari, volume bersih, hari volume
+  melonjak, divergensi, grafik volume bersih kumulatif. Ditulis jelas: bukan data broker.
+- **"Ke depan"**: sebaran hasil 1 dan 3 tahun berikutnya dari sejarah seri itu sendiri saat berada di zona harga yang
+  sama, tanpa mengintip ke depan. Tampil hanya bila ada sedikitnya 8 pengamatan.
+- **Agen riset terjadwal** (`.github/workflows/agent.yml`, `tools/agent/`, `agent/config.json`). Berjalan di GitHub
+  Actions tiap hari kerja, jadi tetap jalan walau halaman ditutup. Kode memilih target; Claude API dengan pencarian web
+  menulis catatan lewat alat berskema ketat; kode membuang butir tanpa sumber `https`, menyaring hal pribadi, dan
+  menyimpan hasilnya di `data/agent/`. Catatan ditanam ke halaman saat build. Butuh secret `ANTHROPIC_API_KEY` yang
+  ditambahkan pemilik repo; tanpa itu alurnya selesai tanpa biaya.
+- **Rekam jejak ramalan agen**: peluang yang ditulis agen dicatat, lalu dinilai kode setelah 13 dan 52 minggu (skor
+  Brier lawan 0,25) dan ditampilkan di bagian "Agen".
+- `docs/i2-cara-pakai.pptx`: panduan pemakaian 16 salindia dengan tangkapan layar halaman (langkah membaca halaman
+  saham, arti tiap label, catatan agen, model AI yang dipakai, cara menyalakan agen).
+- Model agen disetel ke `claude-haiku-5-5` (pilihan pemilik repo; taksiran sekitar US$5 per bulan). `claude-sonnet-5-5`
+  dan `claude-opus-5-5` tetap bisa dipakai lewat `agent/config.json`; parameter model cadangan hanya dikirim ke model
+  yang mendukungnya.
+- Uji: 21 uji unit baru (teknikal, log ramalan, agen dengan klien tiruan), uji asap halaman untuk dua pasar dalam satu
+  berkas, data harian, catatan agen (termasuk teks dan alamat berbahaya), dan mode kripto.
+
+### Diperbaiki
+- Di layar lebar, panel rincian saham menempel saat digulir dan menutupi bagian di bawahnya. Aturan itu hanya untuk
+  halaman kripto langsung dan sekarang dibatasi ke sana.
+- Harga di bawah 1 ditulis dengan desimal yang cukup (misalnya US$0,1234, bukan US$0,12).
+
+### Batasan yang diketahui
+- **Agen belum pernah dijalankan terhadap API sungguhan** (hanya klien tiruan). Biaya yang ditulis di README adalah
+  taksiran.
+- Model hemat lebih mungkin salah merangkum sumber; itu baru terlihat di rapor ramalan setelah 13 minggu.
+- Ambang teknikal dan jejak arus adalah kebiasaan umum dan belum diuji mundur. Jejak arus tidak bisa menunjukkan siapa
+  yang membeli atau menjual.
+- Uji mundur halaman kripto berisi sedikit pengamatan (sejarah pendek, hanya koin yang masih hidup).
+- `dist/saham.html` berukuran sekitar 7 MB karena memuat data sepuluh pasar.
+
+## 2.10.0 — 18 Des 2026
+
+### Ditambah
+- **Saringan gabungan di daftar saham** (semua halaman saham). Satu pilihan di atas tabel menyisakan hanya saham yang
+  memenuhi beberapa syarat sekaligus: "Murah", "Murah + rekam jejak kuat", "Murah + laporan lolos semua", "Murah +
+  laporan lemah", dan "Murah + lolos semua + rekam jejak kuat". Tiap pilihan menulis jumlah sahamnya. Pilihan yang butuh
+  laporan keuangan tidak ditawarkan bila datanya tidak ada.
+- **Tombol "Tampilkan di tabel"** di tiga petak ringkasan (murah + rekam jejak kuat, murah + laporan lolos semua, murah +
+  laporan lemah) memasang saringan yang sama dan membawa ke tabel.
+- **Keterangan yang ikut tampil selama saringan aktif**: apa arti saringan itu, kalimat "ini bukan daftar beli", hasil
+  tengok ke belakang untuk gabungan yang sama di pasar itu, dan tombol "Tampilkan semua". Saringan tanpa hasil menulis
+  bahwa itu keadaan wajar, bukan galat.
+- **Tengok ke belakang untuk saringan gabungan** (bagian Uji mundur, "Digabung dengan harga"): dari periode yang sama
+  dengan tengok ke belakang laporan keuangan, hanya saham yang **saat itu** berada di zona murah (dinilai dari data sampai
+  minggu itu saja). Hasil per 18 Des 2026, hasil tengah terhadap indeks:
+
+  | Pasar | Murah + lolos semua: saham | hasil tengah | Murah + lemah: saham | hasil tengah | Selisih |
+  |---|---|---|---|---|---|
+  | IDX | 15 | −13% | 6 | +42% | −55% |
+  | USA | 11 | +9% | 4 | −9% | terlalu sedikit |
+  | Kanada | 6 | −2% | 5 | −19% | +17% |
+  | Australia | 6 | +12% | 5 | +19% | −7% |
+  | Singapura | 0 | – | 3 | −3% | terlalu sedikit |
+  | Inggris | 2 | +3% | 8 | +5% | terlalu sedikit |
+  | Jerman | 3 | −11% | 8 | −10% | terlalu sedikit |
+  | Jepang | 5 | −9% | 2 | −24% | terlalu sedikit |
+  | Hong Kong | 8 | +1% | 3 | −32% | terlalu sedikit |
+  | India | 9 | −19% | 1 | +24% | terlalu sedikit |
+  | Sepuluh pasar digabung | 65 | −5% | 45 | +3% | −8% |
+
+  Bacaan jujurnya: **menggabungkan "murah" dengan "lolos semua" tidak menghasilkan harga yang lebih baik pada periode
+  ini.** Hanya tiga pasar yang punya cukup saham untuk dibandingkan, dan dua di antaranya berlawanan arah dengan harapan.
+  Saringan ini memilih usaha yang tidak rapuh di harga yang rendah terhadap sejarahnya; ia tidak meramal hasil.
+
+### Batas yang diketahui
+- Saringan tidak diingat sesudah halaman dimuat ulang (sama seperti saringan sektor), supaya daftar tidak diam-diam
+  terpotong saat halaman dibuka lagi.
+- Jumlah saham pada tengok ke belakang gabungan kecil (0 sampai 15 per golongan per pasar), satu periode, dan memakai
+  daftar saham hari ini. Itu catatan, bukan bukti ke arah mana pun.
+
+## 2.9.0 — 18 Des 2026
+
+### Ditambah
+- **Laporan keuangan di semua halaman saham.** Untuk tiap emiten diambil empat tahun buku terakhir, angka 12 bulan
+  terakhir, dan neraca kuartal terakhir: 698 dari 698 emiten di sepuluh pasar terambil. Tujuannya satu: membedakan
+  "murah" dari "bermasalah".
+- **Enam pemeriksaan dengan ambang yang dipilih sebelum melihat hasil**: laba di setiap tahun buku, daya tahan laba
+  (≥ 70% rata-rata tahun sebelumnya), pendapatan tidak menyusut, arus kas bebas positif di lebih dari separuh tahun,
+  utang bersih ≤ ekuitas, ROE ≥ 8%. Dua pemeriksaan (arus kas, utang) dilewati untuk bank dan lembaga keuangan.
+  Golongan: lolos semua, campuran, lemah, data kurang.
+- **Di halaman**: kolom "Laporan" (berapa pemeriksaan yang lolos) dan PER di tabel, urutan "Laporan", dua petak
+  ringkasan ("murah, laporan lolos semua" dan "murah, laporan lemah"), dan bagian "Laporan keuangan" di rincian tiap
+  saham: bacaan gabungan dengan harga, PER, PBV, ROE, dividen ÷ laba, hasil tiap pemeriksaan, dan angka per tahun buku.
+- **PER dan PBV hanya ditulis bila bisa dipercaya.** Tidak ditulis bila hasilnya di bawah 1,5× atau di atas 300×, bila
+  jumlah saham kuartalan dan tahunan berselisih lebih dari 2×, bila ada stock split dalam 90 hari terakhir, atau bila
+  kurs mata uang laporannya tidak ada. Halaman menulis alasannya.
+- **Mata uang laporan yang berbeda dari mata uang harga** (139 emiten: batu bara Indonesia berdolar AS, saham Tiongkok di
+  Hong Kong, dan lain-lain) dikonversi dengan kurs penutupan terakhir. `unitsPerShare` di profil pasar menangani unit
+  yang bukan satu saham: CDI ResMed di Australia (10 unit = 1 saham) dan Berkshire Hathaway kelas B (1.500 = 1 kelas A).
+  Tanpa itu PER keduanya salah 10× dan 1.500×.
+- **Satu kali tengok ke belakang, ditanam di tiap halaman** (bagian Uji mundur). Tiap emiten digolongkan hanya dari
+  tahun-tahun buku sebelum yang terakhir, lalu dicatat hasil harganya terhadap indeks sampai sekarang (nilai tengah 59–85
+  minggu). Hasil per 18 Des 2026:
+
+  | Pasar | Lolos semua: saham | hasil tengah vs indeks | Lemah: saham | hasil tengah vs indeks | Selisih |
+  |---|---|---|---|---|---|
+  | IDX | 27 | −4% | 9 | +30% | −35% |
+  | USA | 37 | −7% | 8 | −9% | +2% |
+  | Kanada | 25 | +1% | 13 | −10% | +11% |
+  | Australia | 27 | −4% | 18 | +3% | −8% |
+  | Singapura | 11 | −13% | 6 | −13% | 0% |
+  | Inggris | 20 | −6% | 21 | +6% | −12% |
+  | Jerman | 22 | −5% | 19 | −20% | +15% |
+  | Jepang | 36 | −8% | 4 | −10% | terlalu sedikit |
+  | Hong Kong | 31 | +1% | 9 | +8% | −7% |
+  | India | 42 | +7% | 6 | +6% | +1% |
+
+  Bacaan jujurnya: **lolos semua pemeriksaan tidak berarti hasil harga yang lebih baik.** Golongan itu unggul di empat
+  pasar, seri di satu, dan kalah di empat; di IDX saham yang laporannya lemah justru jauh lebih baik pada periode ini.
+  Pemeriksaan laporan keuangan menggambarkan apa yang dibeli dan seberapa rapuh, bukan meramal hasil.
+
+### Diubah
+- Alur data punya langkah baru "Ambil laporan keuangan tiap pasar". Berkas yang umurnya belum 6 hari dilewati, jadi
+  sumbernya diketuk kira-kira seminggu sekali. Langkah itu tidak pernah menggagalkan alur: bila sumber menolak, laporan
+  terakhir tetap dipakai, dan tanpa berkas laporan halaman kembali menjadi halaman harga saja.
+- Teks "halaman ini tidak membaca laporan keuangan" kini hanya tampil bila datanya memang tidak ada.
+
+### Batas yang diketahui
+- **Tidak diuji mundur.** Sumbernya hanya memuat empat tahun buku dan tidak mencatat kapan tiap angka terbit. Tengok ke
+  belakang di atas hanya satu periode, memakai angka yang diketahui hari ini (termasuk penyajian kembali), dan daftar
+  sahamnya daftar hari ini: emiten lemah yang sudah bangkrut tidak ikut, jadi golongan "lemah" tampak lebih baik
+  daripada kenyataan.
+- Sumbernya tidak memberi laba per saham, jadi PER = nilai pasar ÷ laba bersih 12 bulan terakhir, dan pemeriksaan silang
+  dua jalan yang sudah ditulis belum bekerja. Perusahaan dengan kelas saham atau unit yang tidak lazim bisa lolos dari
+  penjaga yang ada; dua yang diketahui sudah ditangani dengan `unitsPerShare`.
+- Angkanya ringkasan pihak ketiga. Aksi korporasi membuat pemeriksaan gagal tanpa bisnisnya memburuk (contoh: Adaro
+  sesudah melepas AADI, pendapatannya tampak turun 77%). Aturan utang keras terhadap usaha padat modal dan pabrikan
+  berlengan pembiayaan; ekuitas negatif karena pembelian kembali saham menggagalkan pemeriksaan utang.
+- Ukuran halaman naik 50–110 KB per pasar (IDX 533 KB, USA 1.043 KB).
+
+## 2.8.0 — 18 Des 2026
+
+### Ditambah
+- **Tujuh pasar baru**, jadi sepuluh semuanya: Jepang (72 saham, Nikkei 225), Hong Kong (68, Hang Seng), Singapura
+  (41, Straits Times), Australia (68, S&P/ASX 200), India (69, Nifty 50), Inggris (77, FTSE 100, harga dalam pence),
+  dan Jerman (67, DAX Kursindex). Semua daftar dipilih tangan dan bukan daftar resmi indeks.
+- **Ringkasan uji mundur sepuluh pasar** (2015–2025, data per 17–18 Des 2026):
+
+  | Pasar | Klaim 1, 1 th | Klaim 2, 1 th | Klaim 2, 3 th | Saham murah yang mengalahkan indeks, 1 th |
+  |---|---|---|---|---|
+  | IDX | didukung | tidak jelas | tidak jelas | 44% |
+  | USA | didukung | tidak jelas | tidak jelas | 45% |
+  | Kanada | didukung | tidak jelas | didukung | 55% |
+  | Australia | didukung | tidak jelas | tidak jelas | 54% |
+  | Singapura | didukung | tidak jelas | terbantah | 37% |
+  | Inggris | tidak jelas | tidak jelas | tidak jelas | 50% |
+  | Jerman | tidak jelas | tidak jelas | tidak jelas | 43% |
+  | Jepang | tidak jelas | terbantah | terbantah | 44% |
+  | Hong Kong | tidak jelas | terbantah | tidak jelas | 45% |
+  | India | tidak jelas | terbantah | terbantah | 47% |
+
+  Klaim 1 = untuk saham yang sama, membeli saat murah lebih baik daripada waktu lain. Klaim 2 = pada tahun yang sama,
+  saham murah mengalahkan saham lain. Bacaan jujurnya: ukuran "murah terhadap sejarahnya" **bukan hukum umum**. Ia
+  membantu memilih waktu di separuh pasar, tidak membantu memilih saham di hampir semua pasar, dan di Jepang, Hong Kong,
+  dan India saham "murah" justru lebih sering kalah.
+- **Sesi yang belum tutup dibuang.** Pengambil data membaca jam bursa dari sumbernya dan tidak memakai batang harga hari
+  yang masih berjalan. Satu kali jalan per malam memberi tiap pasar penutupan final terakhirnya, dan pengambilan yang
+  dipicu di tengah hari tidak lagi menyimpan harga sementara.
+- **Penjaga mata uang.** Saham yang harganya dalam mata uang lain dari pasarnya ditolak. Ini menangkap empat saham
+  berdolar AS di bursa Singapura dan dua di London yang sebelumnya akan tertulis sebagai S$ atau pence.
+- **Pembanding cadangan dan catatan pembanding.** Jerman memakai DAX Kursindex karena DAX biasa menghitung dividen dan
+  membuat semua saham tampak kalah (selisih tengah 3 tahun −21% dengan DAX biasa, −13% dengan indeks harga).
+- **Deret tombol antarhalaman** menggantikan tautan di bilah navigasi, supaya sepuluh pasar tetap muat di ponsel.
+- Tanda tanya pada imbal dividen di atas 15%. Mata uang baru: yen, dolar Hong Kong, Singapura, Australia, rupee, euro,
+  dan pence.
+
+### Batas yang diketahui
+- Daftar saham tujuh pasar baru disusun dari ingatan penyusunnya lalu disaring oleh hasil pengambilan: simbol yang tidak
+  ada, berriwayat terlalu pendek, atau berdolar AS dikeluarkan (Hang Seng Bank, Phoenix, Schroders, Ashtead, ICICI
+  Prudential, Jardine Matheson, Hongkong Land, DFI, HPH Trust, Compass, IHG). Daftarnya tidak diperiksa terhadap
+  keanggotaan indeks resmi.
+- Mutu data diperiksa otomatis (lompatan harga, riwayat pendek, data basi, satuan dividen) dan dengan membuka tiap
+  halaman, bukan saham demi saham. Yang masih bertanda "data ?": CITIC (0267), NatWest (NWG), Bajaj Finserv, Nestlé
+  India, Vedanta; sebagian kejadian asli (pemisahan usaha), sebagian tidak bisa dipastikan.
+- DAX Kursindex di sumber baru ada sejak 2013, jadi rentang pembanding Jerman lebih pendek daripada pasar lain.
+- Sepuluh pasar berarti sekitar 700 permintaan ke sumber tak resmi tiap malam; kemungkinan ditolak ikut naik. Pasar yang
+  gagal memakai data terakhirnya dan alur ditandai gagal.
+- Halaman tidak menghitung kurs. Hasil dalam rupiah untuk pasar luar negeri bergantung pada kurs, dan itu tidak ada di sini.
+
+## 2.7.0 — 18 Des 2026
+
+### Ditambah
+- **Pasar ketiga: Kanada** (`dist/saham-can.html`). 72 saham besar Bursa Toronto lintas sektor, dipilih tangan (bukan
+  S&P/TSX 60 resmi), pembanding S&P/TSX Composite, harga dalam dolar Kanada. Tidak ada kode yang berubah: hanya satu
+  berkas baru, `markets/can.json`.
+  Per penutupan 17 Des 2026: S&P/TSX di 34.530 dan berada di **zona mahal** (lebih murah daripada sekarang pada 92%
+  minggu sejak 2010); 17 saham murah, 32 wajar, 22 mahal; tidak ada saham yang murah sekaligus menang dari indeks di
+  ketiga rentang.
+  Uji mundurnya yang paling mendukung di antara tiga pasar: membeli saat murah lebih baik daripada waktu lain (hasil
+  tengah 1 tahun +14% lawan +7%; 45 dari 54 saham), dan untuk rentang 3 tahun saham murah juga mengalahkan saham lain
+  pada tahun yang sama (7 dari 9 tahun). Catatan: kemenangan itu datang dari 2015–2021. Pada tahun-tahun terakhir
+  saham murah justru kalah (rentang 3 tahun: 2022 dan 2023; rentang 1 tahun: 2023, 2024, 2025), dan untuk rentang
+  1 tahun putusannya tetap "tidak jelas" (7 dari 11 tahun).
+
+### Batas yang diketahui
+- Dua saham dikeluarkan dari daftar Kanada karena sumbernya tidak punya riwayatnya: ARC Resources (ARX) dan Brookfield
+  Infrastructure Partners (BIP.UN).
+- Daftar Kanada berat di bank, energi, dan tambang, seperti pasarnya. Hasil uji mundurnya ikut mencerminkan siklus
+  komoditas, bukan hanya ukuran "murah".
+
+## 2.6.0 — 18 Des 2026
+
+### Ditambah
+- **Pasar kedua: Amerika Serikat** (`dist/saham-usa.html`). 103 saham besar lintas sektor, dipilih tangan (bukan daftar
+  resmi indeks), pembanding S&P 500, harga dalam dolar AS. Pengambilan pertama dari GitHub Actions: 103 dari 103 saham.
+  Per penutupan 17 Des 2026: S&P 500 di 7.197 dan berada di zona wajar; 31 saham murah, 57 wajar, 15 mahal.
+  Uji mundurnya: membeli saat murah lebih baik daripada waktu lain untuk saham yang sama (didukung; hasil tengah 1 tahun
+  +14% lawan +11%), tetapi saham yang dibeli saat murah **masih kalah dari S&P 500** (hasil tengah −3%, hanya 45% yang
+  mengalahkannya), dan "saham murah mengalahkan saham lain pada tahun yang sama" tidak jelas (5 dari 11 tahun).
+- **Peringatan baru di uji mundur** (semua pasar): bila klaim 1 didukung tetapi saham yang dibeli saat murah hasil
+  tengahnya masih di bawah indeks, halaman menulisnya terang-terangan. Di IDX dan USA keduanya begitu.
+- **Tautan antarhalaman.** Tiap halaman (kripto dan tiap pasar saham) memuat tautan ke halaman pasar lain.
+- Saham boleh punya simbol sumber yang berbeda dari kode tampilnya (`symbol` di `markets/<pasar>.json`; `BRK.B` → `BRK-B`).
+- Uji asap halaman saham kini juga membuka pasar kedua: mata uang lain, nama indeks yang memuat "&", kode saham bertitik.
+
+### Diubah
+- Alur data mengambil **semua** berkas di `markets/`; menambah pasar tidak lagi butuh sunting alur. Pasar yang gagal
+  tidak menghentikan pasar lain, dan alur baru ditandai gagal sesudah hasil pasar lain tersimpan.
+- Harga ditulis dengan pecahan sesuai mata uangnya (dolar: dua angka di belakang koma sampai US$1.000).
+
+### Batas yang diketahui
+- Sama dengan 2.5.0, ditambah: daftar AS berisi perusahaan yang **hari ini** besar, jadi isinya pemenang masa lalu.
+  Rekam jejak dan uji mundurnya lebih condong ke atas daripada di IDX.
+- Pemisahan anak usaha tampak sebagai harga jatuh dan ikut ditandai "data ?" (contoh: Altria, Maret 2008).
+- Berkas halaman AS hampir 1 MB karena memuat 20 tahun harga 103 saham.
+
+## 2.5.0 — 18 Des 2026
+
+### Ditambah
+- **Halaman saham per pasar, dimulai dari IDX** (`dist/saham-idx.html`). Satu pasar = satu berkas HTML mandiri yang
+  tidak membuka koneksi ke mana pun: harga 20 tahun (penutupan mingguan) tertanam di dalam berkas. Isinya:
+  - **Ringkasan pasar:** posisi IHSG terhadap sejarahnya sendiri, sebaran saham murah/wajar/mahal, dan daftar kapan IHSG
+    pernah masuk zona murah beserta apa yang terjadi 1 dan 3 tahun sesudahnya (dihitung dari minggu masuk, bukan dari dasar).
+  - **Tabel saham:** harga terhadap sejarahnya sendiri (persentil nisbah harga ÷ rata-rata 200 minggu), batas "zona
+    murah" dalam rupiah, hasil terhadap IHSG 5 tahun, berapa dari tiga rentang (3/5/10 tahun) yang dimenangkan, jarak
+    dari puncak, imbal dividen 12 bulan, dan satu kalimat keadaan yang menggabungkan harga dengan rekam jejak.
+  - **Rincian saham:** grafik harga + rata-rata 200 minggu + batas zona murah, grafik saham ÷ IHSG, riwayat masa murah
+    saham itu, dan tabel angka akhir tahun.
+  - **Uji mundur:** dua klaim diuji terpisah tanpa mengintip ke depan. Per 18 Des 2026: "untuk saham yang sama, membeli
+    saat murah lebih baik daripada waktu lain" **didukung** untuk 1 dan 3 tahun, tetapi hasil tengahnya hanya sekitar
+    nol (separuh pembelian saat murah masih berakhir lebih rendah, sebelum dividen); "pada tahun yang sama, saham murah
+    mengalahkan saham lain" **tidak jelas**. Angka persisnya ada di halaman dan berubah tiap data diperbarui.
+- **Pengambil data saham** (`tools/market/`, alur `.github/workflows/market-data.yml`). Berjalan tiap malam hari bursa
+  di `main`, menyimpan `data/idx.json` dan halaman yang berubah, lalu memanggil penerbitan Pages. Sumber: titik data
+  tidak resmi Yahoo Finance (tidak ada sumber gratis yang mengizinkan permintaan dari browser). Pengambilan pertama
+  dari GitHub Actions berhasil untuk 61 dari 61 saham.
+- **Pembersih data.** Sumbernya ternyata memuat galat penyesuaian stock split (contoh: TOWR 670 → 119 → 580 dalam tiga
+  minggu). Titik yang melompat lalu langsung kembali ditambal dan dihitung; lompatan yang menetap ditandai "data ?" di
+  tabel, dijelaskan di rincian, dan sahamnya dikeluarkan dari uji mundur.
+- Uji: 16 uji unit baru (hitungan saham dan pengolah data) dan uji asap halaman saham di Chromium (layar lebar + ponsel).
+
+### Diubah
+- `build.mjs` kini menghasilkan satu berkas per halaman; CI membandingkan seluruh `dist/`, bukan hanya `dist/index.html`.
+- Penulis angka murni pindah ke `core/numfmt.js` dan penyiap kanvas ke `ui/canvas.js`, supaya halaman saham tidak ikut
+  membawa kode halaman kripto. Tanda sumbu logaritma di grafik kecil kini lebih rapat bila rentangnya sempit.
+
+### Batas yang diketahui
+- Tidak ada laporan keuangan: "murah" hanya berarti rendah dibanding masa lalunya sendiri. Saat seluruh pasar jatuh
+  (IHSG −40% setahun pada 18 Des 2026), hampir semua saham tampak murah dan ukuran ini tidak membedakan mereka.
+- Daftar 61 saham dipilih tangan (bukan daftar resmi indeks) dan hanya berisi saham yang masih ada: uji mundur terlalu
+  optimistis. Dividen tidak dihitung dalam hasil.
+- Data tidak resmi dan untuk pemakaian pribadi; repositori serta alamat web ini publik.
+- Baru satu pasar. Pasar lain (AS, Kanada, dan seterusnya) tinggal menambah berkas di `markets/`, tetapi belum dibuat.
+
 ## 2.4.2 — 18 Des 2026
 
 ### Ditambah

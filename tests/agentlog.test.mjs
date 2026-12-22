@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { AG, addForecasts, clampP, resolveLog, scoreSummary } from '../src/js/domain/agentlog.js';
+
+const st = { w0: 100, c: [10, 10, 10, 12, 9, 15] }, bench = { w0: 100, c: [100, 100, 100, 100, 100, 100] }, self = { w0: 100, c: [100, 100, 100, 90, 100, 110] };
+const series = (market, code) => (market !== 'uji' ? null : code === 'AAA' ? { st, bench } : code === 'PAT' ? { st: self, bench: self } : null);
+
+test('ramalan dinilai dari harga hanya bila sudah jatuh tempo', () => {
+    const log = [
+        { market: 'uji', code: 'AAA', w: 100, h: 3, p: 0.7, x: null, y: null },   // 10 → 12: mengalahkan pembanding
+        { market: 'uji', code: 'AAA', w: 101, h: 3, p: 0.7, x: null, y: null },   // 10 → 9: kalah
+        { market: 'uji', code: 'AAA', w: 104, h: 3, p: 0.6, x: null, y: null },   // belum jatuh tempo
+        { market: 'uji', code: 'PAT', w: 100, h: 3, p: 0.4, abs: true, x: null, y: null }, // patokan: 100 → 90, turun
+        { market: 'lain', code: 'ZZZ', w: 100, h: 3, p: 0.5, x: null, y: null },  // pasar tidak dikenal: dibiarkan
+        { market: 'uji', code: 'AAA', w: 100, h: 1, p: 0.9, x: 0.5, y: 1 },       // sudah dinilai: tidak disentuh
+    ];
+    const r = resolveLog(log, series);
+    assert.equal(r.done, 3);
+    assert.deepEqual(r.log.map((e) => e.y), [1, 0, null, 0, null, 1]);
+    assert.equal(r.log[0].x, 0.2);
+    assert.equal(r.log[3].x, -0.1);
+    assert.equal(r.log[5].x, 0.5);
+    assert.equal(resolveLog(r.log, series).done, 0);                               // menilai ulang tidak mengubah apa pun
+    assert.deepEqual(resolveLog(null, series), { log: [], done: 0 });
+});
+
+test('ramalan ulang di minggu yang sama mengganti yang belum dinilai, bukan yang sudah', () => {
+    const old = [{ market: 'uji', code: 'AAA', w: 5, h: 13, p: 0.6, y: null }, { market: 'uji', code: 'AAA', w: 5, h: 52, p: 0.6, y: 1 }, { market: 'uji', code: 'BBB', w: 5, h: 13, p: 0.5, y: null }];
+    const out = addForecasts(old, [{ market: 'uji', code: 'AAA', w: 5, h: 13, p: 0.4, y: null }, { market: 'uji', code: 'AAA', w: 5, h: 52, p: 0.4, y: null }, { market: 'uji', code: 'CCC', w: 5, h: 13, p: NaN, y: null }]);
+    assert.deepEqual(out.map((e) => [e.code, e.h, e.p, e.y]), [['AAA', 52, 0.6, 1], ['BBB', 13, 0.5, null], ['AAA', 13, 0.4, null], ['AAA', 52, 0.4, null]]);
+});
+
+test('ringkasan: skor Brier, arah, kalibrasi, dan putusan', () => {
+    const mk = (p, y, h = 13) => ({ code: 'A', w: 1, h, p, y });
+    const few = scoreSummary([mk(0.8, 1), mk(0.2, 0), mk(0.6, null)]);
+    assert.equal(few.n, 2); assert.equal(few.open, 1); assert.equal(few.verdict, 'kurang');
+    assert.ok(Math.abs(few.brier - 0.04) < 1e-9);
+    assert.equal(few.hit, 1);
+    const good = scoreSummary(Array.from({ length: AG.MIN_N }, (_, i) => mk(i % 2 ? 0.8 : 0.2, i % 2)));
+    assert.equal(good.verdict, 'lebih-baik');
+    const bad = scoreSummary(Array.from({ length: AG.MIN_N }, (_, i) => mk(0.9, i % 4 === 0 ? 1 : 0, 52)));
+    assert.equal(bad.verdict, 'tidak-lebih-baik');
+    assert.ok(bad.brier > AG.BASE);
+    assert.deepEqual(bad.byH.map((q) => q.n), [0, AG.MIN_N]);
+    assert.equal(bad.cal[2].n, AG.MIN_N);
+    assert.ok(Math.abs(bad.cal[2].rate - 0.25) < 1e-9);                            // agen berkata 90%, yang terjadi 25%
+    assert.equal(scoreSummary([]).verdict, 'kurang');
+    assert.equal(scoreSummary(null).n, 0);
+});
+
+test('peluang dijepit supaya satu ramalan tidak bisa bernilai pasti', () => {
+    assert.equal(clampP(1), AG.P_MAX); assert.equal(clampP(-3), AG.P_MIN); assert.equal(clampP(0.5), 0.5); assert.equal(clampP('0.5'), null); assert.equal(clampP(NaN), null);
+});

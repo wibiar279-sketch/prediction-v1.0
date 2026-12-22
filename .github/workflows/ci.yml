@@ -19,11 +19,12 @@ jobs:
       - run: npm ci
       - name: Lint, lapisan modul, uji unit, build
         run: npm run check
-      - name: dist/index.html harus sama dengan hasil build dari src/
-        run: git diff --exit-code -- dist/index.html
+      - name: Isi dist/ harus sama dengan hasil build dari src/ dan data/
+        run: git diff --exit-code -- dist/
       - name: Uji asap di Chromium (jaringan tiruan, tanpa kunci apa pun)
         run: |
           npm install --no-save playwright
           npx playwright install --with-deps chromium
           npm run smoke
           npm run smoke -- --mobile
+          npm run smoke:saham

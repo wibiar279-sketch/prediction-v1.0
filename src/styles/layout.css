@@ -1,12 +1,13 @@
 /* TATA LETAK — pembungkus, baris, kisi, kepala halaman, navigasi. */
-.wrap { width: 100%; max-width: 1360px; margin-left: auto; margin-right: auto; }
+.wrap { width: 100%; max-width: 1440px; margin-left: auto; margin-right: auto; }
 .row { display: flex; gap: 10px; align-items: center; } .wrapf { flex-wrap: wrap; } .between { justify-content: space-between; } .grow { flex: 1 1 0; min-width: 0; }
-.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 @media (min-width: 720px) { .tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.grid2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
+@media (min-width: 720px) { .tiles.t3 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.grid2 { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 @media (min-width: 1040px) { .grid2 { grid-template-columns: minmax(0, 6fr) minmax(0, 7fr); align-items: start; } .grid2.even { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
 .grid2 > *, .tiles > * { min-width: 0; }
-.col { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .q4 { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); } @media (min-width: 820px) { .q4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .q4 > .pn { min-width: 0; } .q4 .k { font-size: 12.5px; font-weight: 700; color: var(--ink2); } .q4 .v { font-size: 17px; font-weight: 700; line-height: 1.3; margin-top: 2px; } .q4 .s { font-size: 13px; color: var(--ink2); margin-top: 6px; } .q4 .s.mute { color: var(--mute); }
 .arus4 { display: grid; gap: 10px; grid-template-columns: minmax(0, 1fr); } @media (min-width: 720px) { .arus4 { grid-template-columns: repeat(2, minmax(0, 1fr)); } } @media (min-width: 1180px) { .arus4 { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
@@ -15,19 +16,24 @@
 .steps3 > div { background: var(--soft); border: 1px solid var(--line); border-radius: var(--r-box); padding: 12px 14px; } .steps3 .n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 22px; color: #fff; font-weight: 700; font-size: 12px; margin-right: 6px; }
 .anchor { display: block; height: 0; scroll-margin-top: 60px; } #det { scroll-margin-top: 60px; }
 /* kepala halaman */
-.top { margin-bottom: 12px; }
-.logo { width: 36px; height: 36px; border-radius: var(--r-box); background: var(--accent-solid); display: grid; place-items: center; color: #fff; font-family: var(--mono); font-weight: 500; font-size: 15px; flex: none; }
-.icon-btn { width: 34px; height: 34px; border-radius: var(--r-ctl); background: var(--card); border: 1px solid var(--line); color: var(--ink2); display: grid; place-items: center; flex: none; }
+.top { margin-bottom: 16px; }
+.logo { width: 46px; height: 46px; border-radius: 15px; background: linear-gradient(140deg, var(--logo-a) 0%, var(--logo-b) 100%); display: grid; place-items: center; flex: none; box-shadow: 0 10px 22px -12px var(--accent); }
+.icon-btn { width: 38px; height: 38px; border-radius: var(--r-ctl); background: var(--card); border: 1px solid var(--line); color: var(--ink2); display: grid; place-items: center; flex: none; }
 .icon-btn:hover { color: var(--accent-ink); border-color: var(--accent-line); } .icon-btn:disabled { opacity: .5; cursor: default; }
 /* navigasi bagian: menempel di atas, bisa digeser di layar sempit */
-.nav { position: sticky; top: 6px; z-index: 20; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; background: var(--glass); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: var(--r-box); padding: 4px; box-shadow: var(--shadow); }
+.nav { position: sticky; top: 6px; z-index: 20; display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; background: var(--glass); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); border: 1px solid var(--line); border-radius: var(--r-box); padding: 5px; box-shadow: var(--shadow); }
 .nav::-webkit-scrollbar { display: none; }
 .nav a { flex: none; text-decoration: none; color: var(--ink2); font-weight: 600; font-size: 12.5px; padding: 5px 11px; border-radius: var(--r-ctl); min-height: 28px; display: inline-flex; align-items: center; white-space: nowrap; }
-.nav a:hover { color: var(--ink); background: var(--soft); } .nav a.on { background: var(--accent-solid); color: #fff; }
+.nav a:hover { color: var(--ink); background: var(--soft); } .nav a.on { background: var(--accent-bg); color: var(--accent-ink); }
+/* Deret tombol antarhalaman: kripto dan tiap pasar saham. Membungkus ke baris berikutnya di layar sempit. */
+.pasar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 12px; }
+.pasar span { color: var(--ink2); font-size: 12px; font-weight: 600; margin-right: 4px; }
+.pasar a, .pasar button { text-decoration: none; cursor: pointer; background: var(--card); color: var(--ink2); font-weight: 600; font-size: 12.5px; padding: 5px 13px; border: 1px solid var(--line); border-radius: 999px; min-height: 32px; display: inline-flex; align-items: center; white-space: nowrap; }
+.pasar a:hover, .pasar button:hover { color: var(--accent-ink); border-color: var(--accent-line); } .pasar a.on, .pasar button.on { background: var(--accent-solid); border-color: var(--accent-solid); color: #fff; }
 /* laci pengaturan */
 dialog.drawer { border: 0; border-left: 1px solid var(--line); padding: 16px; margin: 0 0 0 auto; width: min(480px, 100vw); max-width: 100vw; height: 100vh; max-height: 100vh; background: var(--bg); color: var(--ink); overflow-y: auto; }
 dialog.drawer::backdrop { background: rgba(0, 0, 0, 0.55); }
 dialog.drawer:not([open]) { display: none; }
 /* daftar pantau: tabel panjang digulung di tempat (kepala tabel menempel), rincian koin ikut terlihat saat daftar digulir */
 .scroll-y { max-height: 620px; overflow: auto; border: 1px solid var(--line); border-radius: var(--r-box); } .scroll-y thead th { position: sticky; top: 0; background: var(--card); z-index: 1; box-shadow: 0 1px 0 var(--line); }
-@media (min-width: 1040px) and (min-height: 760px) { #det { position: sticky; top: 52px; } }
+@media (min-width: 1040px) and (min-height: 760px) { #det:not(.wrap) { position: sticky; top: 52px; } }

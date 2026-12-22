@@ -4,7 +4,7 @@
 // ====================================================================
 import { cssVar } from '../core/dom.js';
 import { clamp } from '../core/util.js';
-import { prepCanvas } from './chart.js';
+import { prepCanvas } from './canvas.js';
 
 export const hexA = (hex, a) => { const m = /^#?([0-9a-f]{6})$/i.exec(String(hex).trim()); if (!m) return hex; const n = parseInt(m[1], 16); return 'rgba(' + (n >> 16) + ',' + ((n >> 8) & 255) + ',' + (n & 255) + ',' + a + ')'; };
 export // Warna teks yang terbaca di atas warna isi (hitam atau putih, menurut kecerahan isi)
@@ -28,7 +28,11 @@ export function timeTicks(rows, i0, i1, minMs, off = (t) => new Date(t).getTimez
     }
     return out;
 }
-function logTicks(lo, hi) { const out = []; for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++) [1, 3].forEach((m) => { const v = m * Math.pow(10, e); if (v >= lo * 0.999 && v <= hi * 1.001) out.push(v); }); return out; }
+// Tanda sumbu logaritma: 1 dan 3 tiap dekade; bila rentangnya sempit (kurang dari tiga tanda), dipakai langkah yang lebih rapat.
+function logTicks(lo, hi) {
+    const make = (ms) => { const out = []; for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++) ms.forEach((m) => { const v = m * Math.pow(10, e); if (v >= lo * 0.999 && v <= hi * 1.001) out.push(v); }); return out; };
+    const wide = make([1, 3]); return wide.length >= 3 ? wide : make([1, 1.5, 2, 3, 4, 5, 7]);
+}
 // o: { H, xs, series: [{ name, color, ys, dash, w, points }], bands: [{ lo, hi, color, alpha }], ends: [{ y, text }], ref (garis acuan mendatar),
 //      logX, logY, xTicks: [{ x, text }], yFmt(v), tip(i) → html, padR (diabaikan di kanvas sempit: label ujung masuk ke dalam) }
 export function plotXY(cv, o) {

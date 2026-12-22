@@ -1,0 +1,12 @@
+{
+  "model": "claude-haiku-5-5",
+  "maxPerRun": 4,
+  "searchesPerItem": 5,
+  "maxTokens": 16000,
+  "staleDays": 14,
+  "markets": ["idx", "kripto"],
+  "watch": {
+    "idx": [],
+    "kripto": []
+  }
+}

@@ -1,8 +1,8 @@
 {
   "name": "i2-long-horizon-crypto-desk",
-  "version": "2.4.2",
+  "version": "3.1.0",
   "private": true,
-  "description": "i2: penyaring koin jangka panjang, meja risiko, grafik multi-rentang, lab kuantum (simulasi), dan riset AI. Hasil build: satu berkas HTML mandiri.",
+  "description": "i2: penyaring koin jangka panjang (kripto), halaman saham sepuluh pasar, halaman riset kripto, dan agen riset terjadwal. Hasil build: satu berkas HTML mandiri per halaman.",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -15,11 +15,15 @@
     "lint": "eslint .",
     "layers": "node tools/check-layers.mjs",
     "smoke": "node tools/smoke.mjs",
+    "smoke:saham": "node tools/smoke-saham.mjs",
+    "market:fetch": "node tools/market/fetch.mjs",
+    "market:fund": "node tools/market/fundamentals.mjs",
     "backtest:fetch": "node tools/backtest/fetch.mjs",
     "backtest": "node tools/backtest/run.mjs",
     "check": "npm run lint && npm run layers && npm test && npm run build"
   },
   "devDependencies": {
+    "@anthropic-ai/sdk": "^1.23.0",
     "@eslint/js": "^9.0.0",
     "esbuild": "^0.25.0",
     "eslint": "^9.0.0",

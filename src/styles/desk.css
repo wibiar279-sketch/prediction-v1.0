@@ -1,0 +1,36 @@
+/* MEJA — bagian yang dipakai bersama sejak v3.1: pindah halaman, contoh warna tema, busur ukur, kartu sorotan, ruang kerja dua kolom, dan tab rincian. */
+/* kepala halaman: merek di kiri, pindah halaman di tengah, alat di kanan */
+.top .brand { gap: 12px; flex: 1 1 260px; min-width: 0; max-width: 520px; } .top .brand p { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .top > .alat { gap: 8px; margin-left: auto; justify-content: flex-end; }
+@media (max-width: 720px) { .top > .alat { margin-left: 0; justify-content: flex-start; } .top .brand p { white-space: normal; } .top .brand { flex-basis: 100%; } }
+/* pindah halaman, di kepala halaman */
+.hal { display: inline-flex; flex-wrap: wrap; gap: 2px; background: var(--card); border: 1px solid var(--line); border-radius: 15px; padding: 4px; box-shadow: var(--shadow); max-width: 100%; }
+.hal a { text-decoration: none; color: var(--ink2); font-weight: 600; font-size: 13px; padding: 6px 14px; border-radius: 11px; min-height: 32px; display: inline-flex; align-items: center; white-space: nowrap; }
+.hal a:hover { color: var(--ink); background: var(--soft); } .hal a.on { background: var(--accent-solid); color: #fff; }
+@media (max-width: 720px) { .hal { display: flex; width: 100%; } .hal a { flex: 1 1 auto; justify-content: center; padding: 6px 8px; } }
+/* tema: empat bulatan warna */
+.sws { display: inline-flex; gap: 2px; align-items: center; }
+.swatch { width: 30px; height: 30px; border: 0; background: transparent; padding: 0; display: grid; place-items: center; border-radius: 99px; }
+.swatch::before { content: ''; width: 20px; height: 20px; border-radius: 99px; background: var(--sw); border: 2px solid var(--card); box-shadow: 0 0 0 1px var(--axis); } .swatch.on::before { box-shadow: 0 0 0 2px var(--ink); }
+/* busur ukur (setengah lingkaran) dan cincin kecil di kartu */
+.dial { flex: none; display: block; } .dial .trk { stroke: var(--track); } .dial text { font-family: var(--display); font-weight: 600; fill: var(--ink); }
+.lead .big { font-family: var(--display); font-size: 24px; font-weight: 600; line-height: 1.2; }
+.split { display: flex; gap: 2px; height: 9px; margin-top: 8px; } .split > i { display: block; min-width: 3px; height: 100%; border-radius: 99px; }
+.keys { display: flex; flex-wrap: wrap; gap: 2px 12px; margin-top: 6px; font-size: 12px; color: var(--ink2); } .keys i { display: inline-block; width: 8px; height: 8px; border-radius: 9px; margin-right: 5px; }
+.say { border-radius: var(--r-box); background: var(--card); border: 1px solid var(--line); padding: 12px 16px; color: var(--ink2); }
+.pick b.num { font-family: var(--display); font-size: 16px; font-weight: 600; }
+.spark { display: block; width: 100%; height: 38px; }
+/* ruang kerja: daftar di kiri, rincian di kanan; "Tabel lengkap" membuat keduanya selebar halaman */
+.kerja { display: grid; gap: 16px; grid-template-columns: minmax(0, 1fr); align-items: start; } .kerja > * { min-width: 0; }
+.kerja[data-mode="ringkas"] .x { display: none; }
+@media (min-width: 1100px) {
+    .kerja[data-mode="ringkas"] { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); }
+    .kerja[data-mode="ringkas"] #daftar { position: sticky; top: 66px; } .kerja[data-mode="ringkas"] #daftar .scroll-y { max-height: max(420px, calc(100vh - 330px)) !important; }
+}
+.kerja .scroll-y { border: 0; border-radius: 0; } .kerja .coin.sel td:first-child { border-radius: 13px 0 0 13px; } .kerja .coin.sel td:last-child { border-radius: 0 13px 13px 0; }
+#det { container-type: inline-size; } @container (max-width: 860px) { .tiles:not(.t3) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid2.even { grid-template-columns: minmax(0, 1fr); } }
+/* kepala rincian dan tab */
+.harga { font-family: var(--display); font-size: 30px; font-weight: 600; line-height: 1.1; } .harga-sub { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ink2); font-size: 13px; margin-top: 4px; }
+.tabs { display: flex; gap: 3px; background: var(--soft); border-radius: 14px; padding: 4px; margin-top: 14px; overflow-x: auto; scrollbar-width: none; } .tabs::-webkit-scrollbar { display: none; }
+.tabs > button { flex: 1 0 auto; border: 0; background: transparent; color: var(--ink2); font-weight: 600; font-size: 13px; padding: 7px 13px; border-radius: 11px; min-height: 36px; white-space: nowrap; } .tabs > button:hover { color: var(--ink); }
+.tabs > button[aria-selected="true"] { background: var(--card); color: var(--accent-ink); box-shadow: 0 2px 8px -3px var(--lift); }
+.tabp > h3:first-child, .tabp > .mt16:first-child { margin-top: 14px; }

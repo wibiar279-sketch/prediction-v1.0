@@ -75,7 +75,9 @@ await page.locator('#ai-test').click(); await page.waitForTimeout(500); await wa
 await page.locator('#set-close').click();
 const tabs = await page.locator('#det [role=tab]').count();
 for (let i = 0; i < tabs; i++) { await page.locator('#det [role=tab]').nth(i).click(); await page.waitForTimeout(150); if (await page.locator('#kom-go').isVisible()) break; }
-if (await page.locator('#kom-go').isVisible()) { await page.locator('#kom-go').click(); await page.waitForFunction(() => /Jawaban tiruan lewat aliran|gagal|ditolak/i.test(document.querySelector('#det').textContent), null, { timeout: 20000 }).catch(() => null); await want('#det', /Jawaban tiruan lewat aliran/, 'Komentar AI lewat aliran SSE tidak sampai ke layar'); }
+if (await page.locator('#kom-go').isVisible()) { await page.locator('#kom-go').click(); // Hanya menunggu jawabannya. Dulu juga berhenti pada kata "gagal", tetapi tab ini selalu memuat judul "Kenapa bisa gagal",
+    // sehingga tunggunya langsung selesai dan pemeriksaan di bawah berpacu dengan aliran jawaban (lulus di mesin cepat, gagal di mesin lambat).
+    await page.waitForFunction(() => /Jawaban tiruan lewat aliran/.test(document.querySelector('#det').textContent), null, { timeout: 20000 }).catch(() => null); await want('#det', /Jawaban tiruan lewat aliran/, 'Komentar AI lewat aliran SSE tidak sampai ke layar'); }
 else fails.push('Tombol Komentar AI tidak ditemukan');
 // rantai nilai: tab pertama, terisi, dan tombol salinnya mengisi catatan tesis yang kosong
 await page.locator('#tab-nilai').click(); await page.waitForTimeout(150);
@@ -94,11 +96,11 @@ await snap('#det', 'rantai-nilai');
 // tiap tab rincian harus bisa dibuka tanpa galat
 for (let i = 0; i < tabs; i++) { await page.locator('#det [role=tab]').nth(i).click(); await page.waitForTimeout(150); }
 
-// 5. Tampilan terang, lalu uji diri bawaan halaman
-if (shots) await page.screenshot({ path: path.join(shots, 'halaman-gelap.png'), fullPage: true });
-await page.locator('#themes [data-theme-btn="terang"]').click(); await page.waitForTimeout(400);
-if (await page.evaluate(() => document.body.getAttribute('data-theme')) !== 'terang') fails.push('Tampilan terang tidak aktif');
-if (shots) { await snap('#sec-grafik + section', 'grafik-terang'); await snap('#sec-risiko + section', 'risiko-terang'); await snap('#sec-lab + section', 'lab-terang'); await page.screenshot({ path: path.join(shots, 'halaman-terang.png'), fullPage: true }); }
+// 5. Ganti tema, lalu uji diri bawaan halaman
+if (shots) await page.screenshot({ path: path.join(shots, 'halaman-anggur.png'), fullPage: true });
+await page.locator('#themes [data-theme-btn="malam"]').click(); await page.waitForTimeout(400);
+if (await page.evaluate(() => document.body.getAttribute('data-theme')) !== 'malam') fails.push('Tema malam tidak aktif');
+if (shots) { await snap('#sec-grafik + section', 'grafik-malam'); await snap('#sec-risiko + section', 'risiko-malam'); await snap('#sec-lab + section', 'lab-malam'); await page.screenshot({ path: path.join(shots, 'halaman-malam.png'), fullPage: true }); }
 await page.evaluate(() => { document.querySelectorAll('details').forEach((d) => { d.open = true; }); });
 await page.locator('#test-go').click();
 await page.waitForFunction(() => /\d+ dari \d+ uji/.test(document.querySelector('#test').textContent), null, { timeout: 60000 }).catch(() => fails.push('Uji diri tidak selesai'));
