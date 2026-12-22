@@ -24,7 +24,11 @@
   ditambahkan pemilik repo; tanpa itu alurnya selesai tanpa biaya.
 - **Rekam jejak ramalan agen**: peluang yang ditulis agen dicatat, lalu dinilai kode setelah 13 dan 52 minggu (skor
   Brier lawan 0,25) dan ditampilkan di bagian "Agen".
-- Uji: 20 uji unit baru (teknikal, log ramalan, agen dengan klien tiruan), uji asap halaman untuk dua pasar dalam satu
+- `docs/i2-cara-pakai.pptx`: panduan pemakaian 16 salindia dengan tangkapan layar halaman (langkah membaca halaman
+  saham, arti tiap label, catatan agen, model AI yang dipakai, cara menyalakan agen).
+- Agen bisa memakai `claude-sonnet-5-5` atau `claude-haiku-5-5` lewat `agent/config.json`; parameter model cadangan
+  hanya dikirim ke model yang mendukungnya.
+- Uji: 21 uji unit baru (teknikal, log ramalan, agen dengan klien tiruan), uji asap halaman untuk dua pasar dalam satu
   berkas, data harian, catatan agen (termasuk teks dan alamat berbahaya), dan mode kripto.
 
 ### Diperbaiki

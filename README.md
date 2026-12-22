@@ -266,13 +266,16 @@ bisa dinilai" sampai ada sedikitnya 20 ramalan yang jatuh tempo.
 
 Tanpa secret itu alurnya tetap berjalan, menulis "belum ada kunci", dan selesai tanpa biaya.
 
-Setelan di `agent/config.json`: `model` (bawaan `claude-opus-5-5`), `maxPerRun` (bawaan 4 target per jalan),
+Setelan di `agent/config.json`: `model` (bawaan `claude-opus-5-5`; `claude-sonnet-5-5` dan `claude-haiku-5-5` juga bisa), `maxPerRun` (bawaan 4 target per jalan),
 `searchesPerItem` (5), `staleDays` (catatan lebih muda dari ini tidak diriset ulang; 14), `markets`, dan `watch` (kode
 yang selalu didahulukan per pasar).
 
 **Biaya (taksiran, bukan tagihan):** sekitar US$0,4–0,5 per target dengan setelan bawaan, jadi kira-kira US$30–40 per
 bulan untuk 4 target tiap hari kerja. Angka sebenarnya tergantung panjang hasil pencarian; tiap jalan menulis pemakaian
-token dan taksiran biayanya di ringkasan alur. Menurunkan `maxPerRun` atau mengganti `model` menurunkannya.
+token dan taksiran biayanya di ringkasan alur. Menurunkan `maxPerRun` atau mengganti `model` menurunkannya: dengan
+hitungan kasar yang sama, Sonnet 5.5 sekitar US$19–23 dan Haiku 5.5 sekitar US$5 per bulan.
+
+Panduan pemakaian bergambar: `docs/i2-cara-pakai.pptx`.
 
 **Yang belum terbukti:** agen ini baru diuji dengan klien tiruan (uji unit) dan belum pernah dijalankan terhadap API
 sungguhan, karena kunci hanya boleh ada di secret milik pemilik repo. Jalan pertama adalah ujian sebenarnya.

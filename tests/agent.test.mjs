@@ -97,6 +97,14 @@ test('satu riset: permintaan ke API berbentuk benar dan hasil alat diambil', asy
     assert.deepEqual(q.messages, [{ role: 'user', content: 'U' }]); assert.equal(q.system, 'S');
 });
 
+test('satu riset: model tanpa cadangan sisi-server (Haiku 5.5) dikirim tanpa parameter cadangan', async () => {
+    const c = fake([{ stop_reason: 'tool_use', model: 'claude-haiku-5-5', usage, content: [{ type: 'tool_use', id: 't1', name: 'simpan_laporan', input: good }] }]);
+    const r = await research(c, { ...cfg, model: 'claude-haiku-5-5' }, { system: 'S', user: 'U' });
+    assert.equal(r.ok, true); assert.equal(c.calls[0].model, 'claude-haiku-5-5'); assert.ok(!('betas' in c.calls[0]) && !('fallbacks' in c.calls[0]));
+    const s = fake([{ stop_reason: 'tool_use', model: 'claude-sonnet-5-5', usage, content: [{ type: 'tool_use', id: 't1', name: 'simpan_laporan', input: good }] }]);
+    await research(s, { ...cfg, model: 'claude-sonnet-5-5' }, { system: 'S', user: 'U' }); assert.equal(s.calls[0].fallbacks, 'default');
+});
+
 test('satu riset: putaran yang dijeda dilanjutkan apa adanya, dengan wadah yang sama', async () => {
     const paused = { stop_reason: 'pause_turn', usage, container: { id: 'cont_1' }, content: [{ type: 'server_tool_use', id: 's1', name: 'web_search', input: { query: 'x' } }] };
     const c = fake([paused, { stop_reason: 'tool_use', model: 'm', usage, content: [{ type: 'tool_use', id: 't1', name: 'simpan_laporan', input: good }] }]);

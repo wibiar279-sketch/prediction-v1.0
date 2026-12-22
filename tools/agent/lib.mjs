@@ -157,13 +157,16 @@ const addUsage = (u, m) => { const x = (m && m.usage) || {}; u.in += (x.input_to
 // client = klien SDK resmi (atau tiruannya di uji). Mengembalikan { ok, raw, model, usage } atau { ok: false, why, usage }. Galat API dilempar ke pemanggil.
 //  Putaran: pencarian web berjalan di server Anthropic; bila putarannya dijeda (pause_turn) jawaban dikirim balik apa adanya supaya dilanjutkan.
 //  simpan_laporan memakai strict: true supaya bentuknya dijamin server; karena itu masukan alat sengaja TIDAK dialirkan lebih awal.
+// Model cadangan sisi-server hanya ada untuk model di daftar ini; model lain (misalnya Haiku 5.5) dikirim tanpa parameter itu.
+export const FALLBACK_OK = ['claude-fable-5-2', 'claude-fable-5-1', 'claude-opus-5-5', 'claude-opus-5', 'claude-sonnet-5-5'];
 export async function research(client, cfg, prompt) {
+    const fb = FALLBACK_OK.includes(cfg.model) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } : {};
     const tools = [{ type: 'web_search_20260318', name: 'web_search', max_uses: cfg.searchesPerItem }, REPORT_TOOL];
     const messages = [{ role: 'user', content: prompt.user }], usage = { in: 0, out: 0, search: 0 };
     let container = null, nudged = false;
     for (let turn = 0; turn < MAX_TURNS; turn++) {
         const msg = await client.beta.messages.stream({
-            model: cfg.model, max_tokens: cfg.maxTokens, betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default',
+            model: cfg.model, max_tokens: cfg.maxTokens, ...fb,
             ...(cfg.effort ? { output_config: { effort: cfg.effort } } : {}), ...(container ? { container } : {}), system: prompt.system, tools, messages,
         }).finalMessage();
         addUsage(usage, msg);
