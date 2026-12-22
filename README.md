@@ -92,7 +92,9 @@ markets/idx.json ──► tools/market/fetch.mjs ──► data/idx.json ──
 Alur `.github/workflows/market-data.yml` berjalan Senin–Sabtu di cabang `main` (11.23 UTC = 18.23 WIB; GitHub bisa
 menundanya). Sabtu ikut supaya penutupan Jumat di Eropa dan Amerika tidak menunggu Senin malam. Pengambil data
 membuang batang harga sesi yang belum tutup, jadi tiap pasar selalu memakai penutupan final terakhirnya: bursa Asia
-hari itu, bursa Eropa dan Amerika hari sebelumnya. Alur itu menyimpan data dan halaman yang berubah ke
+hari itu, bursa Eropa dan Amerika hari sebelumnya. Bila alurnya terlambat sampai lewat tengah malam waktu bursa, sumber
+mengosongkan penutupan hari sebelumnya; penutupan itu lalu dibaca dari ringkasan di jawaban yang sama, dan data yang
+sudah lebih baru tidak pernah ditimpa oleh yang lebih lama. Alur itu menyimpan data dan halaman yang berubah ke
 repositori, lalu memanggil alur penerbitan Pages. Bila sumber menolak satu pasar, data terakhir pasar itu tetap dipakai,
 pasar lain tetap diperbarui, dan kepala halaman menulis umur datanya.
 
