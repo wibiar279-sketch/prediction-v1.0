@@ -8,6 +8,8 @@
 - **Data juga diambil hari Sabtu.** Sebelumnya penutupan Jumat di Eropa dan Amerika baru masuk Senin malam.
 - Uji untuk alur GitHub Actions: langkah simpannya dijalankan di repositori tiruan, dan jadwal yang ditulis di halaman
   harus sama dengan cron-nya.
+- Log pengambil data menyebut alasan tiap hari terakhir yang belum dipakai. Dengan itu ketahuan kenapa kripto tertinggal
+  sehari: sumbernya belum mengisi penutupan hari itu, bukan kode ini yang membuangnya.
 
 ### Diperbaiki
 - **Alur "Agen riset" gagal (galat 128) selama belum ada satu pun catatan tersimpan**, termasuk saat kunci API belum
