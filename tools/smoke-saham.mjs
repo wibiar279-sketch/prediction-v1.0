@@ -1,12 +1,13 @@
-// Uji asap halaman saham: build dari data tiruan, buka di Chromium (layar lebar dan ponsel), periksa bahwa halaman hidup tanpa jaringan.
+// Uji asap halaman saham dan halaman riset kripto: build dari data tiruan, buka di Chromium (layar lebar dan ponsel), periksa bahwa halaman
+//  hidup tanpa jaringan: satu pasar, dua pasar dalam satu berkas, laporan keuangan, data harian + catatan agen, dan mode kripto.
 //  Jalankan: node tools/smoke-saham.mjs
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { buildMarketHtml } from '../build.mjs';
-import { fixtureFund, fixtureMarket } from '../tests/fixtures/market.mjs';
+import { buildEquityHtml, buildMarketHtml } from '../build.mjs';
+import { fixtureAgent, fixtureFund, fixtureKripto, fixtureMarket, fixtureWithDaily } from '../tests/fixtures/market.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
 const data = fixtureMarket(), { html } = await buildMarketHtml(data);
@@ -23,6 +24,7 @@ for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], 
     await page.goto(pathToFileURL(file).href);
     const t = (sel) => page.locator(sel).innerText();
     check((await page.locator('#tbl tbody tr').count()) === data.stocks.length, `${label}: jumlah baris tabel tidak sama dengan jumlah saham`);
+    check((await page.locator('#pasar').isHidden()) && /Agen belum menyala/.test(await t('#agen')) && /Riwayat hariannya belum cukup/.test(await t('#det')) && /bukan data broker/i.test(await t('#det')), `${label}: tanpa data harian dan tanpa agen, halaman tidak mengatakannya`);
     check(/Data per \d+ \w+ \d{4}/.test(await t('#stat')), `${label}: tanggal data tidak tampil`);
     check(/Indeks Uji/.test(await t('#ring')), `${label}: ringkasan pasar kosong`);
     check(/Riwayat terlalu pendek/.test(await t('#tbl')), `${label}: saham berriwayat pendek tidak ditandai`);
@@ -58,23 +60,34 @@ for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], 
     check(!errs.length, `${label}: galat konsol (${errs[0]})`);
     await ctx.close();
 }
-// Pasar kedua: mata uang lain, nama indeks yang memuat "&", kode saham bertitik, dan tautan antarhalaman.
+// Dua pasar dalam SATU berkas: pemilih pasar, mata uang lain, nama indeks yang memuat "&", kode saham bertitik, dan tautan antarhalaman.
 {
-    const usd = { ...data, market: 'uji-dua', short: 'UJ2', currency: 'GBX', bench: { ...data.bench, name: 'S&P Uji' }, stocks: data.stocks.map((s) => (s.code === 'CCCC' ? { ...s, code: 'CC.C' } : s)) };
-    const markets = [{ market: 'uji', short: 'UJI' }, { market: 'uji-dua', short: 'UJ2' }];
-    const file2 = path.join(dir, 'saham-uji-dua.html');
-    fs.writeFileSync(file2, (await buildMarketHtml(usd, { markets })).html);
+    const usd = { ...data, market: 'uji-dua', short: 'UJ2', name: 'Bursa Kedua', currency: 'GBX', bench: { ...data.bench, name: 'S&P Uji' }, stocks: data.stocks.map((s) => (s.code === 'CCCC' ? { ...s, code: 'CC.C' } : s)) };
+    const file2 = path.join(dir, 'saham.html');
+    fs.writeFileSync(file2, (await buildEquityHtml([data, usd], { pages: ['saham', 'kripto'] })).html);
     const page = await browser.newPage(), errs = [];
     page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
     page.on('pageerror', (e) => errs.push(String(e && e.message)));
     await page.goto(pathToFileURL(file2).href);
+    check((await page.locator('#pasar button[data-market]').count()) === 2 && (await page.locator('#pasar button.on').getAttribute('data-market')) === 'uji' && /Indeks Uji/.test(await page.locator('#ring').innerText()), 'dua pasar: pasar pertama tidak tampil lebih dulu');
+    check((await page.locator('#hal a[href="index.html"]:not(.on)').count()) === 1 && (await page.locator('#hal a.on[href="saham.html"]').count()) === 1 && (await page.locator('#hal a[href="kripto.html"]').count()) === 1, 'dua pasar: deret tombol antarhalaman salah');
+    await page.locator('#tbl [data-code="CCCC"] .symb').click();
+    await page.locator('#pasar button[data-market="uji-dua"]').click();
     const body = await page.locator('body').innerText();
-    check(/S&P Uji/.test(body) && !/&amp;/.test(body), 'pasar kedua: nama indeks dengan "&" tampil salah');
-    check(/\dp\b/.test(await page.locator('#tbl').innerText()) && !/GBX/.test(body), 'pasar kedua: harga dalam pence tidak ditulis dengan "p"');
-    check((await page.locator('#pasar a[href="saham-uji.html"]:not(.on)').count()) === 1 && (await page.locator('#pasar a.on[href="saham-uji-dua.html"]').count()) === 1 && (await page.locator('#pasar a[href="index.html"]').count()) === 1, 'pasar kedua: deret tombol antarhalaman salah');
+    check(/S&P Uji/.test(body) && !/&amp;/.test(body) && !/Indeks Uji/.test(await page.locator('#isi').innerText()), 'dua pasar: berganti pasar tidak mengganti isi halaman');
+    check(/\dp\b/.test(await page.locator('#tbl').innerText()) && !/GBX/.test(body), 'dua pasar: harga dalam pence tidak ditulis dengan "p"');
+    check(/pasar=uji-dua/.test(page.url()) && /UJ2 • Bursa Kedua/.test(await page.locator('#hd-mkt').innerText()), 'dua pasar: alamat dan kepala halaman tidak mengikuti pasar');
     await page.locator('#tbl [data-code="CC.C"] .symb').click();
-    check(/CC\.C/.test(await page.locator('#det h2').innerText()), 'pasar kedua: saham berkode titik tidak bisa dibuka');
-    check(!errs.length, `pasar kedua: galat konsol (${errs[0]})`);
+    check(/CC\.C/.test(await page.locator('#det h2').innerText()), 'dua pasar: saham berkode titik tidak bisa dibuka');
+    await page.goto(pathToFileURL(file2).href);
+    check((await page.locator('#pasar button.on').getAttribute('data-market')) === 'uji-dua' && /CC\.C/.test(await page.locator('#det h2').innerText()), 'dua pasar: pasar dan saham terakhir tidak diingat');
+    await page.locator('#pasar button[data-market="uji"]').click();
+    check(/CCCC/.test(await page.locator('#det h2').innerText()), 'dua pasar: pilihan saham tidak disimpan per pasar');
+    await page.goto(pathToFileURL(file2).href + '?pasar=uji-dua');
+    check((await page.locator('#pasar button.on').getAttribute('data-market')) === 'uji-dua', 'dua pasar: ?pasar= di alamat tidak dipakai');
+    await page.goto(pathToFileURL(file2).href + '?pasar=tidak-ada');
+    check((await page.locator('#tbl tbody tr').count()) === data.stocks.length, 'dua pasar: ?pasar= yang tidak dikenal membuat halaman kosong');
+    check(!errs.length, `dua pasar: galat konsol (${errs[0]})`);
     await page.close();
 }
 // Pasar dengan laporan keuangan: kolom, urutan, rincian tiap keadaan (sehat, rugi, mata uang lain, tanpa laporan, PER yang tidak boleh ditulis).
@@ -119,7 +132,69 @@ for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], 
         await ctx.close();
     }
 }
+// Data harian dan catatan agen: teknikal, jejak arus, sebaran ke depan, catatan agen (teks dan alamat berbahaya harus tampil sebagai teks).
+{
+    const full = fixtureAgent(fixtureWithDaily(data)), file4 = path.join(dir, 'saham-agen.html');
+    fs.writeFileSync(file4, (await buildMarketHtml(full)).html);
+    for (const [label, viewport] of [['agen, layar lebar', { width: 1366, height: 900 }], ['agen, ponsel', { width: 390, height: 844 }]]) {
+        const ctx = await browser.newContext({ viewport }), page = await ctx.newPage(), errs = [], reqs = [];
+        page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+        page.on('pageerror', (e) => errs.push(String(e && e.message)));
+        page.on('request', (r) => { if (!/^(file|data):/.test(r.url())) reqs.push(r.url()); });
+        await page.goto(pathToFileURL(file4).href);
+        const t = (sel) => page.locator(sel).innerText(), open = async (code) => { await page.locator(`#tbl [data-code="${code}"] .symb`).click(); return t('#det'); };
+        check(/tren harian naik/.test(await t('#ring')), `${label}: tren indeks tidak tampil di ringkasan`);
+        const a = await open('AAAA');
+        check(/Tren naik/.test(a) && /RSI 14 hari/.test(a) && /Akumulasi, searah di dua jendela/.test(a) && /Bukan data broker/.test(a) && /Volume bersih kumulatif/.test(a), `${label}: teknikal atau jejak arus AAAA salah`);
+        const ink = () => page.evaluate(() => ['cv-hari', 'cv-arus'].map((id) => { const c = document.getElementById(id); if (!c) return 0; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }));
+        check((await ink()).every((n) => n > 1500), `${label}: grafik harian kosong`);
+        check(/Ke depan/.test(a) && /Kuartil bawah/.test(a) && /bukan ramalan/.test(a), `${label}: sebaran ke depan tidak tampil`);
+        check(/Ringkasan agen/.test(a) && /Transaksi orang dalam yang dilaporkan resmi/.test(a) && /belum terkonfirmasi/.test(a) && /Dikendalikan PT Induk Uji/.test(a) && /55%/.test(a) && /Skenario dasar/.test(a), `${label}: catatan agen AAAA tidak lengkap`);
+        check(/<img src=x onerror/.test(a) && /Laba naik <b>tebal<\/b>/.test(a) && (await page.evaluate(() => window.__xss)) === undefined && (await page.locator('#det img').count()) === 0 && (await page.locator('#det b').evaluateAll((els) => els.filter((e) => e.textContent.trim() === 'tebal').length)) === 0, `${label}: teks dari agen tidak ditampilkan sebagai teks`);
+        check((await page.locator('#det a[href^="https://contoh.test"][rel="noopener noreferrer"][target="_blank"]').count()) === 5 && (await page.locator('#det a[href^="javascript"]').count()) === 0, `${label}: tautan sumber agen salah`);
+        const b = await open('BBBB');
+        check(/Tren turun/.test(b) && /Distribusi/.test(b) && /Belum ada catatan agen untuk BBBB/.test(b), `${label}: rincian BBBB (tren turun, tanpa catatan agen) salah`);
+        check(/Riwayat hariannya belum cukup/.test(await open('CCCC')), `${label}: saham tanpa data harian tidak dijelaskan`);
+        check(/tren naik/.test(await t('#tbl tr[data-code="AAAA"]')) || viewport.width < 720, `${label}: kolom tren dan arus kosong`);
+        const g = await t('#agen');
+        check(/bukan di halaman ini/.test(g) && /Rekam jejak ramalan agen/.test(g) && /Belum bisa dinilai/.test(g) && /Ramalan terbaru/.test(g) && /tidak terjadi/.test(g) && /menunggu sampai/.test(g) && /model-uji/.test(g), `${label}: bagian Agen tidak lengkap`);
+        await page.locator('#agen table .symb[data-code="BBBB"]').first().click();
+        check(/BBBB/.test(await t('#det h2')), `${label}: kode di bagian Agen tidak membuka rincian`);
+        check((await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, `${label}: halaman melebar ke samping`);
+        check(!reqs.length, `${label}: halaman membuka koneksi (${reqs[0]})`);
+        check(!errs.length, `${label}: galat konsol (${errs[0]})`);
+        await ctx.close();
+    }
+}
+// Halaman riset kripto: mesin yang sama, kata-kata dan kolom yang berbeda, patokan yang tidak dibandingkan dengan dirinya sendiri.
+{
+    const kr = fixtureAgent(fixtureKripto(), 'KOA'), file5 = path.join(dir, 'kripto.html');
+    fs.writeFileSync(file5, (await buildEquityHtml([kr], { page: 'kripto', pages: ['saham', 'kripto'] })).html);
+    for (const [label, viewport] of [['kripto, layar lebar', { width: 1366, height: 900 }], ['kripto, ponsel', { width: 390, height: 844 }]]) {
+        const ctx = await browser.newContext({ viewport }), page = await ctx.newPage(), errs = [], reqs = [];
+        page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+        page.on('pageerror', (e) => errs.push(String(e && e.message)));
+        page.on('request', (r) => { if (!/^(file|data):/.test(r.url())) reqs.push(r.url()); });
+        await page.goto(pathToFileURL(file5).href);
+        const t = (sel) => page.locator(sel).innerText(), open = async (code) => { await page.locator(`#tbl [data-code="${code}"] .symb`).click(); return t('#det'); };
+        check(/^i2 Kripto/.test(await page.title()) && /Kripto/.test(await t('#hd-kind')) && /Koin/.test(await t('#nav-unit')) && /Koin/.test(await t('#tbl-h')) && (await page.locator('#hal a.on[href="kripto.html"]').count()) === 1 && (await page.locator('#pasar').isHidden()), `${label}: kepala halaman kripto salah`);
+        check((await page.locator('#sort-div').isHidden()) && !/Dividen/.test(await t('#tbl')) && /Semua kategori/.test(await t('#f-sektor')), `${label}: kolom dividen atau kata sektor masih tampil`);
+        const pat = await open('PAT');
+        check(/patokan halaman ini/.test(pat) && (await page.locator('#cv-rel').count()) === 0 && /Hasil 1 tahun/.test(pat) && !/kalah dari/.test(await t('#tbl tr[data-code="PAT"]')), `${label}: patokan dibandingkan dengan dirinya sendiri`);
+        const koa = await open('KOA');
+        check(/US\$0,0123/.test(koa) && /Nilai transaksi harian/.test(koa) && !/Dividen/.test(koa) && /Tren naik/.test(koa) && /mengalahkan Koin Patokan/.test(koa), `${label}: rincian koin salah`);
+        check(/tentang saham ini/.test(koa), `${label}: teks dari agen ikut diganti katanya`);
+        const whole = await page.evaluate(() => { const c = document.getElementById('isi').cloneNode(true); c.querySelectorAll('[data-raw]').forEach((e) => e.remove()); document.body.appendChild(c); const s = c.innerText; c.remove(); return s; });
+        check(!/\b(saham|emiten|indeks)\b/i.test(whole), `${label}: kata khas bursa saham masih tampil (${(whole.match(/.{0,30}\b(saham|emiten|indeks)\b.{0,30}/i) || [''])[0]})`);
+        check(/penyintas/.test(await t('#uji')) && /Koin bisa turun lebih dari 90%/.test(await t('#foot-note')) && /tidak punya laporan keuangan/.test(await t('#base-sum')), `${label}: peringatan khas kripto tidak tampil`);
+        check((await page.locator('#tbl tbody tr').count()) === 3 && !/PAT/.test(await t('#uji h2')), `${label}: tabel koin salah`);
+        check((await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, `${label}: halaman melebar ke samping`);
+        check(!reqs.length, `${label}: halaman membuka koneksi (${reqs[0]})`);
+        check(!errs.length, `${label}: galat konsol (${errs[0]})`);
+        await ctx.close();
+    }
+}
 await browser.close();
 fs.rmSync(dir, { recursive: true, force: true });
 if (fails.length) { console.error('UJI ASAP SAHAM GAGAL:\n  ' + fails.join('\n  ')); process.exit(1); }
-console.log('Uji asap halaman saham lulus (layar lebar dan ponsel, dengan dan tanpa laporan keuangan, termasuk saringan gabungan).');
+console.log('Uji asap halaman saham dan kripto lulus (layar lebar dan ponsel; satu dan dua pasar; laporan keuangan; data harian dan catatan agen; mode kripto).');

@@ -66,12 +66,13 @@ export function divYield(st, lastDay) { if (!(st.last > 0)) return null; return 
 export function divYears(st, lastDay, years = 10) { let n = 0; for (let k = 0; k < years; k++) if (st.div.some((d) => d[0] > lastDay - 365 * (k + 1) && d[0] <= lastDay - 365 * k)) n++; return n; }
 
 // Satu saham → semua angka yang ditampilkan. `flags` datang dari pengambil data (lompat, basi, pendek, bolong, tambal).
+//  `st.self` = seri ini adalah pembandingnya sendiri (Bitcoin di halaman kripto): rekam jejak terhadap dirinya tidak punya arti, jadi dikosongkan.
 export function analyze(st, bench, lastDay) {
-    const ch = cheapness(st), tr = track(st, bench), pk = fromPeak(st), zone = ch ? zoneOf(ch.pctl) : null, rec = trackOf(tr);
+    const ch = cheapness(st), tr = st.self ? { x3: null, x5: null, x10: null, wins: 0, of: 0 } : track(st, bench), pk = fromPeak(st), zone = ch ? zoneOf(ch.pctl) : null, rec = trackOf(tr);
     return {
-        code: st.code, name: st.name, sector: st.sector, last: st.last, flags: st.flags || [], weeks: st.c.length,
+        code: st.code, name: st.name, sector: st.sector, last: st.last, flags: st.flags || [], weeks: st.c.length, self: !!st.self,
         ch, zone, tr, rec, dd: pk.dd, peak: pk.peak, peakW: pk.peakW, mdd: maxDrawdown(st, 520), vol: volAnn(st),
-        r1: ret(st, 52), x1: excess(st, bench, 52), dy: divYield(st, lastDay), dyrs: divYears(st, lastDay), hi52: st.hi52, lo52: st.lo52, mdv: st.mdv,
+        r1: ret(st, 52), x1: st.self ? null : excess(st, bench, 52), dy: divYield(st, lastDay), dyrs: divYears(st, lastDay), hi52: st.hi52, lo52: st.lo52, mdv: st.mdv,
         suspect: (st.flags || []).some((f) => /^(lompat|basi)/.test(f)),
     };
 }
@@ -112,6 +113,19 @@ export function episodes(s) {
         const fwd = (n) => (q.start + n < c.length ? c[q.start + n] / c[q.start] - 1 : null);
         return { w: s.w0 + q.start, price: c[q.start], weeks: q.end - q.start + 1, lowW: s.w0 + lo, low: c[lo], further: c[lo] / c[q.start] - 1, f1: fwd(52), f3: fwd(156), open: q.end === c.length - 1 };
     });
+}
+
+// KE DEPAN, dari sejarah seri itu sendiri: tiap STEP minggu ketika seri ini berada di zona yang sama dengan sekarang (dinilai hanya dari
+//  data sampai minggu itu), apa hasilnya `horizon` minggu kemudian? Ini sebaran masa lalu, bukan ramalan: pengamatannya tumpang tindih,
+//  jumlahnya kecil, dan semuanya berasal dari satu seri yang selamat sampai hari ini. null bila pengamatannya kurang dari OUT_MIN.
+export const OUT_MIN = 8;
+export function outlook(s, horizon = 52) {
+    const ch = cheapness(s); if (!ch) return null;
+    const zone = zoneOf(ch.pctl), p = pctlSeries(s.c), xs = [];
+    for (let i = 0; i + horizon < s.c.length; i++) if (p[i] != null && (s.w0 + i) % EQ.STEP === 0 && zoneOf(p[i]) === zone) xs.push(s.c[i + horizon] / s.c[i] - 1);
+    if (xs.length < OUT_MIN) return { zone, horizon, n: xs.length };
+    const sorted = [...xs].sort((a, b) => a - b);
+    return { zone, horizon, n: xs.length, q25: quantile(sorted, 0.25), median: quantile(sorted, 0.5), q75: quantile(sorted, 0.75), worst: sorted[0], best: sorted[sorted.length - 1], hit: xs.filter((x) => x > 0).length / xs.length };
 }
 
 // UJI MUNDUR: tiap STEP minggu, tiap saham digolongkan murah/wajar/mahal dari data sampai minggu itu saja, lalu dicatat hasilnya `horizon`

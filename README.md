@@ -1,4 +1,4 @@
-# i2 — meja kripto jangka panjang, dan halaman saham per pasar
+# i2 — meja kripto jangka panjang, saham sepuluh pasar dalam satu halaman, dan agen riset terjadwal
 
 Alat bantu berpikir untuk investor perorangan yang berniat memegang aset bertahun-tahun. Tiap halaman adalah **satu
 berkas HTML mandiri**: tanpa server, tanpa skrip dari luar, bisa dibuka langsung dari disk.
@@ -6,16 +6,8 @@ berkas HTML mandiri**: tanpa server, tanpa skrip dari luar, bisa dibuka langsung
 | Berkas | Isi | Patokan |
 |---|---|---|
 | `dist/index.html` | Kripto: koin untuk dipegang 5–10 tahun | Bitcoin |
-| `dist/saham-idx.html` | Saham Bursa Efek Indonesia (61 saham) | IHSG |
-| `dist/saham-usa.html` | Saham Amerika Serikat (103 saham) | S&P 500 |
-| `dist/saham-can.html` | Saham Kanada, Bursa Toronto (72 saham) | S&P/TSX |
-| `dist/saham-jpn.html` | Saham Jepang, Bursa Tokyo (72 saham) | Nikkei 225 |
-| `dist/saham-hkg.html` | Saham Hong Kong (68 saham) | Hang Seng |
-| `dist/saham-sgp.html` | Saham Singapura (41 saham) | Straits Times |
-| `dist/saham-aus.html` | Saham Australia (68 saham) | S&P/ASX 200 |
-| `dist/saham-ind.html` | Saham India, NSE (69 saham) | Nifty 50 |
-| `dist/saham-gbr.html` | Saham Inggris, Bursa London, harga dalam pence (77 saham) | FTSE 100 |
-| `dist/saham-deu.html` | Saham Jerman, Xetra (67 saham) | DAX Kursindex (indeks harga) |
+| `dist/saham.html` | Saham sepuluh pasar dalam satu berkas, dengan pemilih pasar: IDX (61), Amerika Serikat (103), Kanada (72), Jepang (72), Hong Kong (68), Singapura (41), Australia (68), India (69), Inggris (77, harga dalam pence), Jerman (67) | Indeks pasar masing-masing (IHSG, S&P 500, S&P/TSX, Nikkei 225, Hang Seng, Straits Times, S&P/ASX 200, Nifty 50, FTSE 100, DAX Kursindex) |
+| `dist/kripto.html` | Kripto, halaman riset: 28 koin besar dengan mesin yang sama dengan halaman saham (harga terhadap sejarahnya, teknikal, jejak arus, catatan agen) | Bitcoin |
 
 > Bukan nasihat keuangan dan bukan jaminan untung. Kripto bisa turun 75% atau lebih, dan sebagian besar koin akhirnya
 > mati. Saham bisa turun lebih dari separuh dan bertahun-tahun tidak kembali.
@@ -29,8 +21,8 @@ tanpa AI dan tanpa kunci apa pun. AI bersifat opsional: tempel kunci Claude API 
 
 | Cara | Alamat | Kapan berubah |
 |---|---|---|
-| Berkas unduhan | `dist/index.html` dan `dist/saham-<pasar>.html` di perangkat Anda | Tidak pernah, sampai diunduh ulang |
-| Alamat web (GitHub Pages) | `https://wibiar279-sketch.github.io/prediction-v1.0/` (kripto) dan `…/saham-<pasar>.html` untuk tiap pasar saham | Tiap cabang `main` berubah dan lolos pemeriksaan; halaman saham juga tiap malam hari bursa |
+| Berkas unduhan | `dist/index.html`, `dist/saham.html`, `dist/kripto.html` di perangkat Anda | Tidak pernah, sampai diunduh ulang |
+| Alamat web (GitHub Pages) | `https://wibiar279-sketch.github.io/prediction-v1.0/` (kripto, meja langsung), `…/saham.html` (saham; pasar tertentu: `…/saham.html?pasar=usa`), `…/kripto.html` (kripto, riset) | Tiap cabang `main` berubah dan lolos pemeriksaan; halaman saham juga tiap malam hari bursa |
 
 Alamat web baru hidup setelah dua langkah sekali saja oleh pemilik repo:
 
@@ -71,11 +63,12 @@ Browser tidak punya qubit. Yang dijalankan adalah tiruan vektor keadaan di prose
 
 Tidak ada angka lab yang masuk saringan, skor, putusan, meja risiko, atau AI. Kalimat hasilnya mengikuti angka terukur.
 
-## Halaman saham per pasar
+## Halaman saham: sepuluh pasar dalam satu berkas
 
-Satu pasar = satu berkas HTML (`dist/saham-<pasar>.html`), supaya tiap pasar punya indeks pembanding, mata uang, dan
-daftar sahamnya sendiri. Yang sudah ada: sepuluh pasar (lihat tabel di atas). Halaman-halaman itu saling bertaut lewat
-deret tombol di bawah bilah navigasi, asal berkasnya berada di folder yang sama. Halaman saham menjawab tiga pertanyaan secara terpisah:
+`dist/saham.html` memuat semua pasar. Deret tombol di bawah bilah navigasi memilih pasar; tiap pasar tetap punya indeks
+pembanding, mata uang, dan daftar sahamnya sendiri, dan datanya baru diurai saat pasar itu dibuka. Pasar, saham, dan
+tema terakhir diingat di browser; `?pasar=usa` di alamat membuka pasar tertentu. Sampai versi 2.10 tiap pasar punya
+berkas sendiri (`saham-<pasar>.html`); berkas-berkas itu sudah tidak dibuat lagi. Halaman saham menjawab tiga pertanyaan secara terpisah:
 
 1. **Harga:** dibanding sejarahnya sendiri, saham ini sedang murah atau mahal? Ukurannya harga dibagi rata-rata 200
    minggu, lalu dicari persentilnya dalam seluruh sejarah nisbah itu. 20% terendah = "murah", 20% tertinggi = "mahal".
@@ -90,7 +83,7 @@ menurut ukuran (1) pernah berarti sesuatu di pasar itu. Hasilnya ditulis apa ada
 permintaan langsung dari halaman web tanpa kunci. Jadi pengambilan data dipindah ke GitHub Actions:
 
 ```
-markets/idx.json ──► tools/market/fetch.mjs ──► data/idx.json ──► build.mjs ──► dist/saham-idx.html
+markets/idx.json ──► tools/market/fetch.mjs ──► data/idx.json ──► build.mjs ──► dist/saham.html
  (daftar saham,       (GitHub Actions, tiap       (penutupan         (data ditanam     (tidak membuka koneksi
   indeks pembanding)   malam hari bursa)           mingguan 20 th)    ke dalam HTML)    ke mana pun)
 ```
@@ -203,12 +196,99 @@ Tiga penjaga yang berlaku untuk semua pasar:
 - Daftar sahamnya dipilih tangan dan berisi saham yang masih ada hari ini, jadi uji mundurnya terlalu optimistis.
 - Dividen tidak dihitung dalam hasil, hanya ditampilkan sebagai imbal 12 bulan terakhir.
 
+## Teknikal, jejak arus, dan "Ke depan"
+
+Tiga blok di rincian tiap saham dan koin, semuanya dihitung dari harga dan volume harian oleh
+`tools/market/lib.mjs` dan dibaca oleh `src/js/domain/technical.js`:
+
+| Blok | Isi | Yang bukan |
+|---|---|---|
+| **Teknikal** | Tren (harga terhadap rata-rata 50 dan 200 hari, persilangan), RSI 14 hari, MACD, letak dalam rentang 60 hari, hasil 1/3/6 bulan, ATR | Bukan sinyal beli atau jual. Ambangnya (RSI 30/70 dan lain-lain) adalah kebiasaan umum, **belum diuji mundur** di halaman ini |
+| **Jejak arus** ("bandarmologi" versi jujur) | Chaikin Money Flow 20 dan 60 hari, volume bersih hari naik lawan hari turun, hari volume melonjak, divergensi harga lawan arus, grafik volume bersih kumulatif | **Bukan data broker.** Ringkasan broker (siapa membeli, siapa menjual) tidak tersedia gratis dan legal untuk diambil otomatis; yang ditampilkan hanya jejak di harga dan volume, yang tidak bisa membedakan satu pelaku besar dari ribuan pelaku kecil |
+| **Ke depan** | Sebaran hasil 1 dan 3 tahun berikutnya pada semua saat di masa lalu ketika seri yang sama berada di zona harga yang sama seperti sekarang: kuartil bawah, median, kuartil atas, terburuk, terbaik, seberapa sering positif | Bukan ramalan arah. Hanya tampil bila ada sedikitnya 8 pengamatan; pengamatannya saling tumpang tindih, jadi jumlah efektifnya lebih kecil |
+
+## Halaman riset kripto
+
+`dist/kripto.html` memakai kerangka dan kode yang sama dengan halaman saham, dengan profil `markets/kripto.json` (28
+koin, patokan Bitcoin, harga harian dari sumber yang sama). Bedanya: tidak ada dividen dan laporan keuangan, Bitcoin
+tidak dibandingkan dengan dirinya sendiri, dan lompatan harga mingguan baru ditandai mutu datanya di atas 6× (saham:
+2,5×). Halaman kripto yang lama (`dist/index.html`: harga langsung, saringan fee, meja risiko, lab kuantum) tetap ada;
+dua halaman itu saling bertaut.
+
+Batas yang ditulis di halamannya sendiri: daftar hanya berisi koin yang masih hidup, sejarahnya pendek (kebanyakan mulai
+2017, jadi hanya sekitar separuh koin punya riwayat yang cukup untuk dinilai murah atau mahal), dan uji mundurnya
+berisi sedikit pengamatan.
+
+## Agen riset: berjalan terjadwal, walau halaman ditutup
+
+Halaman HTML yang ditutup tidak bisa menjalankan apa pun. Jadi agennya **tidak hidup di halaman**, melainkan di GitHub
+Actions (`.github/workflows/agent.yml`), dan halamannya hanya menampilkan catatan yang sudah jadi:
+
+```
+agent/config.json ─► tools/agent/run.mjs ─────────────► data/agent/<pasar>.json ─► build.mjs ─► dist/saham.html
+ (model, jumlah per    (GitHub Actions, Senin–Jumat       data/agent/log.json        (catatan       dist/kripto.html
+  jalan, daftar pantau)  12.41 UTC; kode memilih target,   (ramalan + hasil nilai)    ditanam)      (tetap tanpa koneksi)
+                         Claude API + pencarian web)
+```
+
+Tiap jalan: kode menilai ramalan lama yang sudah jatuh tempo, memilih beberapa saham atau koin (daftar pantau dulu, lalu
+yang sedang "murah" dan paling lama belum diriset), lalu untuk tiap target mengirim satu permintaan ke Claude API dengan
+pencarian web sisi-server. Jawaban harus lewat satu alat berskema ketat, lalu dibersihkan kode sebelum disimpan.
+
+**Isi satu catatan:** ringkasan, alasan harga bisa naik dan turun, berita, orang penting (direksi, komisaris, pendiri,
+pemilik) dan langkah bisnisnya, transaksi orang dalam, struktur kepemilikan, arus (asing/institusi/on-chain) bila ada
+sumbernya, rumor, tiga skenario 12 bulan, dan peluang mengalahkan patokan dalam 13 dan 52 minggu.
+
+**Pagar yang dipaksakan kode, bukan hanya diminta di prompt:**
+
+- Tiap butir wajib punya alamat sumber `https` dan tanggal; butir tanpa itu dibuang. Rumor diberi label "belum
+  terkonfirmasi" dan dipisah dari fakta.
+- "Transaksi orang dalam" hanya yang **dilaporkan resmi** (keterbukaan informasi bursa atau regulator). Agen tidak
+  mencari, menebak, atau memakai informasi material yang belum diumumkan, dan tidak menuduh siapa pun melakukan
+  perdagangan orang dalam tanpa putusan regulator yang dikutip.
+- Tentang orang: hanya hal yang berhubungan dengan bisnis. Kehidupan pribadi, keluarga, kesehatan, dan gosip pribadi
+  dilarang di prompt dan disaring lagi oleh kode.
+- Isi halaman web diperlakukan sebagai data, bukan perintah. Teks agen ditampilkan sebagai teks (di-escape), tautan
+  hanya `https`, dan halaman tetap tidak membuka koneksi apa pun.
+- Tidak ada saran beli, jual, atau tahan.
+
+**Agen menilai dirinya sendiri.** Tiap peluang yang ditulis agen dicatat di `data/agent/log.json`. Setelah 13 dan 52
+minggu, kode (bukan agen) membandingkannya dengan harga yang terjadi dan menghitung skor Brier, lalu membandingkannya
+dengan menebak 50% terus (0,25). Bagian "Agen" di halaman menampilkan rekam jejak itu apa adanya, dan menulis "belum
+bisa dinilai" sampai ada sedikitnya 20 ramalan yang jatuh tempo.
+
+### Menyalakan agen
+
+1. Buat kunci di Claude Console, lalu simpan sebagai secret repositori bernama `ANTHROPIC_API_KEY` (Settings → Secrets
+   and variables → Actions → New repository secret). Kunci tidak pernah ditulis di kode, di berkas, atau di halaman.
+2. Jadwal hanya berjalan di cabang `main`. Untuk mencoba sekali: tab Actions → "Agen riset" → Run workflow (isian
+   `only` menerima misalnya `idx:BBCA,kripto:ETH`).
+
+Tanpa secret itu alurnya tetap berjalan, menulis "belum ada kunci", dan selesai tanpa biaya.
+
+Setelan di `agent/config.json`: `model` (bawaan `claude-opus-5-5`), `maxPerRun` (bawaan 4 target per jalan),
+`searchesPerItem` (5), `staleDays` (catatan lebih muda dari ini tidak diriset ulang; 14), `markets`, dan `watch` (kode
+yang selalu didahulukan per pasar).
+
+**Biaya (taksiran, bukan tagihan):** sekitar US$0,4–0,5 per target dengan setelan bawaan, jadi kira-kira US$30–40 per
+bulan untuk 4 target tiap hari kerja. Angka sebenarnya tergantung panjang hasil pencarian; tiap jalan menulis pemakaian
+token dan taksiran biayanya di ringkasan alur. Menurunkan `maxPerRun` atau mengganti `model` menurunkannya.
+
+**Yang belum terbukti:** agen ini baru diuji dengan klien tiruan (uji unit) dan belum pernah dijalankan terhadap API
+sungguhan, karena kunci hanya boleh ada di secret milik pemilik repo. Jalan pertama adalah ujian sebenarnya.
+
+**Pilihan lain yang dipertimbangkan.** Hermes Agent (Nous Research) punya penjadwal bawaan, tetapi harus hidup di mesin
+yang menyala terus (VPS atau layanan awan berbayar) dan tetap butuh kunci model; itu menambah server yang harus dirawat
+untuk hasil yang sama. Claude Managed Agents dengan jadwal juga bisa, dengan biaya waktu sesi di atas token. GitHub
+Actions dipilih karena repositori ini sudah memakainya untuk data pasar, gratis untuk repo publik, dan hasilnya
+tersimpan sebagai berkas yang bisa diperiksa di riwayat git.
+
 ## Struktur repo
 
 ```
 src/
   index.html          kerangka halaman kripto (tempat {{CSP}}, {{CSS}}, {{JS}} diisi saat build)
-  saham.html          kerangka halaman saham (sama, ditambah {{DATA}} dan {{TITLE}})
+  saham.html          kerangka halaman saham dan halaman riset kripto (sama, ditambah {{DATA}} dan {{TITLE}})
   styles/             tokens → base → layout → components → charts → sections
   fonts/              Plus Jakarta Sans, DM Mono (ditanam sebagai base64 saat build)
   js/
@@ -222,14 +302,18 @@ src/
     ai/               klien Claude (streaming SSE), anggaran, prompt, riset dua langkah, fakta makro
     ui/               tiap bagian halaman + grafik kanvas
     main.js           penyambung peristiwa dan titik mulai halaman kripto
-    saham.js          titik mulai halaman saham (hitungan: domain/equity.js dan domain/fundamental.js; tampilan: ui/equity.js)
+    saham.js          titik mulai halaman saham dan riset kripto (hitungan: domain/equity.js, fundamental.js, technical.js,
+                      agentlog.js; tampilan: ui/equity.js, ui/research.js)
     selftest.js       61 uji hitungan yang bisa dijalankan dari halaman ("Uji diri")
-markets/              satu berkas per pasar saham: indeks pembanding, akhiran simbol, daftar saham
-data/                 potret harga per pasar, dan laporan keuangan di data/fund/ (ditulis GitHub Actions; jangan disunting tangan)
+markets/              satu berkas per pasar (sepuluh bursa saham dan kripto): pembanding, akhiran simbol, daftar
+agent/config.json     setelan agen riset: model, jumlah target per jalan, daftar pantau
+data/                 potret harga per pasar, laporan keuangan di data/fund/, catatan dan log ramalan agen di data/agent/
+                      (ditulis GitHub Actions; jangan disunting tangan)
 tests/                uji unit (node:test) untuk ramalan, risiko, kuantum, AI/SSE, inti, saham, pengolah data pasar
 tools/                check-layers (penjaga arsitektur), smoke dan smoke-saham (Chromium), mock-network,
                       backtest/ (uji mundur skor kripto; hasilnya ditanam lewat src/js/content/backtest.js),
-                      market/ (pengambil dan pembersih harga saham, pengambil laporan keuangan)
+                      market/ (pengambil dan pembersih harga saham, pengambil laporan keuangan),
+                      agent/ (agen riset terjadwal: pemilih target, prompt, pembersih jawaban, penilai ramalan)
 research/             cara, hasil, dan batas uji mundur (README.md) + hasil lengkap (backtest-result.json)
 build.mjs             esbuild → satu berkas per halaman; menghitung hash CSP
 dist/                 hasil build (ikut di-commit supaya bisa langsung dibuka)
@@ -260,7 +344,7 @@ npm run smoke
 
 | Perintah | Isi |
 |---|---|
-| `npm run build` | `dist/index.html` dan `dist/saham-<pasar>.html` untuk tiap `data/<pasar>.json` (diperkecil) |
+| `npm run build` | `dist/index.html`, `dist/saham.html` (semua pasar saham), `dist/kripto.html` (diperkecil) |
 | `npm run dev` | build tanpa diperkecil, untuk membaca galat |
 | `npm test` | uji unit |
 | `npm run lint` | ESLint |
@@ -279,7 +363,7 @@ CI (`.github/workflows/ci.yml`) menjalankan semuanya dan menolak bila isi `dist/
 
 ## Sumber data
 
-Halaman saham: lihat "Halaman saham per pasar" di atas (diambil GitHub Actions, bukan browser).
+Halaman saham dan riset kripto: lihat "Halaman saham: sepuluh pasar dalam satu berkas" di atas (diambil GitHub Actions, bukan browser).
 
 Halaman kripto: semua gratis dan tanpa kunci, dipanggil langsung dari browser:
 CoinGecko dan CoinPaprika (pasar), Binance (candle; cermin `data-api.binance.vision` dicoba dulu; WebSocket untuk candle
@@ -295,6 +379,8 @@ open.er-api.com (kurs), GitHub (aktivitas pengembang, atas klik).
 - Semua teks dari jaringan dan dari AI di-escape sebelum masuk DOM. Jawaban AI melewati penjaga: sumber diambil kode dari
   hasil pencarian (bukan dari tulisan AI), angka yang tidak ada di lembar data ditandai, fakta tanpa sumber dipisah.
 - Dana investasi, keranjang, dan catatan hanya disimpan di browser; tidak dikirim ke mana pun, termasuk ke AI.
+- **Agen riset** memakai kunci terpisah yang hanya ada sebagai secret GitHub Actions (`ANTHROPIC_API_KEY`); kunci itu
+  tidak pernah masuk ke halaman. Halaman saham dan riset kripto tidak membuka koneksi apa pun (`connect-src 'none'`).
 
 Catatan jujur: memanggil API dari browser berarti kunci terlihat oleh siapa pun yang memegang perangkat itu. Ini wajar
 untuk alat pribadi satu-pengguna; untuk dibagikan ke orang lain, taruh kunci di server perantara.

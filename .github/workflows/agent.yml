@@ -1,0 +1,69 @@
+name: Agen riset
+
+# Agen yang tetap bekerja walaupun halaman HTML ditutup: ia berjalan di sini, terjadwal, bukan di browser.
+# Tiap jalan: menilai ramalan lama dari harga (gratis), lalu, HANYA bila secret ANTHROPIC_API_KEY ada, meriset beberapa saham atau koin
+# lewat Claude API dengan pencarian web (lihat tools/agent/ dan agent/config.json). Hasilnya disimpan ke data/agent/ dan ditanam ke halaman.
+# Tanpa secret itu alur ini selesai dengan sukses tanpa memanggil API dan tanpa biaya.
+on:
+  schedule:
+    # 12.41 UTC = 19.41 WIB, hari kerja: sesudah alur data pasar (11.23 UTC) selesai, jadi agen membaca harga hari itu.
+    - cron: '41 12 * * 1-5'
+  workflow_dispatch:
+    inputs:
+      only:
+        description: 'Kode tertentu, mis. idx:BBCA,kripto:ETH (kosong = menurut agent/config.json)'
+        required: false
+        default: ''
+      max:
+        description: 'Batas jumlah riset untuk sekali jalan (kosong = menurut agent/config.json)'
+        required: false
+        default: ''
+
+permissions:
+  contents: write
+  actions: write
+
+# Kelompok yang sama dengan alur data pasar: keduanya menulis data/ dan dist/, jadi tidak boleh berjalan bersamaan.
+concurrency:
+  group: market-data-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # Masukan pemicu manual diteruskan lewat variabel lingkungan, tidak disisipkan ke dalam perintah.
+      - name: Jalankan agen
+        run: node tools/agent/run.mjs
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          AGENT_ONLY: ${{ inputs.only }}
+          AGENT_MAX: ${{ inputs.max }}
+      - name: Bangun ulang halaman
+        run: npm run build
+      - name: Simpan bila ada perubahan
+        id: save
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/agent dist
+          if git diff --cached --quiet; then
+            echo "changed=false" >> "$GITHUB_OUTPUT"
+          else
+            git commit -m "Perbarui catatan agen riset"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push origin "HEAD:${GITHUB_REF_NAME}"
+            echo "changed=true" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Terbitkan ulang halaman
+        if: steps.save.outputs.changed == 'true' && github.ref == 'refs/heads/main'
+        run: gh workflow run pages.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}

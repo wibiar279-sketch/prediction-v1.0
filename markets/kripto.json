@@ -11,7 +11,8 @@
     "name": "Bitcoin",
     "note": "Bitcoin dipakai sebagai patokan karena ia aset kripto tertua dan terbesar: koin lain yang kalah dari Bitcoin selama bertahun-tahun menambah risiko tanpa menambah hasil. Bitcoin sendiri ikut di daftar, tanpa rekam jejak terhadap dirinya."
   },
-  "universe": "Sekitar 30 aset kripto besar, dipilih tangan, tanpa stablecoin. Daftarnya bisa disunting di markets/kripto.json.",
+  "universe": "28 aset kripto besar, dipilih tangan, tanpa stablecoin. Koin yang harganya terlalu kecil untuk ditulis sumbernya dengan teliti (misalnya SHIB) dan yang riwayatnya tidak terbaca (misalnya TON) tidak ikut. Daftarnya bisa disunting di markets/kripto.json.",
+  "jump": [6, 0.15],
   "tickers": [
     { "code": "BTC", "name": "Bitcoin", "sector": "Penyimpan nilai", "self": true },
     { "code": "ETH", "name": "Ethereum", "sector": "Platform kontrak pintar" },
@@ -36,10 +37,8 @@
     { "code": "ALGO", "name": "Algorand", "sector": "Platform kontrak pintar" },
     { "code": "FIL", "name": "Filecoin", "sector": "Infrastruktur" },
     { "code": "ICP", "name": "Internet Computer", "sector": "Platform kontrak pintar" },
-    { "code": "SHIB", "name": "Shiba Inu", "sector": "Meme" },
     { "code": "UNI", "name": "Uniswap", "sector": "DeFi", "symbol": "UNI7083-USD" },
     { "code": "SUI", "name": "Sui", "sector": "Platform kontrak pintar", "symbol": "SUI20947-USD" },
-    { "code": "TON", "name": "Toncoin", "sector": "Platform kontrak pintar", "symbol": "TON11419-USD" },
     { "code": "HYPE", "name": "Hyperliquid", "sector": "DeFi", "symbol": "HYPE32196-USD" },
     { "code": "APT", "name": "Aptos", "sector": "Platform kontrak pintar", "symbol": "APT21794-USD" },
     { "code": "ARB", "name": "Arbitrum", "sector": "Infrastruktur", "symbol": "ARB11841-USD" }

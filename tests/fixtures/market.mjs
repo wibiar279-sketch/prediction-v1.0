@@ -23,6 +23,46 @@ export function fixtureMarket() {
     };
 }
 
+// Ringkasan harian tiruan (bentuk yang dibuat tools/market/lib.mjs: technical, flow, dailyTail). `up` = tren naik dengan arus masuk; selain itu turun.
+export function fixtureDaily(last, up) {
+    const k = up ? 1 : -1, c = Array.from({ length: 130 }, (_, i) => +(last * (1 - k * 0.2 * (129 - i) / 129) * (1 + 0.01 * Math.sin(i))).toPrecision(5));
+    return {
+        tk: { ma20: last * (1 - k * 0.03), ma50: last * (1 - k * 0.08), ma200: last * (1 - k * 0.15), rsi: up ? 62 : 27, macd: k * 0.012, macdS: k * 0.006, macdH5: k * 0.003, atr: 0.021, r21: k * 0.06, r63: k * 0.15, r126: k * 0.25, lo60: last * (up ? 0.86 : 0.99), hi60: last * (up ? 1.01 : 1.3), cross: k * 40, vr: 1.8 },
+        fl: { cmf20: k * 0.2, cmf60: k * 0.12, net20: k * 0.3, net60: k * 0.2, spU: up ? 2 : 0, spD: up ? 0 : 2, vr: 1.8, p20: k * 0.07, p60: k * 0.18 },
+        d: { t0: 20000, t1: 20000 + 129 + 52, t: c.map((_, i) => i + Math.floor(i / 5) * 2), c, v: c.map((_, i) => 1000 + (i * 37) % 400) },
+    };
+}
+// Pasar tiruan yang sama, dengan data harian untuk dua saham dan indeksnya (saham lain sengaja tanpa data harian).
+export function fixtureWithDaily(data = fixtureMarket()) {
+    const bl = data.bench.c[data.bench.c.length - 1];
+    return { ...data, bench: { ...data.bench, last: bl, ...fixtureDaily(bl, true) }, stocks: data.stocks.map((s) => (s.code === 'AAAA' ? { ...s, ...fixtureDaily(s.last, true) } : s.code === 'BBBB' ? { ...s, ...fixtureDaily(s.last, false) } : s)) };
+}
+// Halaman riset kripto tiruan: PAT adalah patokannya sendiri (self), KOA koin tua, KOB koin baru.
+export function fixtureKripto() {
+    const m = fixtureMarket(), b = m.bench, pick = (code) => m.stocks.find((s) => s.code === code);
+    const pat = { ...pick('AAAA'), code: 'PAT', name: 'Koin Patokan', sector: 'Penyimpan nilai', c: b.c, w0: b.w0, last: b.c[b.c.length - 1], div: [], self: true, ...fixtureDaily(b.c[b.c.length - 1], false) };
+    return {
+        ...m, market: 'kripto', short: 'Kripto', name: 'Aset kripto tiruan', kind: 'kripto', currency: 'USD', universe: 'Tiga koin tiruan untuk uji.', bench: { ...b, symbol: 'PAT-USD', name: 'Koin Patokan', note: 'Patokan tiruan.' },
+        stocks: [pat, { ...pick('CCCC'), code: 'KOA', name: 'Koin Alfa', sector: 'Platform kontrak pintar', div: [], last: 0.01234, ...fixtureDaily(0.01234, true) }, { ...pick('DDDD'), code: 'KOB', name: 'Koin Baru', sector: 'DeFi', div: [] }],
+    };
+}
+// Catatan agen tiruan (bentuk `agent` yang ditempelkan build). Sengaja memuat teks dan alamat berbahaya: halaman harus menampilkannya sebagai teks.
+export function fixtureAgent(data, code = 'AAAA') {
+    const st = data.stocks.find((s) => s.code === code), w = st.w0 + st.c.length - 1;
+    const report = {
+        ringkas: 'Ringkasan uji <img src=x onerror="window.__xss=1"> tentang saham ini.', alasan_naik: ['Kontrak baru diumumkan.'], alasan_turun: ['Utang jatuh tempo tahun depan.'],
+        berita: [{ judul: 'Laba naik <b>tebal</b>', isi: 'Laba kuartal naik.', url: 'https://contoh.test/berita/1', tanggal: '2025-12-01', sumber: 'Media Uji', dampak: 'positif' }, { judul: 'Tautan jahat', isi: 'Alamatnya bukan http.', url: 'javascript:window.__xss=2', tanggal: '', sumber: '', dampak: 'netral' }],
+        orang: [{ nama: 'Budi Uji', peran: 'Direktur Utama', isi: 'Diangkat kembali oleh RUPS.', url: 'https://contoh.test/orang/1', tanggal: '2025-11-15', jenis: 'fakta' }],
+        transaksi: [{ siapa: 'Siti Uji', jabatan: 'Komisaris', isi: 'Membeli 1 juta saham.', url: 'https://contoh.test/lapor/1', tanggal: '2025-11-20', aksi: 'beli' }],
+        pemilik: { isi: 'Dikendalikan PT Induk Uji (60%).', url: 'https://contoh.test/pemilik' }, arus: null,
+        rumor: [{ isi: 'Kabarnya akan diakuisisi.', url: 'https://contoh.test/rumor/1', tanggal: '2025-12-10', status: 'belum-terkonfirmasi' }],
+        skenario: [{ nama: 'turun', peluang: 0.25, isi: 'Utang gagal diperpanjang.' }, { nama: 'dasar', peluang: 0.5, isi: 'Laba datar.' }, { nama: 'naik', peluang: 0.25, isi: 'Kontrak berulang.' }],
+        peluang: { m13: 0.55, m52: 0.6 }, keyakinan: 'sedang', tidak_ditemukan: 'Tidak ada laporan kepemilikan baru.',
+    };
+    const log = [{ code, w, h: 13, p: 0.55, x: null, y: null }, { code, w, h: 52, p: 0.6, x: null, y: null }, { code, w: w - 60, h: 13, p: 0.7, x: 0.08, y: 1 }, { code: 'BBBB', w: w - 60, h: 13, p: 0.65, x: -0.12, y: 0 }];
+    return { ...data, agent: { updatedAt: '2026-01-02T00:00:00.000Z', model: 'model-uji', stocks: { [code]: { day: data.lastDay - 3, model: 'model-uji', report } }, log } };
+}
+
 // Laporan keuangan tiruan untuk pasar tiruan di atas (bentuk `fund` yang ditempelkan build ke data pasar).
 //  AAAA bank sehat (PER 12×) • BBBB bank yang 12 bulan terakhir rugi • CCCC melapor dalam USD, laba baik tetapi utangnya besar
 //  DDDD tidak punya laporan • EEEE laba per saham dan jumlah sahamnya tidak cocok, jadi PER tidak boleh ditulis.

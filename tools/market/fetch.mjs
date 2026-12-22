@@ -4,7 +4,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { DAY, dailyStats, dailyTail, despike, despikeWeekly, flagsOf, flow, parseChart, technical, toWeekly } from './lib.mjs';
+import { DAY, JUMP, dailyStats, dailyTail, despike, despikeWeekly, flagsOf, flow, parseChart, technical, toWeekly } from './lib.mjs';
 
 const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const YEARS = 20, PAUSE = 400, TRIES = 3, MIN_OK = 0.6;
@@ -41,6 +41,7 @@ catch (e) {
     try { bench = await chart(B.symbol, p1, now); }
     catch (e2) { note('error', 'Pembanding gagal', `${B.symbol}: ${e2.message}. Berkas data lama tidak diubah.`); process.exit(1); }
 }
+const JMP = Array.isArray(profile.jump) && profile.jump.length === 2 && profile.jump[0] > 1 && profile.jump[1] > 0 && profile.jump[1] < 1 ? profile.jump : JUMP;
 const QV = !!profile.volumeInQuote, extras = (rows) => { const tk = technical(rows), fl = flow(rows), d = dailyTail(rows); return { ...(tk ? { tk } : {}), ...(fl ? { fl } : {}), ...(d ? { d } : {}) }; };
 const bRows = despike(bench.rows).rows, bStats = dailyStats(bRows, QV), bW = toWeekly(bRows);
 
@@ -51,10 +52,10 @@ const stocks = [], failed = [];
 for (const t of profile.tickers) {
     await sleep(PAUSE);
     try {
-        const d = await chart(t.symbol || t.code + profile.suffix, p1, now), clean = despike(d.rows), w = despikeWeekly(toWeekly(clean.rows)), s = dailyStats(clean.rows, QV);
+        const d = await chart(t.symbol || t.code + profile.suffix, p1, now), clean = despike(d.rows), w = despikeWeekly(toWeekly(clean.rows), JMP), s = dailyStats(clean.rows, QV);
         if (w.c.length < 8) throw new Error('riwayat terlalu pendek');
         if (d.currency && d.currency !== wantCur) throw new Error(`harganya dalam ${d.currency}, bukan ${wantCur}`);
-        stocks.push({ code: t.code, name: t.name, sector: t.sector, w0: w.w0, c: w.c, last: s.last, lastDay: s.lastDay, hi52: s.hi52, lo52: s.lo52, mdv: s.mdv, div: d.div, split: d.split, flags: flagsOf(w, s, bStats.lastDay, clean.fixed + w.fixed), ...(t.self ? { self: true } : {}), ...extras(clean.rows) });
+        stocks.push({ code: t.code, name: t.name, sector: t.sector, w0: w.w0, c: w.c, last: s.last, lastDay: s.lastDay, hi52: s.hi52, lo52: s.lo52, mdv: s.mdv, div: d.div, split: d.split, flags: flagsOf(w, s, bStats.lastDay, clean.fixed + w.fixed, JMP), ...(t.self ? { self: true } : {}), ...extras(clean.rows) });
     } catch (e) { failed.push({ code: t.code, error: e.message }); }
 }
 

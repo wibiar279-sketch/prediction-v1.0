@@ -47,6 +47,7 @@ test('despike menambal titik tunggal yang salah skala, bukan perubahan tingkat y
     const wk = despikeWeekly({ w0: 7, c: [182, 203, 1015, 222, 194], filled: 0 });
     assert.equal(wk.fixed, 1); assert.deepEqual(wk.c, [182, 203, 203, 222, 194]); assert.equal(wk.w0, 7);
     assert.equal(despikeWeekly({ w0: 0, c: [100, 180, 175], filled: 0 }).fixed, 0, 'naik 80% seminggu masih mungkin asli');
+    assert.equal(despikeWeekly({ w0: 0, c: [100, 400, 100], filled: 0 }).fixed, 1); assert.equal(despikeWeekly({ w0: 0, c: [100, 400, 100], filled: 0 }, [6, 0.15]).fixed, 0, 'ambang lompatan per profil (kripto)');
 });
 
 test('toWeekly: penutupan terakhir tiap minggu, minggu kosong memakai penutupan sebelumnya', () => {
@@ -65,6 +66,7 @@ test('dailyStats dan flagsOf', () => {
     assert.deepEqual(flagsOf(w, s, 399), ['pendek:' + w.c.length]);
     assert.ok(flagsOf(w, s, 420).some((f) => f === 'basi:21'));
     assert.ok(flagsOf({ c: [100, 300, 310], filled: 0 }, s, 399, 2).includes('lompat:1'));
+    assert.ok(!flagsOf({ c: [100, 300, 310], filled: 0 }, s, 399, 2, [6, 0.15]).some((f) => f.startsWith('lompat')));
     assert.equal(flagsOf({ c: [100, 300, 310], filled: 0 }, s, 399, 2)[0], 'tambal:2');
 });
 
@@ -147,7 +149,7 @@ test('parseChart membawa tertinggi dan terendah harian; batang yang ditambal keh
     const fixed = despike(rows);
     assert.equal(fixed.fixed, 1); assert.deepEqual([fixed.rows[1].c, fixed.rows[1].h, fixed.rows[1].l], [10, 10, 10]);
     const tail = dailyTail(bars(200, (i) => ({ c: 100 + i })), 130);
-    assert.equal(tail.c.length, 130); assert.equal(tail.t1, 1199); assert.equal(tail.t0, 1070); assert.equal(dailyTail(bars(10, () => ({ c: 1 }))), null);
+    assert.equal(tail.c.length, 130); assert.equal(tail.t1, 1199); assert.equal(tail.t0, 1070); assert.equal(tail.t.length, 130); assert.equal(tail.t[0], 0); assert.equal(tail.t[129], tail.t1 - tail.t0); assert.equal(dailyTail(bars(10, () => ({ c: 1 }))), null);
     assert.equal(dailyStats([{ day: 1, c: 10, v: 500 }], true).mdv, 500, 'volume yang sudah dalam mata uang tidak dikalikan harga');
     assert.equal(dailyStats([{ day: 1, c: 10, v: 500 }]).mdv, 5000);
 });

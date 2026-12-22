@@ -1,0 +1,74 @@
+// Agen riset: dijalankan terjadwal oleh GitHub Actions (.github/workflows/agent.yml), bukan oleh halaman HTML.
+//  1. Menilai ramalan lama yang sudah jatuh tempo (tanpa kunci API, tanpa biaya).
+//  2. Bila ANTHROPIC_API_KEY ada: memilih beberapa saham atau koin, meminta model mencari di web, membersihkan hasilnya, menyimpannya ke
+//     data/agent/<pasar>.json, dan mencatat ramalannya ke data/agent/log.json. Build berikutnya menanamnya ke halaman.
+//  Tanpa kunci, langkah 2 dilewati dan alur selesai dengan sukses: agen tidak pernah memakai biaya sebelum pemilik repositori menyalakannya.
+//  Kunci hanya dibaca dari lingkungan (secret GitHub). Jangan pernah menulisnya di berkas mana pun.
+//
+//  Pakai:  node tools/agent/run.mjs                      (menurut agent/config.json)
+//          AGENT_ONLY="idx:BBCA,kripto:ETH" node tools/agent/run.mjs   (kode tertentu, dari pemicu manual)
+//          AGENT_MAX=2 node tools/agent/run.mjs          (batas jumlah untuk sekali jalan)
+import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { addForecasts, resolveLog } from '../../src/js/domain/agentlog.js';
+import { fundamentals } from '../../src/js/domain/fundamental.js';
+import { analyze } from '../../src/js/domain/equity.js';
+import { buildPrompt, cleanReport, costOf, forecastsOf, hasContent, pickTargets, readConfig, research } from './lib.mjs';
+
+const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
+const file = (...p) => path.join(ROOT, ...p), json = (...p) => readFile(file(...p), 'utf8').then(JSON.parse, () => null);
+const save = async (p, v) => { await mkdir(path.dirname(p), { recursive: true }); await writeFile(p, JSON.stringify(v) + '\n'); };
+const note = async (line) => { console.log(line); if (process.env.GITHUB_STEP_SUMMARY) await appendFile(process.env.GITHUB_STEP_SUMMARY, line + '\n'); };
+
+const cfg = readConfig(await json('agent', 'config.json'));
+if (/^\d+$/.test(process.env.AGENT_MAX || '')) cfg.maxPerRun = Math.min(cfg.maxPerRun, Number(process.env.AGENT_MAX));
+const only = (process.env.AGENT_ONLY || '').split(',').map((s) => s.trim()).filter((s) => /^[a-z0-9-]+:[A-Za-z0-9.&-]+$/.test(s)).map((s) => { const [market, code] = s.split(':'); return { market, code }; });
+const ids = [...new Set([...cfg.markets, ...only.map((t) => t.market)])], today = Math.floor(Date.now() / 864e5);
+const markets = (await Promise.all(ids.map((id) => json('data', id + '.json')))).filter((m) => m && m.v === 1 && Array.isArray(m.stocks));
+const byId = new Map(markets.map((m) => [m.market, m]));
+if (!markets.length) { await note('Agen: tidak ada data pasar untuk ' + ids.join(', ') + '. Tidak ada yang dikerjakan.'); process.exit(0); }
+
+// 1. Menilai ramalan yang jatuh tempo. Butuh data harga semua pasar yang punya ramalan, bukan hanya pasar yang sedang diriset.
+let log = (await json('data', 'agent', 'log.json')) || [];
+for (const id of new Set(log.map((e) => e && e.market))) if (id && !byId.has(id)) { const m = await json('data', id + '.json'); if (m && Array.isArray(m.stocks)) byId.set(id, m); }
+const scored = resolveLog(log, (market, code) => { const m = byId.get(market), st = m && m.stocks.find((s) => s.code === code); return st ? { st, bench: m.bench } : null; });
+log = scored.log;
+if (scored.done) { await save(file('data', 'agent', 'log.json'), log); await note(`Agen: ${scored.done} ramalan lama dinilai dari harga yang sudah terjadi.`); }
+
+// 2. Riset baru.
+if (!process.env.ANTHROPIC_API_KEY) { await note('Agen: secret ANTHROPIC_API_KEY belum ada, jadi tidak ada riset baru dan tidak ada biaya. Tambahkan secret itu di pengaturan repositori untuk menyalakan agen.'); process.exit(0); }
+const state = Object.fromEntries(await Promise.all(markets.map(async (m) => [m.market, (await json('data', 'agent', m.market + '.json')) || { v: 1, market: m.market, updatedAt: null, model: cfg.model, stocks: {} }])));
+const targets = pickTargets(cfg, markets, state, today, only.length ? only : null);
+if (!targets.length) { await note('Agen: tidak ada sasaran (semua catatan masih baru, atau tidak ada yang sedang murah). Tidak ada biaya.'); process.exit(0); }
+
+const { default: Anthropic } = await import('@anthropic-ai/sdk');
+const client = new Anthropic({ maxRetries: 2, timeout: 10 * 60 * 1000 });
+const total = { in: 0, out: 0, search: 0 }, fresh = [], touched = new Set(); let ok = 0, failed = 0, fatal = null;
+for (const t of targets) {
+    const m = byId.get(t.market), st = m.stocks.find((s) => s.code === t.code), fund = await json('data', 'fund', t.market + '.json');
+    let grade = null;
+    try { const f = fund && fund.stocks && fund.stocks[t.code] ? fundamentals(fund.stocks[t.code], st, { scale: m.currency === 'GBX' ? 100 : 1, base: fund.base, fx: fund.fx || {}, lastDay: m.lastDay }, analyze(st, m.bench, m.lastDay).dy) : null; grade = f && f.grade !== 'kurang' ? `${f.grade}, lolos ${f.pass} dari ${f.of}` : null; } catch { grade = null; }
+    try {
+        const res = await research(client, cfg, buildPrompt(m, st, today, grade));
+        total.in += res.usage.in; total.out += res.usage.out; total.search += res.usage.search;
+        if (!res.ok) { failed++; await note(`- ${t.market}:${t.code}: tidak tersimpan (${res.why}).`); continue; }
+        const { report, dropped } = cleanReport(res.raw, today);
+        if (!hasContent(report)) { failed++; await note(`- ${t.market}:${t.code}: tidak tersimpan (tidak ada butir bersumber; ${dropped} butir dibuang).`); continue; }
+        state[t.market].stocks[t.code] = { day: today, model: res.model, report };
+        state[t.market].updatedAt = new Date().toISOString(); state[t.market].model = res.model; touched.add(t.market);
+        fresh.push(...forecastsOf(t.market, st, report)); ok++;
+        await note(`- ${t.market}:${t.code}: tersimpan (${report.berita.length} berita, ${report.orang.length} orang, ${report.transaksi.length} transaksi, ${report.rumor.length} rumor; ${dropped} butir dibuang; ${res.usage.search} pencarian).`);
+    } catch (e) {
+        // Kunci salah atau tidak berhak: berhenti dan tandai gagal supaya terlihat. Batas laju atau saldo: berhenti, simpan yang sudah jadi.
+        if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) { fatal = 'kunci API ditolak (' + e.status + '). Periksa secret ANTHROPIC_API_KEY.'; break; }
+        if (e instanceof Anthropic.RateLimitError) { await note(`- ${t.market}:${t.code}: batas laju tercapai; sisa sasaran dilewati.`); failed++; break; }
+        if (e instanceof Anthropic.APIError) { failed++; await note(`- ${t.market}:${t.code}: galat API ${e.status || ''} ${String(e.message || '').slice(0, 160)}`); if (e.status === 400 || e.status === 404) { fatal = 'permintaan ditolak API; periksa nama model di agent/config.json.'; break; } continue; }
+        throw e;
+    }
+}
+for (const id of touched) await save(file('data', 'agent', id + '.json'), state[id]);
+if (fresh.length) await save(file('data', 'agent', 'log.json'), addForecasts(log, fresh));
+const cost = costOf(total, cfg.model);
+await note(`Agen: ${ok} catatan tersimpan, ${failed} gagal, dari ${targets.length} sasaran. Token masuk ${total.in}, keluar ${total.out}, pencarian ${total.search}.${cost == null ? '' : ` Perkiraan biaya menurut harga daftar: US$${cost.toFixed(2)}.`}`);
+if (fatal) { console.error('::error title=Agen berhenti::' + fatal); process.exit(1); }

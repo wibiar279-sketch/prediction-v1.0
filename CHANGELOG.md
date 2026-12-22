@@ -1,5 +1,45 @@
 # Riwayat perubahan
 
+## 3.0.0 — 22 Des 2026
+
+### Diubah (memutus tautan lama)
+- **Semua halaman saham menjadi satu berkas: `dist/saham.html`.** Sepuluh pasar ada di dalamnya dengan pemilih pasar;
+  data tiap pasar baru diurai saat dibuka. Pasar, saham, dan tema terakhir diingat; `?pasar=usa` membuka pasar tertentu.
+  Berkas `dist/saham-<pasar>.html` tidak dibuat lagi, jadi tautan atau penanda lama ke berkas itu tidak berlaku.
+
+### Ditambah
+- **Halaman riset kripto: `dist/kripto.html`.** 28 koin besar terhadap Bitcoin dengan mesin yang sama dengan halaman
+  saham. Tanpa dividen dan laporan keuangan; Bitcoin tidak dibandingkan dengan dirinya sendiri. Halaman kripto langsung
+  (`dist/index.html`) tetap ada dan ketiganya saling bertaut.
+- **Teknikal** di rincian tiap saham dan koin: tren terhadap rata-rata 50 dan 200 hari, RSI, MACD, letak dalam rentang
+  60 hari, hasil 1/3/6 bulan, grafik harian. Kolom "Tren dan arus" di tabel.
+- **Jejak arus** (pengganti jujur untuk "bandarmologi"): Chaikin Money Flow 20/60 hari, volume bersih, hari volume
+  melonjak, divergensi, grafik volume bersih kumulatif. Ditulis jelas: bukan data broker.
+- **"Ke depan"**: sebaran hasil 1 dan 3 tahun berikutnya dari sejarah seri itu sendiri saat berada di zona harga yang
+  sama, tanpa mengintip ke depan. Tampil hanya bila ada sedikitnya 8 pengamatan.
+- **Agen riset terjadwal** (`.github/workflows/agent.yml`, `tools/agent/`, `agent/config.json`). Berjalan di GitHub
+  Actions tiap hari kerja, jadi tetap jalan walau halaman ditutup. Kode memilih target; Claude API dengan pencarian web
+  menulis catatan lewat alat berskema ketat; kode membuang butir tanpa sumber `https`, menyaring hal pribadi, dan
+  menyimpan hasilnya di `data/agent/`. Catatan ditanam ke halaman saat build. Butuh secret `ANTHROPIC_API_KEY` yang
+  ditambahkan pemilik repo; tanpa itu alurnya selesai tanpa biaya.
+- **Rekam jejak ramalan agen**: peluang yang ditulis agen dicatat, lalu dinilai kode setelah 13 dan 52 minggu (skor
+  Brier lawan 0,25) dan ditampilkan di bagian "Agen".
+- Uji: 20 uji unit baru (teknikal, log ramalan, agen dengan klien tiruan), uji asap halaman untuk dua pasar dalam satu
+  berkas, data harian, catatan agen (termasuk teks dan alamat berbahaya), dan mode kripto.
+
+### Diperbaiki
+- Di layar lebar, panel rincian saham menempel saat digulir dan menutupi bagian di bawahnya. Aturan itu hanya untuk
+  halaman kripto langsung dan sekarang dibatasi ke sana.
+- Harga di bawah 1 ditulis dengan desimal yang cukup (misalnya US$0,1234, bukan US$0,12).
+
+### Batasan yang diketahui
+- **Agen belum pernah dijalankan terhadap API sungguhan** (hanya klien tiruan). Biaya yang ditulis di README adalah
+  taksiran.
+- Ambang teknikal dan jejak arus adalah kebiasaan umum dan belum diuji mundur. Jejak arus tidak bisa menunjukkan siapa
+  yang membeli atau menjual.
+- Uji mundur halaman kripto berisi sedikit pengamatan (sejarah pendek, hanya koin yang masih hidup).
+- `dist/saham.html` berukuran sekitar 7 MB karena memuat data sepuluh pasar.
+
 ## 2.10.0 — 18 Des 2026
 
 ### Ditambah

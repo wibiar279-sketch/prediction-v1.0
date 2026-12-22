@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{{TITLE}}</title>
     <!-- Berkas ini HASIL BUILD (npm run build) dari src/ dan data/. Jangan disunting langsung.
-         Halaman ini tidak membuka koneksi ke mana pun: data harganya sudah tertanam di dalam berkas dan diperbarui lewat build berikutnya. -->
+         Halaman ini tidak membuka koneksi ke mana pun: data tiap pasar sudah tertanam di dalam berkas dan diperbarui lewat build berikutnya. -->
     <meta http-equiv="Content-Security-Policy" content="{{CSP}}">
     <meta name="referrer" content="no-referrer">
     <meta name="robots" content="noindex, nofollow">
@@ -19,7 +19,7 @@
         <div class="row" style="gap:10px;flex:1 1 280px;min-width:0">
             <div class="logo" aria-hidden="true">i2</div>
             <div class="grow">
-                <h1>i2 Saham <span id="hd-mkt" class="mute" style="font-size:13px;font-weight:500"></span></h1>
+                <h1>i2 <span id="hd-kind">Saham</span> <span id="hd-mkt" class="mute" style="font-size:13px;font-weight:500"></span></h1>
                 <p id="hd-sub" class="ink2 small"></p>
             </div>
         </div>
@@ -33,9 +33,10 @@
     </header>
 
     <nav id="nav" class="wrap nav" aria-label="Bagian halaman">
-        <a href="#sec-ring">Ringkasan</a><a href="#sec-saham">Saham</a><a href="#det">Rincian</a><a href="#sec-uji">Uji mundur</a><a href="#sec-tentang">Tentang</a>
+        <a href="#sec-ring">Ringkasan</a><a href="#sec-saham" id="nav-unit">Saham</a><a href="#det">Rincian</a><a href="#sec-uji">Uji mundur</a><a href="#sec-agen">Agen</a><a href="#sec-tentang">Tentang</a>
     </nav>
 {{NAV}}
+    <nav id="pasar" class="wrap pasar" aria-label="Pasar" hidden></nav>
 
     <main id="isi">
     <section class="wrap flag a mt12" aria-label="Yang harus diketahui dulu">
@@ -55,7 +56,7 @@
     <div id="sec-saham" class="anchor"></div>
     <section class="wrap card mt16" aria-label="Daftar saham">
         <div class="row between wrapf">
-            <div><h2>Saham</h2><p id="tbl-sub" class="sub"></p></div>
+            <div><h2 id="tbl-h">Saham</h2><p id="tbl-sub" class="sub"></p></div>
             <div class="row wrapf" style="gap:8px">
                 <label class="sr" for="f-saring">Saringan</label>
                 <select id="f-saring" style="width:auto;max-width:100%"></select>
@@ -64,7 +65,7 @@
                 <div class="seg" id="sort" role="group" aria-label="Urutkan">
                     <button type="button" data-sort="harga" title="Yang paling murah terhadap sejarahnya sendiri di atas">Termurah</button>
                     <button type="button" data-sort="jejak" title="Yang paling jauh mengalahkan indeks dalam 5 tahun di atas">Terkuat 5 th</button>
-                    <button type="button" data-sort="dividen" title="Dividen 12 bulan terakhir dibagi harga, terbesar di atas">Dividen</button>
+                    <button type="button" data-sort="dividen" id="sort-div" title="Dividen 12 bulan terakhir dibagi harga, terbesar di atas">Dividen</button>
                     <button type="button" data-sort="laporan" id="sort-lap" title="Yang lolos paling banyak pemeriksaan laporan keuangan di atas; di antara yang sama, yang termurah dulu" hidden>Laporan</button>
                     <button type="button" data-sort="abjad">A–Z</button>
                 </div>
@@ -80,13 +81,16 @@
     <div id="sec-uji" class="anchor"></div>
     <section id="uji" class="wrap card mt16" aria-label="Uji mundur"></section>
 
+    <div id="sec-agen" class="anchor"></div>
+    <section id="agen" class="wrap card mt16" aria-label="Agen riset"></section>
+
     <div id="sec-tentang" class="anchor"></div>
     <section id="tentang" class="wrap card mt16" aria-label="Tentang halaman ini"></section>
     </main>
 
-    <footer class="wrap small mute mt16" style="text-align:center"><p>i2 Saham adalah alat bantu berpikir, bukan nasihat keuangan dan bukan anjuran membeli atau menjual. Saham bisa turun lebih dari separuh dan bertahun-tahun tidak kembali.</p><p class="mt4">Versi <b id="app-ver"></b>. <span id="app-ver-note"></span></p></footer>
+    <footer class="wrap small mute mt16" style="text-align:center"><p id="foot-note">i2 Saham adalah alat bantu berpikir, bukan nasihat keuangan dan bukan anjuran membeli atau menjual. Saham bisa turun lebih dari separuh dan bertahun-tahun tidak kembali.</p><p class="mt4">Versi <b id="app-ver"></b>. <span id="app-ver-note"></span></p></footer>
 
-    <script type="application/json" id="data">{{DATA}}</script>
+{{DATA}}
     <script>{{JS}}</script>
 </body>
 </html>

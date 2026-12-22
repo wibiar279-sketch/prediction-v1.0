@@ -41,7 +41,10 @@ function fixSpikes(c, up, down) {
 //  Batang yang ditambal kehilangan rentang hariannya (tertinggi = terendah = penutupan), supaya rentang yang salah skala tidak ikut dihitung.
 export function despike(rows) { const f = fixSpikes(rows.map((r) => r.c), 2, 0.5); return { rows: rows.map((r, i) => (f.c[i] === r.c ? r : { ...r, c: f.c[i], h: f.c[i], l: f.c[i] })), fixed: f.fixed }; }
 // Mingguan: ambang yang sama dengan tanda "lompat" di flagsOf (2,5× atau 0,4×), untuk galat yang berlangsung beberapa hari dalam satu minggu.
-export function despikeWeekly(weekly) { const f = fixSpikes(weekly.c, 2.5, 0.4); return { ...weekly, c: f.c, fixed: f.fixed }; }
+//  `jump` = [naik, turun] bisa diganti per pasar (markets/<pasar>.json: "jump"): di kripto lompatan 2,5× seminggu pernah benar-benar terjadi
+//  dan tidak ada stock split yang bisa salah disesuaikan, jadi ambangnya dilonggarkan di sana.
+export const JUMP = [2.5, 0.4];
+export function despikeWeekly(weekly, jump = JUMP) { const f = fixSpikes(weekly.c, jump[0], jump[1]); return { ...weekly, c: f.c, fixed: f.fixed }; }
 
 // Harian → penutupan mingguan (penutupan terakhir tiap minggu). Minggu tanpa perdagangan memakai penutupan sebelumnya; jumlahnya dicatat.
 export function toWeekly(rows) {
@@ -64,11 +67,11 @@ export function dailyStats(rows, quoteVol = false) {
 }
 
 // Tanda bahaya mutu data. Halaman menampilkannya apa adanya; saham bertanda tidak ikut uji mundur.
-export function flagsOf(weekly, stats, benchLastDay, fixed = 0) {
+export function flagsOf(weekly, stats, benchLastDay, fixed = 0, jump = JUMP) {
     const f = [], c = weekly.c;
     if (fixed) f.push('tambal:' + fixed);
     let jumps = 0;
-    for (let i = 1; i < c.length; i++) { const r = c[i] / c[i - 1]; if (r > 2.5 || r < 0.4) jumps++; }
+    for (let i = 1; i < c.length; i++) { const r = c[i] / c[i - 1]; if (r > jump[0] || r < jump[1]) jumps++; }
     if (jumps) f.push('lompat:' + jumps);
     if (stats.lastDay != null && benchLastDay != null && stats.lastDay < benchLastDay - 10) f.push('basi:' + (benchLastDay - stats.lastDay));
     if (c.length < 156) f.push('pendek:' + c.length);
@@ -121,8 +124,8 @@ export function flow(rows) {
     return { cmf20: cmf(20), cmf60: cmf(60), net20: net(20), net60: net(60), spU, spD, vr: v60 > 0 ? sig(v5 / v60, 3) : null, p20: chg(20), p60: chg(60) };
 }
 
-// Ekor data harian untuk grafik jangka pendek: penutupan dan volume `n` hari bursa terakhir.
-export function dailyTail(rows, n = 130) { const t = rows.slice(-n); return t.length < 20 ? null : { t0: t[0].day, t1: t[t.length - 1].day, c: t.map((r) => sig(r.c, 5)), v: t.map((r) => sig(r.v, 3) || 0) }; }
+// Ekor data harian untuk grafik jangka pendek: penutupan dan volume `n` hari bursa terakhir. t = selisih hari tiap titik dari t0.
+export function dailyTail(rows, n = 130) { const t = rows.slice(-n); return t.length < 20 ? null : { t0: t[0].day, t1: t[t.length - 1].day, t: t.map((r) => r.day - t[0].day), c: t.map((r) => sig(r.c, 5)), v: t.map((r) => sig(r.v, 3) || 0) }; }
 
 // ---------- laporan keuangan ----------
 // Pos yang diambil, dengan nama cadangan bila nama pertama kosong. ALIR = selama satu periode (tahunan dan 12 bulan terakhir);

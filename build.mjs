@@ -1,8 +1,8 @@
-// Build: src/ → dist/index.html (kripto) dan dist/saham-<pasar>.html (satu berkas per pasar yang punya data/<pasar>.json).
+// Build: src/ → dist/index.html (meja kripto langsung), dist/saham.html (SEMUA pasar saham dalam satu berkas) dan dist/kripto.html (riset kripto).
 // Tiap berkas mandiri: CSS, JS, dan huruf ditanam; CSP memakai sidik jari skrip.
 import { build, transform } from 'esbuild';
 import { createHash } from 'node:crypto';
-import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
+import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 
@@ -50,18 +50,18 @@ function fill(tpl, parts) {
 }
 
 const escHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-// Deret tombol antarhalaman (kripto + tiap pasar saham); halaman yang sedang dibuka ditandai. Tiap halaman berdiri sendiri:
-//  tombol ini hanya bekerja bila berkas-berkasnya berada di folder yang sama. Tanpa pasar lain, deret tidak ditampilkan.
-function marketNav(markets, self = null) {
-    const list = markets.filter((m) => /^[a-z0-9-]+$/.test(m.market));
-    if (!list.some((m) => m.market !== self)) return self ? '    <nav id="pasar" class="wrap pasar" aria-label="Halaman lain"><a href="index.html">Kripto</a></nav>' : '';
-    const a = (href, label, on) => `<a href="${href}"${on ? ' class="on" aria-current="page"' : ''}>${escHtml(label)}</a>`;
-    return '    <nav id="pasar" class="wrap pasar" aria-label="Halaman lain"><span>Halaman</span>' + a('index.html', 'Kripto', !self) + list.map((m) => a(`saham-${m.market}.html`, m.short, m.market === self)).join('') + '</nav>';
+// Deret tombol antarhalaman. Ada tiga halaman: meja kripto langsung (index.html), semua pasar saham dalam satu berkas (saham.html),
+//  dan riset kripto (kripto.html). Tombol hanya dibuat untuk halaman yang memang dibangun; tombol bekerja bila berkasnya sefolder.
+const PAGES = [['index', 'index.html', 'Kripto: meja langsung'], ['saham', 'saham.html', 'Saham: semua pasar'], ['kripto', 'kripto.html', 'Kripto: riset']];
+function pageNav(have, self) {
+    const list = PAGES.filter(([id]) => id === 'index' || have.includes(id));
+    if (list.length < 2) return '';
+    return '    <nav id="hal" class="wrap pasar" aria-label="Halaman lain"><span>Halaman</span>' + list.map(([id, href, label]) => `<a href="${href}"${id === self ? ' class="on" aria-current="page"' : ''}>${escHtml(label)}</a>`).join('') + '</nav>';
 }
 
-export async function buildHtml({ minify = true, markets = [] } = {}) {
+export async function buildHtml({ minify = true, pages = [] } = {}) {
     const code = await bundle(src('js', 'main.js'), minify), css = await styles(minify);
-    const html = fill(await readFile(src('index.html'), 'utf8'), { CSP: cspOf(code, CONNECT.join(' ')), NAV: marketNav(markets), CSS: css, JS: code });
+    const html = fill(await readFile(src('index.html'), 'utf8'), { CSP: cspOf(code, CONNECT.join(' ')), NAV: pageNav(pages, 'index'), CSS: css, JS: code });
     return { html, bytes: { js: code.length, css: css.length, html: html.length } };
 }
 
@@ -73,30 +73,47 @@ export function withFund(data, fund) {
     return { ...data, fund: { fetchedAt: fund.fetchedAt, base: fund.base, fx: fund.fx || {}, source: fund.source, stocks } };
 }
 
-// Halaman saham satu pasar. `data` = isi data/<pasar>.json (lihat tools/market/fetch.mjs). Tidak ada alamat yang boleh dihubungi.
-export async function buildMarketHtml(data, { minify = true, markets = [] } = {}) {
-    const code = await bundle(src('js', 'saham.js'), minify), css = await styles(minify);
-    // JSON ditanam sebagai blok data (bukan skrip): "<" ditulis \u003c supaya isi data tidak bisa menutup tag atau membuka tag baru.
-    const json = JSON.stringify(data).replace(/</g, '\\u003c');
-    const title = escHtml(`i2 Saham • ${data.short}: harga terhadap sejarahnya sendiri, diukur terhadap ${data.bench.name}`);
-    const html = fill(await readFile(src('saham.html'), 'utf8'), { TITLE: title, CSP: cspOf(code, "'none'"), NAV: marketNav(markets, data.market), CSS: css, DATA: json, JS: code });
-    return { html, bytes: { js: code.length, css: css.length, html: html.length, data: json.length } };
+// Riset agen (data/agent/<pasar>.json dan data/agent/log.json, lihat tools/agent/) ditempelkan sebagai `agent`. Hanya kode yang harganya ada.
+export function withAgent(data, agent, log) {
+    const ok = agent && agent.v === 1 && agent.market === data.market && agent.stocks, mine = (Array.isArray(log) ? log : []).filter((e) => e && e.market === data.market);
+    if (!ok && !mine.length) return data;
+    const codes = new Set([...data.stocks.map((s) => s.code)]);
+    const stocks = ok ? Object.fromEntries(Object.entries(agent.stocks).filter(([c]) => codes.has(c))) : {};
+    return { ...data, agent: { updatedAt: ok ? agent.updatedAt : null, model: ok ? agent.model : null, stocks, log: mine.map((e) => { const q = { ...e }; delete q.market; return q; }) } };
 }
 
+// Halaman saham (semua pasar dalam SATU berkas) atau halaman riset kripto. `list` = isi data/<pasar>.json tiap pasar yang ikut.
+//  Tiap pasar ditanam sebagai blok data tersendiri dan baru diurai saat pasarnya dipilih. Tidak ada alamat yang boleh dihubungi.
+export async function buildEquityHtml(list, { minify = true, pages = [], page = 'saham' } = {}) {
+    const code = await bundle(src('js', 'saham.js'), minify), css = await styles(minify), attr = (s) => escHtml(String(s == null ? '' : s));
+    // JSON ditanam sebagai blok data (bukan skrip): "<" ditulis \u003c supaya isi data tidak bisa menutup tag atau membuka tag baru.
+    const blocks = list.map((d) => `    <script type="application/json" data-market="${attr(d.market)}" data-short="${attr(d.short)}" data-name="${attr(d.name)}">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`).join('\n');
+    const title = escHtml(page === 'kripto' ? 'i2 Kripto • riset: harga terhadap sejarahnya, teknikal, jejak arus, dan catatan agen' : `i2 Saham • ${list.length === 1 ? list[0].short : list.length + ' pasar dalam satu berkas'}: harga, laporan keuangan, teknikal, jejak arus, dan catatan agen`);
+    const html = fill(await readFile(src('saham.html'), 'utf8'), { TITLE: title, CSP: cspOf(code, "'none'"), NAV: pageNav(pages, page), CSS: css, JS: code, DATA: blocks });
+    return { html, bytes: { js: code.length, css: css.length, html: html.length, data: blocks.length } };
+}
+// Satu pasar saja (dipakai uji asap).
+export const buildMarketHtml = (data, opts = {}) => buildEquityHtml([data], opts);
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-    const minify = !process.argv.includes('--dev'), kb = (n) => (n / 1024).toFixed(0) + ' KB';
+    const minify = !process.argv.includes('--dev'), kb = (n) => (n / 1024).toFixed(0) + ' KB', dist = (f) => path.join(ROOT, 'dist', f);
+    const json = (...p) => readFile(path.join(ROOT, 'data', ...p), 'utf8').then(JSON.parse, () => null);
     await mkdir(path.join(ROOT, 'dist'), { recursive: true });
-    const files = (await readdir(path.join(ROOT, 'data')).catch(() => [])).filter((f) => /^[a-z0-9-]+\.json$/.test(f)).sort();
-    const all = []; for (const f of files) all.push(withFund(JSON.parse(await readFile(path.join(ROOT, 'data', f), 'utf8')), await readFile(path.join(ROOT, 'data', 'fund', f), 'utf8').then(JSON.parse, () => null)));
-    // Urutan tombol antarhalaman: IDX dulu (pasar asal pemakainya), lalu menurut abjad nama.
+    const files = (await readdir(path.join(ROOT, 'data')).catch(() => [])).filter((f) => /^[a-z0-9-]+\.json$/.test(f)).sort(), log = await json('agent', 'log.json');
+    const all = []; for (const f of files) all.push(withAgent(withFund(await json(f), await json('fund', f)), await json('agent', f), log));
+    // Urutan pasar: IDX dulu (pasar asal pemakainya), lalu menurut abjad nama.
     all.sort((x, y) => (y.market === 'idx') - (x.market === 'idx') || String(x.short).localeCompare(String(y.short), 'id'));
-    const markets = all.map((d) => ({ market: d.market, short: d.short }));
-    const { html, bytes } = await buildHtml({ minify, markets });
-    await writeFile(path.join(ROOT, 'dist', 'index.html'), html);
+    const stocks = all.filter((d) => d.kind !== 'kripto'), coins = all.filter((d) => d.kind === 'kripto');
+    const pages = [...(stocks.length ? ['saham'] : []), ...(coins.length ? ['kripto'] : [])];
+    const { html, bytes } = await buildHtml({ minify, pages });
+    await writeFile(dist('index.html'), html);
     console.log(`dist/index.html  ${kb(bytes.html)}  (js ${kb(bytes.js)}, css+huruf ${kb(bytes.css)})`);
-    for (const data of all) {
-        const out = `saham-${data.market}.html`, m = await buildMarketHtml(data, { minify, markets });
-        await writeFile(path.join(ROOT, 'dist', out), m.html);
-        console.log(`dist/${out}  ${kb(m.bytes.html)}  (js ${kb(m.bytes.js)}, data ${kb(m.bytes.data)}, css+huruf ${kb(m.bytes.css)})`);
+    for (const [page, list] of [['saham', stocks], ['kripto', coins]]) {
+        if (!list.length) { await rm(dist(page + '.html'), { force: true }); continue; }
+        const m = await buildEquityHtml(list, { minify, pages, page });
+        await writeFile(dist(page + '.html'), m.html);
+        console.log(`dist/${page}.html  ${kb(m.bytes.html)}  (${list.length} pasar: ${list.map((d) => d.short).join(', ')}; js ${kb(m.bytes.js)}, data ${kb(m.bytes.data)}, css+huruf ${kb(m.bytes.css)})`);
     }
+    // Berkas per pasar dari versi lama (saham-<pasar>.html) tidak dibangun lagi: dibuang supaya tidak tertinggal basi.
+    for (const f of await readdir(path.join(ROOT, 'dist'))) if (/^saham-[a-z0-9-]+\.html$/.test(f)) await rm(dist(f));
 }

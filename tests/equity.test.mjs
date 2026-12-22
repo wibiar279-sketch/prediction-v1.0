@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EQ, analyze, backtest, cheapness, episodes, excess, fromPeak, labelOf, maRatio, maxDrawdown, pctlSeries, quantile, ret, track, zoneOf } from '../src/js/domain/equity.js';
+import { EQ, OUT_MIN, analyze, backtest, cheapness, episodes, excess, fromPeak, labelOf, maRatio, maxDrawdown, outlook, pctlSeries, quantile, ret, track, zoneOf } from '../src/js/domain/equity.js';
 import { fixtureMarket, walk } from './fixtures/market.mjs';
 
 const ser = (c, w0 = 0) => ({ w0, c });
@@ -77,4 +77,23 @@ test('backtest: harga yang selalu kembali ke trennya mendukung klaim waktu; tanp
     assert.equal(b.waktu.verdict, 'terdukung');
     const none = backtest([{ code: 'X', w0: 1930, c: walk(9, 300) }], bench, 52);
     assert.equal(none.n, 0); assert.equal(none.waktu.verdict, 'kurang-data'); assert.equal(none.silang.verdict, 'kurang-data');
+});
+
+test('seri yang menjadi pembandingnya sendiri tidak diberi rekam jejak', () => {
+    const m = fixtureMarket(), self = { ...m.stocks[0], c: m.bench.c, w0: m.bench.w0, self: true }, a = analyze(self, m.bench, m.lastDay);
+    assert.deepEqual([a.self, a.tr.of, a.rec, a.x1], [true, 0, null, null]);
+    assert.doesNotMatch(labelOf(a, 'Indeks Uji').text, /kalah|kuat/);
+    assert.equal(analyze(m.stocks[0], m.bench, m.lastDay).self, false);
+});
+
+test('ke depan: sebaran hasil sesudah zona yang sama, tanpa mengintip', () => {
+    const m = fixtureMarket(), st = m.stocks[0], o = outlook(st, 52), zone = zoneOf(cheapness(st).pctl);
+    assert.equal(o.zone, zone);
+    const p = pctlSeries(st.c), xs = [];
+    for (let i = 0; i + 52 < st.c.length; i++) if (p[i] != null && (st.w0 + i) % EQ.STEP === 0 && zoneOf(p[i]) === zone) xs.push(st.c[i + 52] / st.c[i] - 1);
+    assert.equal(o.n, xs.length);
+    if (o.n >= OUT_MIN) { assert.ok(o.q25 <= o.median && o.median <= o.q75 && o.worst <= o.q25 && o.q75 <= o.best); near(o.hit, xs.filter((x) => x > 0).length / xs.length); }
+    assert.equal(outlook(m.stocks[3], 52), null);                                   // riwayat terlalu pendek
+    const flat = { w0: 0, c: Array.from({ length: 800 }, () => 100) }, of = outlook(flat, 52);
+    assert.equal(of.zone, 'wajar'); assert.ok(of.n >= OUT_MIN); assert.equal(of.median, 0); assert.equal(of.hit, 0);
 });
