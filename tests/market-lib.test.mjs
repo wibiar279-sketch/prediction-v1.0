@@ -31,6 +31,14 @@ test('parseChart membuang batang sesi yang belum tutup, dan hanya itu', () => {
     assert.deepEqual(parseChart(j).rows.map((r) => r.day), [100, 101, 102], 'tanpa jam: tidak ada yang dibuang');
 });
 
+test('parseChart menyebut alasan tiap hari sesudah batang terakhir yang terpakai', () => {
+    const j = yahoo([100, 101, 102, 103], [null, 11, null, 13]);
+    j.chart.result[0].meta.currentTradingPeriod = { regular: { start: ts(103), end: ts(103) + 24 * 3600 } };
+    const p = parseChart(j, ts(103) + 3600);
+    assert.deepEqual(p.rows.map((r) => r.day), [101]);
+    assert.deepEqual(p.tail, [[102, 'penutupan kosong di sumber'], [103, 'sesi belum tutup']], 'hari kosong di tengah riwayat (100) tidak ikut disebut');
+});
+
 test('parseChart menolak jawaban tanpa deret harga', () => {
     assert.throws(() => parseChart({ chart: { result: null, error: { description: 'No data found' } } }), /No data found/);
     assert.throws(() => parseChart({}), /tanpa deret harga/);
