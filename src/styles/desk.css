@@ -26,7 +26,7 @@
     .kerja[data-mode="ringkas"] { grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); }
     .kerja[data-mode="ringkas"] #daftar { position: sticky; top: 66px; } .kerja[data-mode="ringkas"] #daftar .scroll-y { max-height: max(420px, calc(100vh - 330px)) !important; }
 }
-.kerja .scroll-y { border: 0; border-radius: 0; } .kerja .coin td:first-child { border-radius: 13px 0 0 13px; } .kerja .coin td:last-child { border-radius: 0 13px 13px 0; }
+.kerja .scroll-y { border: 0; border-radius: 0; } .kerja .coin.sel td:first-child { border-radius: 13px 0 0 13px; } .kerja .coin.sel td:last-child { border-radius: 0 13px 13px 0; }
 #det { container-type: inline-size; } @container (max-width: 860px) { .tiles:not(.t3) { grid-template-columns: repeat(2, minmax(0, 1fr)); } .grid2.even { grid-template-columns: minmax(0, 1fr); } }
 /* kepala rincian dan tab */
 .harga { font-family: var(--display); font-size: 30px; font-weight: 600; line-height: 1.1; } .harga-sub { display: flex; flex-wrap: wrap; gap: 4px 14px; color: var(--ink2); font-size: 13px; margin-top: 4px; }
