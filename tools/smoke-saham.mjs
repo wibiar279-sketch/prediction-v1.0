@@ -27,6 +27,7 @@ for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], 
     await page.goto(pathToFileURL(file).href);
     const t = (sel) => page.locator(sel).innerText();
     check((await page.locator('#tbl tbody tr').count()) === data.stocks.length, `${label}: jumlah baris tabel tidak sama dengan jumlah saham`);
+    check(/Berkas ini potret/.test(await t('#auto')) && /WIB/.test(await t('#auto')) && /Agen AI belum menyala/.test(await t('#auto')) && /Senin–Jumat sekitar pukul/.test(await t('#agen')), `${label}: status pembaruan dan agen di kepala halaman salah`);
     check((await page.locator('#pasar').isHidden()) && /Agen belum menyala/.test(await t('#agen')) && /Riwayat hariannya belum cukup[\s\S]*bukan data broker/i.test(await detail(page)), `${label}: tanpa data harian dan tanpa agen, halaman tidak mengatakannya`);
     check(/Data per \d+ \w+ \d{4}/.test(await t('#stat')), `${label}: tanggal data tidak tampil`);
     check(/Indeks Uji/.test(await t('#ring')), `${label}: ringkasan pasar kosong`);
@@ -182,6 +183,7 @@ for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], 
         check(/Riwayat hariannya belum cukup/.test(await open('CCCC')), `${label}: saham tanpa data harian tidak dijelaskan`);
         check(/tren naik/.test(await page.locator('#tbl tr[data-code="AAAA"]').textContent()), `${label}: kolom tren dan arus kosong`);
         const g = await t('#agen');
+        check(/Agen AI sudah menulis \d+ saham/.test(await t('#auto')), `${label}: kepala halaman tidak mengatakan agen sudah menulis`);
         check(/bukan di halaman ini/.test(g) && /Rekam jejak ramalan agen/.test(g) && /Belum bisa dinilai/.test(g) && /Ramalan terbaru/.test(g) && /tidak terjadi/.test(g) && /menunggu sampai/.test(g) && /model-uji/.test(g), `${label}: bagian Agen tidak lengkap`);
         await page.locator('#agen table .symb[data-code="BBBB"]').first().click();
         check(/BBBB/.test(await t('#det h2')), `${label}: kode di bagian Agen tidak membuka rincian`);

@@ -43,6 +43,7 @@ catch (e) {
 }
 const JMP = Array.isArray(profile.jump) && profile.jump.length === 2 && profile.jump[0] > 1 && profile.jump[1] > 0 && profile.jump[1] < 1 ? profile.jump : JUMP;
 const QV = !!profile.volumeInQuote, extras = (rows) => { const tk = technical(rows), fl = flow(rows), d = dailyTail(rows); return { ...(tk ? { tk } : {}), ...(fl ? { fl } : {}), ...(d ? { d } : {}) }; };
+const tailTxt = (d) => d.tail.slice(-5).map(([day, why]) => new Date(day * DAY * 1000).toISOString().slice(0, 10) + ' ' + why).join('; ');
 const bRows = despike(bench.rows).rows, bStats = dailyStats(bRows, QV), bW = toWeekly(bRows);
 
 // Saham yang diperdagangkan dalam mata uang lain (misalnya saham berdolar AS di bursa Singapura atau London) tidak diikutkan:
@@ -71,7 +72,7 @@ if (profile.currency !== 'IDR') {
     const from = profile.currency === 'GBX' ? 'GBP' : profile.currency, k = profile.currency === 'GBX' ? 0.01 : 1;
     try {
         const d = await chart(from + 'IDR=X', now - 14 * DAY, now), last = d.rows[d.rows.length - 1];
-        if (!last || !(last.c > 0) || (d.currency && d.currency !== 'IDR')) throw new Error('kurs tidak terbaca');
+        if (!last || !(last.c > 0) || (d.currency && d.currency !== 'IDR')) throw new Error('kurs tidak terbaca' + (d.tail.length ? ` (${tailTxt(d)})` : ''));
         idr = { rate: sig(last.c * k), day: last.day };
     } catch (e) { idr = (old && old.idr) || null; note('warning', 'Kurs rupiah gagal diambil', `${profile.short}: ${e.message}. ${idr ? 'Memakai kurs terakhir.' : 'Tombol IDR tidak akan aktif.'}`); }
 }
@@ -88,5 +89,6 @@ if (!same) { await mkdir(path.dirname(file), { recursive: true }); await writeFi
 const flagged = stocks.filter((s) => s.flags.length).map((s) => s.code + ' (' + s.flags.join(', ') + ')');
 const lastDate = new Date(bStats.lastDay * DAY * 1000).toISOString().slice(0, 10);
 note('notice', 'Data ' + profile.short, `${stocks.length} dari ${profile.tickers.length} saham terambil; ${B.name} (${B.symbol}) ${bW.c.length} minggu sampai ${lastDate}; ${same ? 'tidak ada perubahan' : 'berkas diperbarui'}.`);
+if (bench.tail.length) note('notice', 'Hari yang belum dipakai', `${profile.short}: ${tailTxt(bench)}.`);
 if (failed.length) note('warning', 'Saham gagal diambil', failed.map((f) => f.code + ': ' + f.error).join('; '));
 if (flagged.length) note('warning', 'Tanda mutu data', flagged.join('; '));

@@ -52,6 +52,7 @@ for (const t of targets) {
     try {
         const res = await research(client, cfg, buildPrompt(m, st, today, grade));
         total.in += res.usage.in; total.out += res.usage.out; total.search += res.usage.search;
+        if (res.usage.big) total.big = { in: ((total.big && total.big.in) || 0) + res.usage.big.in, out: ((total.big && total.big.out) || 0) + res.usage.big.out };
         if (!res.ok) { failed++; await note(`- ${t.market}:${t.code}: tidak tersimpan (${res.why}).`); continue; }
         const { report, dropped } = cleanReport(res.raw, today);
         if (!hasContent(report)) { failed++; await note(`- ${t.market}:${t.code}: tidak tersimpan (tidak ada butir bersumber; ${dropped} butir dibuang).`); continue; }

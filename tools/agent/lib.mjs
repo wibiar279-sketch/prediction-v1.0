@@ -153,7 +153,9 @@ export function forecastsOf(market, st, report) {
 
 // ---------- satu riset lewat API ----------
 export const MAX_TURNS = 6;
-const addUsage = (u, m) => { const x = (m && m.usage) || {}; u.in += (x.input_tokens || 0) + (x.cache_creation_input_tokens || 0) + (x.cache_read_input_tokens || 0); u.out += x.output_tokens || 0; u.search += (x.server_tool_use && x.server_tool_use.web_search_requests) || 0; };
+// Permintaan yang masukannya di atas BIG_IN dicatat terpisah (u.big): Haiku 5.5 memakai harga lebih mahal di atas ukuran itu.
+const BIG_IN = 1e5;
+const addUsage = (u, m) => { const x = (m && m.usage) || {}, i = (x.input_tokens || 0) + (x.cache_creation_input_tokens || 0) + (x.cache_read_input_tokens || 0), o = x.output_tokens || 0; u.in += i; u.out += o; if (i > BIG_IN) u.big = { in: ((u.big && u.big.in) || 0) + i, out: ((u.big && u.big.out) || 0) + o }; u.search += (x.server_tool_use && x.server_tool_use.web_search_requests) || 0; };
 // client = klien SDK resmi (atau tiruannya di uji). Mengembalikan { ok, raw, model, usage } atau { ok: false, why, usage }. Galat API dilempar ke pemanggil.
 //  Putaran: pencarian web berjalan di server Anthropic; bila putarannya dijeda (pause_turn) jawaban dikirim balik apa adanya supaya dilanjutkan.
 //  simpan_laporan memakai strict: true supaya bentuknya dijamin server; karena itu masukan alat sengaja TIDAK dialirkan lebih awal.
@@ -184,4 +186,6 @@ export async function research(client, cfg, prompt) {
 
 // Perkiraan biaya menurut harga daftar (USD per sejuta token masuk dan keluar; pencarian web US$10 per 1.000). Model lain: tidak ditaksir.
 export const PRICE = { 'claude-opus-5-5': [4, 20], 'claude-sonnet-5-5': [2, 10], 'claude-haiku-5-5': [0.1, 0.5], 'claude-fable-5-2': [8, 40], 'claude-opus-5': [5, 25] };
-export function costOf(usage, model) { const p = PRICE[model]; return p ? usage.in / 1e6 * p[0] + usage.out / 1e6 * p[1] + usage.search * 0.01 : null; }
+// Tambahan per sejuta token untuk permintaan bermasukan panjang (usage.big): Haiku 5.5 menjadi US$0,50 dan US$2,50 di atas 100 ribu token.
+const EXTRA = { 'claude-haiku-5-5': [0.4, 2] };
+export function costOf(usage, model) { const p = PRICE[model], e = EXTRA[model], b = usage.big; return p ? usage.in / 1e6 * p[0] + usage.out / 1e6 * p[1] + usage.search * 0.01 + (e && b ? b.in / 1e6 * e[0] + b.out / 1e6 * e[1] : 0) : null; }

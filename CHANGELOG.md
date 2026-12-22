@@ -1,5 +1,24 @@
 # Riwayat perubahan
 
+## 3.2.1 — 22 Des 2026
+
+### Ditambah
+- **Status di kepala halaman saham dan riset kripto:** kapan data diperbarui sendiri, kapan terakhir berubah, dan apakah
+  agen AI sudah menyala untuk pasar itu.
+- **Data juga diambil hari Sabtu.** Sebelumnya penutupan Jumat di Eropa dan Amerika baru masuk Senin malam.
+- Uji untuk alur GitHub Actions: langkah simpannya dijalankan di repositori tiruan, dan jadwal yang ditulis di halaman
+  harus sama dengan cron-nya.
+- Log pengambil data menyebut alasan tiap hari terakhir yang belum dipakai. Dengan itu ketahuan kenapa kripto tertinggal
+  sehari: sumbernya belum mengisi penutupan hari itu, bukan kode ini yang membuangnya.
+
+### Diperbaiki
+- **Alur "Agen riset" gagal (galat 128) selama belum ada satu pun catatan tersimpan**, termasuk saat kunci API belum
+  dipasang. Folder `data/agent` belum ada, sehingga `git add` menghentikan alur. Ditemukan dengan menjalankan alurnya.
+- Taksiran biaya agen terlalu rendah untuk permintaan di atas 100 ribu token masuk: Haiku 5.5 lebih mahal di atas ukuran
+  itu.
+- Bagian "Tentang" masih menulis bahwa hari terakhir bisa berisi harga saat bursa buka. Sejak sesi yang belum tutup
+  dibuang, itu tidak benar lagi.
+
 ## 3.2.0 — 22 Des 2026
 
 ### Ditambah

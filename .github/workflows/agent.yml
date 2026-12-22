@@ -53,7 +53,9 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/agent dist
+          # data/agent baru ada sesudah catatan pertama tersimpan; `git add` atas folder yang belum ada menggagalkan seluruh alur.
+          git add dist
+          if [ -d data/agent ]; then git add data/agent; fi
           if git diff --cached --quiet; then
             echo "changed=false" >> "$GITHUB_OUTPUT"
           else

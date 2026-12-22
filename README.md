@@ -85,11 +85,12 @@ permintaan langsung dari halaman web tanpa kunci. Jadi pengambilan data dipindah
 
 ```
 markets/idx.json ──► tools/market/fetch.mjs ──► data/idx.json ──► build.mjs ──► dist/saham.html
- (daftar saham,       (GitHub Actions, tiap       (penutupan         (data ditanam     (tidak membuka koneksi
-  indeks pembanding)   malam hari bursa)           mingguan 20 th)    ke dalam HTML)    ke mana pun)
+ (daftar saham,       (GitHub Actions,            (penutupan         (data ditanam     (tidak membuka koneksi
+  indeks pembanding)   Senin–Sabtu)                mingguan 20 th)    ke dalam HTML)    ke mana pun)
 ```
 
-Alur `.github/workflows/market-data.yml` berjalan tiap malam hari bursa di cabang `main` (11.23 UTC). Pengambil data
+Alur `.github/workflows/market-data.yml` berjalan Senin–Sabtu di cabang `main` (11.23 UTC = 18.23 WIB; GitHub bisa
+menundanya). Sabtu ikut supaya penutupan Jumat di Eropa dan Amerika tidak menunggu Senin malam. Pengambil data
 membuang batang harga sesi yang belum tutup, jadi tiap pasar selalu memakai penutupan final terakhirnya: bursa Asia
 hari itu, bursa Eropa dan Amerika hari sebelumnya. Alur itu menyimpan data dan halaman yang berubah ke
 repositori, lalu memanggil alur penerbitan Pages. Bila sumber menolak satu pasar, data terakhir pasar itu tetap dipakai,

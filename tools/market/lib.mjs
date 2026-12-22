@@ -11,19 +11,22 @@ const pos = (x) => (typeof x === 'number' && Number.isFinite(x) && x > 0 ? x : n
 export function parseChart(json, now = null) {
     const r = json && json.chart && json.chart.result && json.chart.result[0];
     if (!r || !Array.isArray(r.timestamp)) throw new Error((json && json.chart && json.chart.error && json.chart.error.description) || 'jawaban tanpa deret harga');
-    const off = (r.meta && r.meta.gmtoffset) || 0, q = (r.indicators && r.indicators.quote && r.indicators.quote[0]) || {}, byDay = new Map();
+    const off = (r.meta && r.meta.gmtoffset) || 0, q = (r.indicators && r.indicators.quote && r.indicators.quote[0]) || {}, byDay = new Map(), skip = [];
     const reg = r.meta && r.meta.currentTradingPeriod && r.meta.currentTradingPeriod.regular;
     const open = now != null && reg && now >= reg.start && now < reg.end ? reg.start : Infinity;
     r.timestamp.forEach((ts, i) => {
         const c = q.close && q.close[i];
-        if (ts >= open) return;
-        if (typeof c === 'number' && Number.isFinite(c) && c > 0) byDay.set(Math.floor((ts + off) / DAY), { c, v: (q.volume && q.volume[i]) || 0, h: Math.max(c, pos(q.high && q.high[i]) || c), l: Math.min(c, pos(q.low && q.low[i]) || c) });
+        if (ts >= open) { skip.push([Math.floor((ts + off) / DAY), 'sesi belum tutup']); return; }
+        if (!(typeof c === 'number' && Number.isFinite(c) && c > 0)) skip.push([Math.floor((ts + off) / DAY), 'penutupan kosong di sumber']);
+        else byDay.set(Math.floor((ts + off) / DAY), { c, v: (q.volume && q.volume[i]) || 0, h: Math.max(c, pos(q.high && q.high[i]) || c), l: Math.min(c, pos(q.low && q.low[i]) || c) });
     });
     const rows = [...byDay.entries()].sort((a, b) => a[0] - b[0]).map(([day, x]) => ({ day, c: x.c, v: x.v, h: x.h, l: x.l }));
     const ev = r.events || {}, dayOf = (e) => Math.floor((e.date + off) / DAY);
     const div = Object.values(ev.dividends || {}).filter((d) => d.amount > 0).map((d) => [dayOf(d), sig(d.amount)]).sort((a, b) => a[0] - b[0]);
     const split = Object.values(ev.splits || {}).filter((s) => s.numerator > 0 && s.denominator > 0).map((s) => [dayOf(s), s.numerator, s.denominator]).sort((a, b) => a[0] - b[0]);
-    return { rows, div, split, currency: (r.meta && r.meta.currency) || '', name: (r.meta && (r.meta.longName || r.meta.shortName)) || '' };
+    // Hari sesudah batang terakhir yang terpakai, beserta alasan ia dibuang: supaya log bisa menjelaskan data yang tertinggal.
+    const end = rows.length ? rows[rows.length - 1].day : -Infinity, tail = skip.filter(([d]) => d > end);
+    return { rows, tail, div, split, currency: (r.meta && r.meta.currency) || '', name: (r.meta && (r.meta.longName || r.meta.shortName)) || '' };
 }
 
 // Titik tunggal yang salah skala (biasanya satu hari, atau satu minggu, yang luput dari penyesuaian stock split): harga melompat atau jatuh

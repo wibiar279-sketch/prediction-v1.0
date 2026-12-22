@@ -34,6 +34,9 @@
 .tabs { display: flex; gap: 3px; background: var(--soft); border-radius: 14px; padding: 4px; margin-top: 14px; overflow-x: auto; scrollbar-width: none; } .tabs::-webkit-scrollbar { display: none; }
 .tabs > button { flex: 1 0 auto; border: 0; background: transparent; color: var(--ink2); font-weight: 600; font-size: 13px; padding: 7px 13px; border-radius: 11px; min-height: 36px; white-space: nowrap; } .tabs > button:hover { color: var(--ink); }
 .tabs > button[aria-selected="true"] { background: var(--on, var(--card)); color: var(--on-ink, var(--accent-ink)); box-shadow: 0 2px 8px -3px var(--lift); }
+/* status pembaruan data dan agen AI, di bawah pilihan pasar */
+.auto { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 auto 14px; padding-inline: 6px; font-size: 12.5px; color: var(--ink2); }
+.auto > span { display: flex; align-items: baseline; gap: 8px; } .auto i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); } .auto i.on { background: var(--up); }
 /* diurutkan menurut dividen: di tabel ringkas kolom dividen menggantikan kolom harga terhadap sejarahnya */
 .kerja[data-mode="ringkas"][data-sort="dividen"] .dvc { display: table-cell; } .kerja[data-mode="ringkas"][data-sort="dividen"] .posc { display: none; }
 .dvc .small { white-space: nowrap; font-weight: 400; font-family: var(--font); font-size: 12px; font-variant-numeric: tabular-nums; }
