@@ -1,5 +1,28 @@
 # Riwayat perubahan
 
+## 3.1.0 — 22 Des 2026
+
+### Diubah
+- **Tampilan baru di ketiga halaman**: latar terang bergradasi lembut, judul berhuruf Fredoka, kartu membulat. Empat tema
+  (Anggur, Langit, Mawar, Malam) menggantikan "gelap" dan "terang"; pilihan tema lama kembali ke Anggur. Kontras teks
+  dan warna deret grafik diperiksa untuk keempat tema, termasuk untuk buta warna.
+- **Halaman saham dan riset kripto ditata ulang**: ringkasan dengan busur ukur, kartu sorotan, daftar ringkas di kiri
+  dan rincian bertab di kanan (Harga, Laporan keuangan, Teknikal dan arus, Ke depan, Catatan agen). Semua kolom lama
+  masih ada di "Tabel lengkap".
+
+### Ditambah
+- **Tombol IDR** di riset kripto (bawaan: rupiah) dan di semua pasar saham selain IDX. Kurs diambil bersama data harian
+  dan ditanam di berkas; satu kurs dipakai untuk semua tanggal.
+- Halaman kripto langsung memakai kurs yang ditanam saat build bila sumber kurs langsung tidak terjangkau, jadi pilihan
+  IDR tidak lagi diam-diam kembali ke dolar.
+
+### Diperbaiki
+- **Rekam jejak terhadap indeks kosong** bila data saham sudah masuk minggu baru sementara indeksnya belum. Pada data
+  22 Des 2026 ini mengenai IDX, Australia, Hong Kong, Jepang, dan Singapura: kolom "vs indeks", label "Murah, tetapi
+  kalah dari indeks", saringan "Murah + rekam jejak kuat", dan tengok ke belakang laporan keuangan ikut kosong.
+- Jarak dari harga tertinggi 60 hari di tab teknikal salah hitung sejak 3.0.0 (misalnya tertulis −81,7%, seharusnya
+  −45,0%).
+
 ## 3.0.0 — 22 Des 2026
 
 ### Diubah (memutus tautan lama)

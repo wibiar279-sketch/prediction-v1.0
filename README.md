@@ -67,7 +67,8 @@ Tidak ada angka lab yang masuk saringan, skor, putusan, meja risiko, atau AI. Ka
 
 `dist/saham.html` memuat semua pasar. Deret tombol di bawah bilah navigasi memilih pasar; tiap pasar tetap punya indeks
 pembanding, mata uang, dan daftar sahamnya sendiri, dan datanya baru diurai saat pasar itu dibuka. Pasar, saham, dan
-tema terakhir diingat di browser; `?pasar=usa` di alamat membuka pasar tertentu. Sampai versi 2.10 tiap pasar punya
+tema terakhir diingat di browser. Tombol IDR di kepala halaman menampilkan harga dalam rupiah (satu kurs harian untuk
+semua tanggal; persen perubahan dan laporan keuangan tetap menurut mata uang aslinya); `?pasar=usa` di alamat membuka pasar tertentu. Sampai versi 2.10 tiap pasar punya
 berkas sendiri (`saham-<pasar>.html`); berkas-berkas itu sudah tidak dibuat lagi. Halaman saham menjawab tiga pertanyaan secara terpisah:
 
 1. **Harga:** dibanding sejarahnya sendiri, saham ini sedang murah atau mahal? Ukurannya harga dibagi rata-rata 200
@@ -297,7 +298,7 @@ src/
   index.html          kerangka halaman kripto (tempat {{CSP}}, {{CSS}}, {{JS}} diisi saat build)
   saham.html          kerangka halaman saham dan halaman riset kripto (sama, ditambah {{DATA}} dan {{TITLE}})
   styles/             tokens → base → layout → components → charts → sections
-  fonts/              Plus Jakarta Sans, DM Mono (ditanam sebagai base64 saat build)
+  fonts/              Fredoka (judul), Plus Jakarta Sans, DM Mono; ketiganya SIL OFL 1.1 (ditanam sebagai base64 saat build)
   js/
     config.js         semua ambang, alamat, dan tarif di satu tempat
     content/          daftar koin, tesis awal, glosarium, catatan bertanggal

@@ -97,3 +97,10 @@ test('ke depan: sebaran hasil sesudah zona yang sama, tanpa mengintip', () => {
     const flat = { w0: 0, c: Array.from({ length: 800 }, () => 100) }, of = outlook(flat, 52);
     assert.equal(of.zone, 'wajar'); assert.ok(of.n >= OUT_MIN); assert.equal(of.median, 0); assert.equal(of.hit, 0);
 });
+
+test('rekam jejak: tetap terisi saat harga saham sudah masuk minggu baru tetapi indeksnya belum (dan sebaliknya)', () => {
+    const line = (n, g) => Array.from({ length: n }, (_, i) => 100 * g ** i), s = { w0: 1000, c: line(541, 1.002) }, b = { w0: 1000, c: line(540, 1.001) };
+    const want = (1.002 / 1.001) ** 156 - 1;
+    assert.ok(Math.abs(excess(s, b, 156) - want) < 1e-9);
+    assert.ok(Math.abs(excess(b, s, 156) - (1 / (want + 1) - 1)) < 1e-9);
+});

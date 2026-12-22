@@ -10,31 +10,35 @@
     <meta http-equiv="Content-Security-Policy" content="{{CSP}}">
     <meta name="referrer" content="no-referrer">
     <meta name="robots" content="noindex, nofollow">
-    <meta name="color-scheme" content="dark light">
+    <meta name="color-scheme" content="light dark">
+    <meta name="i2-kurs" content="{{KURS}}">
     <style>{{CSS}}</style>
 </head>
-<body data-theme="gelap">
+<body data-theme="anggur">
     <a class="skip" href="#isi">Langsung ke isi</a>
     <div id="live" class="sr" role="status" aria-live="polite"></div>
 
-    <header class="wrap row between wrapf top">
-        <div class="row grow" style="gap:10px">
-            <div class="logo" aria-hidden="true">i2</div>
+    <header class="wrap row between wrapf top" style="gap:12px 20px">
+        <div class="row brand">
+            <div class="logo" aria-hidden="true"><svg width="27" height="27" viewBox="0 0 26 26" fill="none"><path d="M2 15c3-6 5-6 8 0s5 6 8 0 4-5 6-2" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/><circle cx="20" cy="7" r="2.2" fill="#fff"/></svg></div>
             <div class="grow">
-                <h1>i2 <span class="mute" style="font-size:13px;font-weight:500">meja kripto jangka panjang</span></h1>
-                <p class="ink2 small">Pegang 5–10 tahun: patokannya Bitcoin, koin lain harus membuktikan diri</p>
+                <h1>i2 Kripto</h1>
+                <p class="ink2 small">Pegang 5–10 tahun, diukur terhadap Bitcoin</p>
             </div>
         </div>
-        <div class="row wrapf" style="gap:8px">
+{{NAV}}
+        <div class="row wrapf alat">
             <span id="stat" class="chip wait" role="status">Memuat data…</span>
             <button type="button" id="ai-chip" class="chip-btn" aria-haspopup="dialog" title="Buka pengaturan AI: kunci, mode, batas belanja, tes sambungan">AI belum diatur</button>
             <div class="seg" id="cur" role="group" aria-label="Mata uang tampilan">
                 <button type="button" data-cur="usd" title="Tampilkan harga dalam dolar AS">USD</button>
                 <button type="button" data-cur="idr" title="Tampilkan harga dalam rupiah, memakai kurs hari ini">IDR</button>
             </div>
-            <div class="seg" id="themes" role="group" aria-label="Tampilan">
-                <button type="button" data-theme-btn="gelap" title="Tampilan gelap">Gelap</button>
-                <button type="button" data-theme-btn="terang" title="Tampilan terang">Terang</button>
+            <div class="sws" id="themes" role="group" aria-label="Warna tampilan">
+                <button type="button" class="swatch" data-theme-btn="anggur" title="Tema Anggur" aria-label="Tema Anggur" style="--sw:#6b4ee6"></button>
+                <button type="button" class="swatch" data-theme-btn="langit" title="Tema Langit" aria-label="Tema Langit" style="--sw:#2b6fdb"></button>
+                <button type="button" class="swatch" data-theme-btn="mawar" title="Tema Mawar" aria-label="Tema Mawar" style="--sw:#a23e8c"></button>
+                <button type="button" class="swatch" data-theme-btn="malam" title="Tema Malam (gelap)" aria-label="Tema Malam (gelap)" style="--sw:#2a2354"></button>
             </div>
             <button type="button" id="btn-reload" class="icon-btn" title="Muat ulang semua data" aria-label="Muat ulang semua data">
                 <svg id="reload-ico" xmlns="http://www.w3.org/2000/svg" width="17" height="17" fill="none" viewBox="0 0 24 24" stroke="currentColor" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
@@ -48,7 +52,6 @@
     <nav id="nav" class="wrap nav" aria-label="Bagian halaman">
         <a href="#sec-pasar">Ringkasan</a><a href="#sec-koin">Koin</a><a href="#det">Rincian koin</a><a href="#sec-grafik">Grafik</a><a href="#sec-rencana">Rencana beli</a><a href="#sec-risiko">Meja risiko</a><a href="#sec-kor">Korelasi</a><a href="#sec-arus">Makro &amp; dana</a><a href="#sec-lab">Lab kuantum</a><a href="#sec-uji">Uji mundur</a><a href="#sec-ai">Alat AI</a><a href="#sec-tentang">Tentang</a>
     </nav>
-{{NAV}}
 
     <main id="isi">
     <section id="mulai" class="wrap card start mt12" aria-label="Mulai dari sini" hidden></section>

@@ -43,7 +43,7 @@ export function techBlock(a, st, money) {
             ${tile('MACD 12-26-9', m.macd ? (m.hist > 0 ? 'Di atas sinyal' : 'Di bawah sinyal') : '–', m.macd ? MACD[m.macd] + '; ' + cross : cross)}
             ${tile('Hasil 1, 3, 6 bulan', `<span class="${cls(tk.r21)}">${p0(tk.r21)}</span> • <span class="${cls(tk.r63)}">${p0(tk.r63)}</span> • <span class="${cls(tk.r126)}">${p0(tk.r126)}</span>`, `gerak harian rata-rata ${fin(tk.atr) ? nf(tk.atr * 100, 1) + '%' : '–'} dari harga (ATR 14 hari)`)}
         </div>
-        ${rg ? `<p class="ink2 mt8">Rentang 60 hari: <span class="num">${money(rg.lo)}</span> sampai <span class="num">${money(rg.hi)}</span>. Harga sekarang <span class="num">${p1(rg.toLo)}</span> di atas terendahnya dan <span class="num">${p1(-rg.toHi)}</span> dari tertingginya${rg.at === 'dasar' ? ': dekat batas bawah rentang itu' : rg.at === 'puncak' ? ': dekat batas atas rentang itu' : ''}. Batas ini hanya catatan di mana harga pernah berhenti, bukan jaminan.</p>` : ''}
+        ${rg ? `<p class="ink2 mt8">Rentang 60 hari: <span class="num">${money(rg.lo)}</span> sampai <span class="num">${money(rg.hi)}</span>. Harga sekarang <span class="num">${p1(rg.toLo)}</span> di atas terendahnya dan <span class="num">${p1(1 / (1 + rg.toHi) - 1)}</span> dari tertingginya${rg.at === 'dasar' ? ': dekat batas bawah rentang itu' : rg.at === 'puncak' ? ': dekat batas atas rentang itu' : ''}. Batas ini hanya catatan di mana harga pernah berhenti, bukan jaminan.</p>` : ''}
         ${st.d ? `<div class="chart-box mt8"><canvas id="cv-hari" class="chart" role="img" aria-label="Grafik harga harian ${esc(a.code)} ${nf(st.d.c.length)} hari terakhir dengan rata-rata 20 hari; ringkasannya ada di petak di atas"></canvas><div class="tip"></div></div>` : ''}`;
 }
 
@@ -66,14 +66,14 @@ export function flowBlock(a, st) {
 }
 
 // Dua grafik harian: harga dengan rata-rata 20 hari, dan volume bersih kumulatif. `t` (selisih hari dari t0) bisa tidak ada di data lama.
-export function drawDaily(st, money) {
+export function drawDaily(st, money, f = 1, axis = (v) => nf(v, 0)) {
     const d = st.d; if (!d) return;
     const n = d.c.length, xs = d.c.map((_, i) => i), days = Array.isArray(d.t) && d.t.length === n ? d.t.map((o) => d.t0 + o) : null, narrow = window.innerWidth < 640;
     const label = (i) => (days ? dayStr(days[i]) : i === n - 1 ? dayStr(d.t1) : `${nf(n - 1 - i)} hari bursa sebelum ${dayStr(d.t1)}`);
     const xTicks = days ? (() => { const out = []; days.forEach((day, i) => { const m = new Date(day * 864e5).getUTCMonth(); if (i && m !== new Date(days[i - 1] * 864e5).getUTCMonth()) out.push({ x: i, text: dayStr(day).replace(/^\d+ /, '') }); }); return out; })() : [{ x: 0, text: dayStr(d.t0) }, { x: n - 1, text: dayStr(d.t1) }];
     const ma = d.c.map((_, i) => (i < 19 ? null : d.c.slice(i - 19, i + 1).reduce((a, x) => a + x, 0) / 20)), s1 = cssVar('--s1'), s2 = cssVar('--s2');
-    const cvH = $('cv-hari'), cvA = $('cv-arus'), cf = cumFlow(d);
-    if (cvH) plotXY(cvH, { H: narrow ? 210 : 240, xs, padL: 62, padR: 150, series: [{ name: 'Harga harian', color: s1, ys: d.c }, { name: narrow ? 'Rata² 20 hr' : 'Rata-rata 20 hari', color: s2, ys: ma, dash: [6, 4] }], xTicks, yFmt: (v) => money(v).replace(/^[^\d−-]+/, ''), tip: (i) => `<b>${esc(label(i))}</b><br>Harga ${money(d.c[i])}${fin(ma[i]) ? `<br>Rata-rata 20 hari ${money(ma[i])}` : ''}` });
+    const seen = (id) => { const c = $(id); return c && c.clientWidth ? c : null; }, cvH = seen('cv-hari'), cvA = seen('cv-arus'), cf = cumFlow(d);
+    if (cvH) plotXY(cvH, { H: narrow ? 210 : 240, xs, padL: 62, padR: 150, series: [{ name: 'Harga harian', color: s1, ys: d.c.map((x) => x * f) }, { name: narrow ? 'Rata² 20 hr' : 'Rata-rata 20 hari', color: s2, ys: ma.map((x) => (x == null ? null : x * f)), dash: [6, 4] }], xTicks, yFmt: axis, tip: (i) => `<b>${esc(label(i))}</b><br>Harga ${money(d.c[i])}${fin(ma[i]) ? `<br>Rata-rata 20 hari ${money(ma[i])}` : ''}` });
     if (cvA && cf) plotXY(cvA, { H: narrow ? 180 : 200, xs, ref: 0, padL: 62, padR: 150, series: [{ name: 'Volume bersih', color: s1, ys: cf }], xTicks, yFmt: (v) => nf(v * 100, 0) + '%', tip: (i) => `<b>${esc(label(i))}</b><br>Volume bersih kumulatif ${p1(cf[i])} dari seluruh volume jendela ini<br>Harga ${money(d.c[i])}` });
 }
 

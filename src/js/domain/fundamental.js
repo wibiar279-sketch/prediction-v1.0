@@ -105,7 +105,7 @@ export function lookBack(stocks, bench, fundStocks) {
     const g = { lolos: [], campuran: [], lemah: [] }, cheap = { lolos: [], campuran: [], lemah: [] }, spans = [];
     for (const s of stocks) {
         const f = fundStocks[s.code]; if (!f || !Array.isArray(f.fy) || f.fy.length < 3) continue;
-        const past = { cur: f.cur, fy: f.fy.slice(0, -1), ttm: null, bs: null }, L = past.fy[past.fy.length - 1], w = Math.floor((isoDay(L.d) + 3) / 7) + FN.LAG, end = lastW(s);
+        const past = { cur: f.cur, fy: f.fy.slice(0, -1), ttm: null, bs: null }, L = past.fy[past.fy.length - 1], w = Math.floor((isoDay(L.d) + 3) / 7) + FN.LAG, end = Math.min(lastW(s), lastW(bench));
         const key = gradeOf(checks(past, s.sector), past, isoDay(L.d)).key, a = at(s, w), b = at(bench, w), a1 = at(s, end), b1 = at(bench, end);
         if (!g[key] || !(a > 0) || !(b > 0) || !(a1 > 0) || !(b1 > 0) || end - w < 26) continue;
         const x = a1 / a / (b1 / b) - 1, p = pctlSeries(s.c)[w - s.w0];   // p: seberapa murah PADA minggu itu, dari data sampai minggu itu saja

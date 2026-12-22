@@ -10,9 +10,10 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const src = (...p) => path.join(ROOT, 'src', ...p);
 
 // Urutan berkas gaya = urutan kaskade.
-export const STYLES = ['tokens.css', 'base.css', 'layout.css', 'components.css', 'charts.css', 'sections.css'];
+export const STYLES = ['tokens.css', 'base.css', 'layout.css', 'components.css', 'charts.css', 'sections.css', 'desk.css'];
 export const FONTS = [
     { family: 'Plus Jakarta Sans', weight: '200 800', file: 'PlusJakartaSans.woff2' },
+    { family: 'Fredoka', weight: '300 700', file: 'Fredoka.woff2' },
     { family: 'DM Mono', weight: '400', file: 'DMMono-400.woff2' },
     { family: 'DM Mono', weight: '500', file: 'DMMono-500.woff2' },
 ];
@@ -52,16 +53,16 @@ function fill(tpl, parts) {
 const escHtml = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 // Deret tombol antarhalaman. Ada tiga halaman: meja kripto langsung (index.html), semua pasar saham dalam satu berkas (saham.html),
 //  dan riset kripto (kripto.html). Tombol hanya dibuat untuk halaman yang memang dibangun; tombol bekerja bila berkasnya sefolder.
-const PAGES = [['index', 'index.html', 'Kripto: meja langsung'], ['saham', 'saham.html', 'Saham: semua pasar'], ['kripto', 'kripto.html', 'Kripto: riset']];
+const PAGES = [['index', 'index.html', 'Kripto langsung'], ['saham', 'saham.html', 'Saham dunia'], ['kripto', 'kripto.html', 'Riset kripto']];
 function pageNav(have, self) {
     const list = PAGES.filter(([id]) => id === 'index' || have.includes(id));
     if (list.length < 2) return '';
-    return '    <nav id="hal" class="wrap pasar" aria-label="Halaman lain"><span>Halaman</span>' + list.map(([id, href, label]) => `<a href="${href}"${id === self ? ' class="on" aria-current="page"' : ''}>${escHtml(label)}</a>`).join('') + '</nav>';
+    return '        <nav id="hal" class="hal" aria-label="Halaman lain">' + list.map(([id, href, label]) => `<a href="${href}"${id === self ? ' class="on" aria-current="page"' : ''}>${escHtml(label)}</a>`).join('') + '</nav>';
 }
 
-export async function buildHtml({ minify = true, pages = [] } = {}) {
+export async function buildHtml({ minify = true, pages = [], kurs = '' } = {}) {
     const code = await bundle(src('js', 'main.js'), minify), css = await styles(minify);
-    const html = fill(await readFile(src('index.html'), 'utf8'), { CSP: cspOf(code, CONNECT.join(' ')), NAV: pageNav(pages, 'index'), CSS: css, JS: code });
+    const html = fill(await readFile(src('index.html'), 'utf8'), { CSP: cspOf(code, CONNECT.join(' ')), KURS: escHtml(kurs), NAV: pageNav(pages, 'index'), CSS: css, JS: code });
     return { html, bytes: { js: code.length, css: css.length, html: html.length } };
 }
 
@@ -104,8 +105,10 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     // Urutan pasar: IDX dulu (pasar asal pemakainya), lalu menurut abjad nama.
     all.sort((x, y) => (y.market === 'idx') - (x.market === 'idx') || String(x.short).localeCompare(String(y.short), 'id'));
     const stocks = all.filter((d) => d.kind !== 'kripto'), coins = all.filter((d) => d.kind === 'kripto');
+    // Kurs cadangan untuk meja kripto langsung: kurs dolar ke rupiah harian dari data pasar kripto (lihat tools/market/fetch.mjs).
+    const fx = (coins[0] || all.find((d) => d.currency === 'USD') || {}).idr, kurs = fx && fx.rate > 0 ? fx.rate + '|' + new Date(fx.day * 864e5).toISOString().slice(0, 10) : '';
     const pages = [...(stocks.length ? ['saham'] : []), ...(coins.length ? ['kripto'] : [])];
-    const { html, bytes } = await buildHtml({ minify, pages });
+    const { html, bytes } = await buildHtml({ minify, pages, kurs });
     await writeFile(dist('index.html'), html);
     console.log(`dist/index.html  ${kb(bytes.html)}  (js ${kb(bytes.js)}, css+huruf ${kb(bytes.css)})`);
     for (const [page, list] of [['saham', stocks], ['kripto', coins]]) {

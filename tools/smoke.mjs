@@ -96,11 +96,11 @@ await snap('#det', 'rantai-nilai');
 // tiap tab rincian harus bisa dibuka tanpa galat
 for (let i = 0; i < tabs; i++) { await page.locator('#det [role=tab]').nth(i).click(); await page.waitForTimeout(150); }
 
-// 5. Tampilan terang, lalu uji diri bawaan halaman
-if (shots) await page.screenshot({ path: path.join(shots, 'halaman-gelap.png'), fullPage: true });
-await page.locator('#themes [data-theme-btn="terang"]').click(); await page.waitForTimeout(400);
-if (await page.evaluate(() => document.body.getAttribute('data-theme')) !== 'terang') fails.push('Tampilan terang tidak aktif');
-if (shots) { await snap('#sec-grafik + section', 'grafik-terang'); await snap('#sec-risiko + section', 'risiko-terang'); await snap('#sec-lab + section', 'lab-terang'); await page.screenshot({ path: path.join(shots, 'halaman-terang.png'), fullPage: true }); }
+// 5. Ganti tema, lalu uji diri bawaan halaman
+if (shots) await page.screenshot({ path: path.join(shots, 'halaman-anggur.png'), fullPage: true });
+await page.locator('#themes [data-theme-btn="malam"]').click(); await page.waitForTimeout(400);
+if (await page.evaluate(() => document.body.getAttribute('data-theme')) !== 'malam') fails.push('Tema malam tidak aktif');
+if (shots) { await snap('#sec-grafik + section', 'grafik-malam'); await snap('#sec-risiko + section', 'risiko-malam'); await snap('#sec-lab + section', 'lab-malam'); await page.screenshot({ path: path.join(shots, 'halaman-malam.png'), fullPage: true }); }
 await page.evaluate(() => { document.querySelectorAll('details').forEach((d) => { d.open = true; }); });
 await page.locator('#test-go').click();
 await page.waitForFunction(() => /\d+ dari \d+ uji/.test(document.querySelector('#test').textContent), null, { timeout: 60000 }).catch(() => fails.push('Uji diri tidak selesai'));

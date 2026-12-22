@@ -4,7 +4,7 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { DAY, JUMP, dailyStats, dailyTail, despike, despikeWeekly, flagsOf, flow, parseChart, technical, toWeekly } from './lib.mjs';
+import { DAY, JUMP, dailyStats, dailyTail, despike, despikeWeekly, flagsOf, flow, parseChart, sig, technical, toWeekly } from './lib.mjs';
 
 const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const YEARS = 20, PAUSE = 400, TRIES = 3, MIN_OK = 0.6;
@@ -62,14 +62,26 @@ for (const t of profile.tickers) {
 const okShare = stocks.length / profile.tickers.length;
 if (okShare < MIN_OK) { note('error', 'Terlalu banyak saham gagal', `${failed.length} dari ${profile.tickers.length} gagal (${failed.slice(0, 5).map((f) => f.code + ': ' + f.error).join('; ')}). Berkas data lama tidak diubah.`); process.exit(1); }
 
+// Kurs ke rupiah, hanya untuk TAMPILAN (tombol IDR): 1 satuan mata uang harga = berapa rupiah. Pence (GBX) = seperseratus pound.
+//  Gagal mengambil kurs tidak menggagalkan data harga: kurs terakhir yang baik dipakai lagi, dan halaman menulis tanggalnya.
+const file = path.join(ROOT, 'data', id + '.json');
+let old = null; try { old = JSON.parse(await readFile(file, 'utf8')); } catch { /* belum ada */ }
+let idr = null;
+if (profile.currency !== 'IDR') {
+    const from = profile.currency === 'GBX' ? 'GBP' : profile.currency, k = profile.currency === 'GBX' ? 0.01 : 1;
+    try {
+        const d = await chart(from + 'IDR=X', now - 14 * DAY, now), last = d.rows[d.rows.length - 1];
+        if (!last || !(last.c > 0) || (d.currency && d.currency !== 'IDR')) throw new Error('kurs tidak terbaca');
+        idr = { rate: sig(last.c * k), day: last.day };
+    } catch (e) { idr = (old && old.idr) || null; note('warning', 'Kurs rupiah gagal diambil', `${profile.short}: ${e.message}. ${idr ? 'Memakai kurs terakhir.' : 'Tombol IDR tidak akan aktif.'}`); }
+}
+
 const body = {
-    v: 1, market: profile.id, short: profile.short, name: profile.name, ...(profile.kind ? { kind: profile.kind } : {}), currency: profile.currency, universe: profile.universe,
+    v: 1, market: profile.id, short: profile.short, name: profile.name, ...(profile.kind ? { kind: profile.kind } : {}), currency: profile.currency, ...(idr ? { idr } : {}), universe: profile.universe,
     source: 'Yahoo Finance (titik data tidak resmi)', lastDay: bStats.lastDay,
     bench: { symbol: B.symbol, name: B.name, ...(B.note ? { note: B.note } : {}), w0: bW.w0, c: bW.c, last: bStats.last, ...extras(bRows) },
     stocks, failed,
 };
-const file = path.join(ROOT, 'data', id + '.json');
-let old = null; try { old = JSON.parse(await readFile(file, 'utf8')); } catch { /* belum ada */ }
 const same = old && JSON.stringify({ ...old, fetchedAt: 0 }) === JSON.stringify({ ...body, fetchedAt: 0 });
 if (!same) { await mkdir(path.dirname(file), { recursive: true }); await writeFile(file, JSON.stringify({ ...body, fetchedAt: new Date().toISOString() }) + '\n'); }
 

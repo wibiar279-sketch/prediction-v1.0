@@ -53,7 +53,7 @@ export function renderMarket(now, rows) {
     const nL = rows.filter((r) => r.A.status === 'lolos').length, nG = rows.filter((r) => r.A.status === 'gugur').length;
     const m90 = sa && fin(sa.m90) ? sa.m90 : null, w90 = m90 == null ? 0 : clamp(Math.abs(m90) / 0.10, 0, 1) * 50;
     setHtml('mk',
-        '<div class="lead"><div class="grow"><div class="small mute b">Bitcoin dari puncaknya</div><div style="font-size:21px;font-weight:700;line-height:1.2">' + (b ? '<span class="num">' + pct(b.dd, 0) + '</span> • ' : '') + title + '</div>'
+        '<div class="lead"><div class="grow"><div class="small mute b">Bitcoin dari puncaknya</div><div class="big">' + (b ? '<span class="num">' + pct(b.dd, 0) + '</span> • ' : '') + title + '</div>'
         + '<div class="scale" role="img" aria-label="' + (b ? 'Bitcoin ' + pct(b.dd, 0) + ' dari puncak, pada skala nol sampai minus 85 persen' : 'Belum ada data') + '"><span style="left:' + (35 / 85 * 100).toFixed(1) + '%">−35%</span><span style="left:' + (70 / 85 * 100).toFixed(1) + '%">−70%</span><b style="left:' + (35 / 85 * 100).toFixed(1) + '%"></b><b style="left:' + (70 / 85 * 100).toFixed(1) + '%"></b>'
         + (b ? '<i style="width:' + (fr * 100).toFixed(1) + '%;background:' + col + '"></i><em style="left:' + (fr * 100).toFixed(1) + '%;border-color:' + col + '"></em>' : '') + '</div>'
         + '<div class="small ink2 mt8">' + (b ? 'puncak ' + mny(b.ath) + ' (' + blnTh(b.athT) + '), ' + nf((now - b.athT) / DAY, 0) + ' hari lalu • dasar siklus-siklus lalu: −75% sampai −84%' : 'riwayat harga belum masuk') + '</div></div></div>'

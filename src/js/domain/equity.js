@@ -17,7 +17,9 @@ export function quantile(sorted, q) { if (!sorted.length) return null; const p =
 
 export function ret(s, weeks, wEnd = lastW(s)) { const a = at(s, wEnd - weeks), b = at(s, wEnd); return a > 0 && b > 0 ? b / a - 1 : null; }
 // Selisih terhadap pembanding, secara nisbah: +10% berarti uang di saham ini jadi 1,10× uang di indeks pada rentang yang sama.
-export function excess(s, b, weeks, wEnd = lastW(s)) { const rs = ret(s, weeks, wEnd), rb = ret(b, weeks, wEnd); return rs == null || rb == null ? null : (1 + rs) / (1 + rb) - 1; }
+// Akhir rentang bawaan = minggu terakhir yang ADA DI KEDUA seri: di awal minggu harga saham sering sudah masuk minggu baru sementara indeksnya
+//  belum (atau sebaliknya), dan tanpa ini seluruh perbandingan menjadi kosong.
+export function excess(s, b, weeks, wEnd = Math.min(lastW(s), lastW(b))) { const rs = ret(s, weeks, wEnd), rb = ret(b, weeks, wEnd); return rs == null || rb == null ? null : (1 + rs) / (1 + rb) - 1; }
 
 export function fromPeak(s) {
     let peak = 0, peakW = s.w0;
