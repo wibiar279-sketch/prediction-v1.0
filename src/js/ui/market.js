@@ -81,8 +81,8 @@ export function renderPicks(now, rows) {
         const c = r.c, mk = S.mk[c.sym], d = dataOf(c.sym, now), dd = ddOf(d), h = d.hist && d.hist.ks ? d.hist : null, vb = vsBtc(relOf(c.sym));
         return '<button type="button" class="pick' + (c.sym === S.sel ? ' sel' : '') + '" data-sym="' + esc(c.sym) + '" aria-label="Buka ' + esc(c.name) + '">'
             + '<div class="row between"><span class="name">' + esc(c.sym) + '</span>' + (dd != null ? '<span class="chip ' + (dd <= -0.5 ? 'no' : 'wait') + '">' + pct(dd, 0) + ' dari puncak</span>' : '') + '</div>'
-            + '<div class="small mute" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis">' + esc(c.name) + ' • ' + esc(c.sek || '') + '</div>'
-            + '<div class="row between mt8" style="align-items:flex-end"><div><div class="num b" style="font-size:15px">' + (mk ? mny(mk.price) : h ? mny(h.px) : '–') + '</div><div class="small mute num">' + (mk && mk.cap ? mnyShort(mk.cap) : '') + '</div></div><div>' + spark(h, 92, 32) + '</div></div>'
+            + '<div class="small mute" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis" title="' + esc(c.name) + ' • ' + esc(c.sek || '') + '">' + esc(c.name) + ' • ' + esc(c.sek || '') + '</div>'
+            + spark(h) + '<div class="row between mt4" style="align-items:baseline"><span class="num b">' + (mk ? mny(mk.price) : h ? mny(h.px) : '–') + '</span><span class="small mute num">' + (mk && mk.cap ? mnyShort(mk.cap) : '') + '</span></div>'
             + mini('Daya tahan', r.A.surv, 'bg-up') + mini('Ruang naik', r.A.up, 'bg-info') + '<div class="mt8">' + vbChip(vb) + '</div></button>';
     }).join(''));
 }

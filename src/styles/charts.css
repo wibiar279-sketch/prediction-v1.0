@@ -12,7 +12,6 @@ canvas#pc { cursor: crosshair; touch-action: pan-y; }
 .pc-ohlc b { font-weight: 500; color: var(--ink); }
 .pc-ohlc .sw { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 4px; vertical-align: baseline; }
 .pc-read { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.pc-read .tile .v { font-family: var(--mono); font-weight: 500; }
 .tools { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
 .tool { border: 1px solid var(--line); background: var(--card); color: var(--ink2); font-weight: 600; font-size: 12px; padding: 3px 9px; border-radius: var(--r-ctl); min-height: 26px; display: inline-flex; align-items: center; gap: 6px; }
 .tool:hover { color: var(--ink); border-color: var(--axis); } .tool[aria-pressed="true"] { background: var(--accent-bg); border-color: var(--accent-line); color: var(--accent-ink); }
@@ -24,7 +23,6 @@ canvas#pc { cursor: crosshair; touch-action: pan-y; }
 .hb > .t.neg > i { right: 0; border-radius: 4px 0 0 4px; }
 .hb .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .hb .val { text-align: right; }
 .kpis { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); } @media (min-width: 720px) { .kpis { grid-template-columns: repeat(3, minmax(0, 1fr)); } } @media (min-width: 1180px) { .kpis { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-.kpis .tile .v { font-family: var(--mono); font-weight: 500; font-size: 18px; }
 /* batang menyimpang dari nol (arus ETF): garis tengah = nol, kanan = masuk, kiri = keluar */
 .hbar { display: grid; grid-template-columns: 62px minmax(0, 1fr) 62px; gap: 6px; align-items: center; font-size: 12px; margin-top: 5px; } .hbar > div { position: relative; height: 10px; }
 .hbar > div::before { content: ''; position: absolute; left: 50%; top: -2px; bottom: -2px; border-left: 1px solid var(--axis); } .hbar > div > i { position: absolute; top: 0; bottom: 0; border-radius: 3px; }

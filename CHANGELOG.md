@@ -1,5 +1,21 @@
 # Riwayat perubahan
 
+## 3.1.1 — 22 Des 2026
+
+Pemeriksaan tampilan menyeluruh: 288 keadaan (3 halaman, 10 pasar, 4 tema, layar 1366 dan 390 piksel, semua tab).
+
+### Diperbaiki
+- Tanda putih di lencana ikon (✓, !, i, 1–3) sulit dibaca, terutama di tema Malam: latarnya kini lebih pekat.
+- Tema Malam: tab dan tombol yang sedang aktif lebih gelap daripada wadahnya, sehingga pilihan tidak terlihat.
+- Halaman kripto langsung: grafik mini keluar dari kartu bila harga rupiahnya panjang; kolom "vs BTC" terpotong di daftar
+  pantau (nilai pasar kini ditulis di bawah harga); nama koin di Peta tertimpa lingkaran koin lain.
+- Tabel laporan keuangan terpotong di layar 1280–1440 piksel: mata uang kini ditulis sekali di kepala tabel.
+- Nama perusahaan di kartu sorotan terpotong; di HP, tabel uji tekanan dan tabel laporan keuangan terpotong.
+
+### Diubah
+- Daftar koin menempel di layar selama rincian di sebelahnya digulir, jadi tidak ada lagi kolom kosong yang panjang.
+- Angka besar di panel grafik, meja risiko, dan korelasi memakai huruf judul yang sama dengan bagian lain.
+
 ## 3.1.0 — 22 Des 2026
 
 ### Diubah
