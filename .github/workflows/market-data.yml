@@ -5,7 +5,8 @@ name: Data pasar saham
 on:
   schedule:
     # 11.23 UTC = 18.23 WIB: bursa Jakarta sudah tutup dan bursa AS belum buka, jadi batang harga terakhir kedua pasar sudah final.
-    - cron: '23 11 * * 1-5'
+    # Sabtu ikut: penutupan Jumat di Eropa dan Amerika baru final sesudah jadwal Jumat lewat; tanpa Sabtu ia baru masuk Senin malam.
+    - cron: '23 11 * * 1-6'
   workflow_dispatch:
   push:
     paths:

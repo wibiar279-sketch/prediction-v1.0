@@ -129,7 +129,16 @@ test('satu riset: ditolak, terpotong, atau tidak menyimpan berakhir tanpa hasil;
     await assert.rejects(run([new Error('401 kunci salah')]), /401/);
 });
 
+test('permintaan bermasukan panjang dicatat terpisah, supaya biayanya tidak ditaksir terlalu rendah', async () => {
+    const big = { input_tokens: 150000, output_tokens: 3000 }, paused = { stop_reason: 'pause_turn', usage, content: [] };
+    const r = await research(fake([paused, { stop_reason: 'tool_use', model: 'm', usage: big, content: [{ type: 'tool_use', id: 't', name: 'simpan_laporan', input: good }] }]), cfg, { system: 'S', user: 'U' });
+    assert.deepEqual(r.usage, { in: 151000, out: 3200, search: 2, big: { in: 150000, out: 3000 } });
+});
+
 test('perkiraan biaya menurut harga daftar', () => {
     assert.ok(Math.abs(costOf({ in: 1e6, out: 1e5, search: 10 }, 'claude-opus-5-5') - 6.1) < 1e-9);
     assert.equal(costOf({ in: 1, out: 1, search: 1 }, 'model-lain'), null);
+    // Haiku 5.5: US$0,10/0,50 sampai 100 ribu token masuk per permintaan, US$0,50/2,50 di atasnya.
+    assert.ok(Math.abs(costOf({ in: 80000, out: 4000, search: 5 }, 'claude-haiku-5-5') - 0.06) < 1e-9);
+    assert.ok(Math.abs(costOf({ in: 280000, out: 8000, search: 0, big: { in: 200000, out: 4000 } }, 'claude-haiku-5-5') - (0.008 + 0.002 + 0.1 + 0.01)) < 1e-9);
 });
