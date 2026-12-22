@@ -266,14 +266,18 @@ bisa dinilai" sampai ada sedikitnya 20 ramalan yang jatuh tempo.
 
 Tanpa secret itu alurnya tetap berjalan, menulis "belum ada kunci", dan selesai tanpa biaya.
 
-Setelan di `agent/config.json`: `model` (bawaan `claude-opus-5-5`; `claude-sonnet-5-5` dan `claude-haiku-5-5` juga bisa), `maxPerRun` (bawaan 4 target per jalan),
-`searchesPerItem` (5), `staleDays` (catatan lebih muda dari ini tidak diriset ulang; 14), `markets`, dan `watch` (kode
-yang selalu didahulukan per pasar).
+Setelan di `agent/config.json`: `model` (sekarang `claude-haiku-5-5`, pilihan pemilik repo; `claude-sonnet-5-5` dan
+`claude-opus-5-5` juga bisa), `maxPerRun` (4 target per jalan), `searchesPerItem` (5), `staleDays` (catatan lebih muda
+dari ini tidak diriset ulang; 14), `markets`, dan `watch` (kode yang selalu didahulukan per pasar).
 
-**Biaya (taksiran, bukan tagihan):** sekitar US$0,4–0,5 per target dengan setelan bawaan, jadi kira-kira US$30–40 per
-bulan untuk 4 target tiap hari kerja. Angka sebenarnya tergantung panjang hasil pencarian; tiap jalan menulis pemakaian
-token dan taksiran biayanya di ringkasan alur. Menurunkan `maxPerRun` atau mengganti `model` menurunkannya: dengan
-hitungan kasar yang sama, Sonnet 5.5 sekitar US$19–23 dan Haiku 5.5 sekitar US$5 per bulan.
+**Biaya (taksiran, bukan tagihan):** dengan Haiku 5.5 sekitar US$0,06 per target, hampir semuanya biaya pencarian web
+(5 pencarian × US$0,01), jadi kira-kira US$5 per bulan untuk 4 target tiap hari kerja. Angka sebenarnya tergantung
+panjang hasil pencarian; tiap jalan menulis pemakaian token dan taksiran biayanya di ringkasan alur. Dengan hitungan
+kasar yang sama, Sonnet 5.5 sekitar US$19–23 dan Opus 5.5 sekitar US$30–40 per bulan.
+
+**Harga yang dibayar untuk model hemat:** Haiku lebih mungkin salah membaca atau salah merangkum sumber. Kesalahan itu
+tidak terlihat di tagihan; yang terlihat hanya rapor ramalan di bagian "Agen" setelah 13 minggu. Buka tautan sumber
+sebelum mempercayai sebuah butir.
 
 Panduan pemakaian bergambar: `docs/i2-cara-pakai.pptx`.
 

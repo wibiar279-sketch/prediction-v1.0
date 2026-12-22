@@ -26,8 +26,9 @@
   Brier lawan 0,25) dan ditampilkan di bagian "Agen".
 - `docs/i2-cara-pakai.pptx`: panduan pemakaian 16 salindia dengan tangkapan layar halaman (langkah membaca halaman
   saham, arti tiap label, catatan agen, model AI yang dipakai, cara menyalakan agen).
-- Agen bisa memakai `claude-sonnet-5-5` atau `claude-haiku-5-5` lewat `agent/config.json`; parameter model cadangan
-  hanya dikirim ke model yang mendukungnya.
+- Model agen disetel ke `claude-haiku-5-5` (pilihan pemilik repo; taksiran sekitar US$5 per bulan). `claude-sonnet-5-5`
+  dan `claude-opus-5-5` tetap bisa dipakai lewat `agent/config.json`; parameter model cadangan hanya dikirim ke model
+  yang mendukungnya.
 - Uji: 21 uji unit baru (teknikal, log ramalan, agen dengan klien tiruan), uji asap halaman untuk dua pasar dalam satu
   berkas, data harian, catatan agen (termasuk teks dan alamat berbahaya), dan mode kripto.
 
@@ -39,6 +40,7 @@
 ### Batasan yang diketahui
 - **Agen belum pernah dijalankan terhadap API sungguhan** (hanya klien tiruan). Biaya yang ditulis di README adalah
   taksiran.
+- Model hemat lebih mungkin salah merangkum sumber; itu baru terlihat di rapor ramalan setelah 13 minggu.
 - Ambang teknikal dan jejak arus adalah kebiasaan umum dan belum diuji mundur. Jejak arus tidak bisa menunjukkan siapa
   yang membeli atau menjual.
 - Uji mundur halaman kripto berisi sedikit pengamatan (sejarah pendek, hanya koin yang masih hidup).
