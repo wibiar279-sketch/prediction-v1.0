@@ -11,7 +11,7 @@ i2: tiga halaman HTML mandiri untuk investor perorangan yang memegang aset berta
 |---|---|---|
 | `dist/index.html` "Kripto langsung" | 31 koin, grafik detik–minggu, risiko, lab kuantum | Diambil browser saat dibuka |
 | `dist/saham.html` "Saham dunia" | Sepuluh bursa dalam satu berkas | Ditanam di berkas; diperbarui GitHub Actions |
-| `dist/kripto.html` "Riset kripto" | 28 koin dengan mesin halaman saham | Ditanam di berkas; diperbarui GitHub Actions |
+| `dist/kripto.html` "Riset kripto" | 28 koin dengan mesin halaman saham + harga langsung | Data harian ditanam (GitHub Actions); harga langsung dari Binance/CoinGecko |
 
 Situs: https://wibiar279-sketch.github.io/prediction-v1.0/ (terbit sendiri tiap `main` berubah).
 
@@ -45,8 +45,9 @@ npm run smoke:saham
 
 - `dist/` ikut di-commit dan CI menolak bila berbeda dari hasil build. Jalankan `npm run build` sebelum commit.
 - Aturan lapisan: `config/content → core → domain/quantum/risk → data → ai → ui → main/saham` (`npm run layers`).
-- Alamat jaringan baru untuk halaman ditambahkan ke daftar `CONNECT` di `build.mjs` (CSP). Halaman saham dan riset
-  kripto sengaja `connect-src 'none'`.
+- Alamat jaringan baru didaftarkan di `build.mjs` (CSP): `CONNECT` untuk Kripto langsung, `LIVE` untuk Riset kripto. Halaman
+  saham sengaja `connect-src 'none'` dan tidak memuat kode jaringan: titik masuknya `saham.js`, bukan `kripto.js`.
+- Harga langsung hanya menimpa angka harga (`ui/live.js`). Zona, skor, dan grafik tetap dari penutupan harian.
 
 ## Jebakan yang sudah pernah kena
 
@@ -57,8 +58,8 @@ npm run smoke:saham
 - **Jadwal GitHub terlambat berjam-jam.** Cron 18.23 WIB nyatanya mulai sekitar 01.00 WIB pada 22 dan 23 Des 2026.
 - **Sumber harga mengosongkan penutupan kemarin sesudah tengah malam waktu bursa**, sampai kira-kira 09.30 WIB. Sudah
   ditangani di `parseChart` (`tools/market/lib.mjs`); jangan disederhanakan tanpa membaca ujinya.
-  **Belum tertangani:** bila sesi berikutnya sudah buka saat penutupan kemarin masih kosong. Itu terjadi pada AS dan Kanada
-  di pengambilan 24 Des 2026 pukul 01.00 WIB: datanya tertinggal sehari (tidak salah, hanya tua).
+  Bila sesi berikutnya sudah buka saat penutupan kemarin masih kosong, hari itu tidak terbaca; pengambilan kedua (04.37 WIB)
+  ada untuk menutup kasus itu pada AS dan Kanada. Jangan dihapus sebagai "ganda".
 - **Teks jadwal di halaman diikat uji ke cron** (`tests/workflows.test.mjs`, `SCHED` di `src/js/config.js`).
 - Sumber harga, Binance, dan CoinGecko biasanya tidak terjangkau dari lingkungan pengembangan. Uji memakai jaringan
   tiruan; yang belum diuji langsung ditulis sebagai belum diuji.

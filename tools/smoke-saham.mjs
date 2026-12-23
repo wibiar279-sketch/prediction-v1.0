@@ -1,5 +1,6 @@
 // Uji asap halaman saham dan halaman riset kripto: build dari data tiruan, buka di Chromium (layar lebar dan ponsel), periksa bahwa halaman
-//  hidup tanpa jaringan: satu pasar, dua pasar dalam satu berkas, laporan keuangan, data harian + catatan agen, dan mode kripto.
+//  hidup tanpa jaringan: satu pasar, dua pasar dalam satu berkas, laporan keuangan, data harian + catatan agen, dan mode kripto. Harga langsung
+//  kripto diuji dengan Binance dan CoinGecko tiruan.
 //  Jalankan: node tools/smoke-saham.mjs
 import { createRequire } from 'node:module';
 import fs from 'node:fs';
@@ -19,68 +20,72 @@ const fails = [], check = (ok, what) => { if (!ok) fails.push(what); };
 const detail = async (page) => { let all = ''; for (const k of await page.locator('#det [data-tab]').evaluateAll((b) => b.map((x) => x.dataset.tab))) { await page.locator(`#det [data-tab="${k}"]`).click(); all += (await page.locator('#det').innerText()) + '\n'; } await page.locator('#det [data-tab="harga"]').click(); return all; };
 const inkOf = (page, ids) => page.evaluate((ids) => ids.map((id) => { const c = document.getElementById(id); if (!c || !c.clientWidth) return 0; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }), ids);
 const browser = await chromium.launch();
-for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], ['ponsel', { width: 390, height: 844 }]]) {
-    const ctx = await browser.newContext({ viewport }), page = await ctx.newPage(), errs = [], reqs = [];
-    page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-    page.on('pageerror', (e) => errs.push(String(e && e.message)));
-    page.on('request', (r) => { if (!/^(file|data):/.test(r.url())) reqs.push(r.url()); });
-    await page.goto(pathToFileURL(file).href);
-    const t = (sel) => page.locator(sel).innerText();
-    check((await page.locator('#tbl tbody tr').count()) === data.stocks.length, `${label}: jumlah baris tabel tidak sama dengan jumlah saham`);
-    check(/Berkas ini potret/.test(await t('#auto')) && /WIB/.test(await t('#auto')) && /Agen AI belum menyala/.test(await t('#auto')) && /Senin–Jumat 19\.41 WIB \(GitHub sering terlambat/.test(await t('#agen')), `${label}: status pembaruan dan agen di kepala halaman salah`);
-    check((await page.locator('#pasar').isHidden()) && /Agen belum menyala/.test(await t('#agen')) && /Riwayat hariannya belum cukup[\s\S]*bukan data broker/i.test(await detail(page)), `${label}: tanpa data harian dan tanpa agen, halaman tidak mengatakannya`);
-    check(/Data per \d+ \w+ \d{4}/.test(await t('#stat')), `${label}: tanggal data tidak tampil`);
-    check(/Indeks Uji/.test(await t('#ring')), `${label}: ringkasan pasar kosong`);
-    check(/Riwayat terlalu pendek/.test(await page.locator('#tbl').textContent()), `${label}: saham berriwayat pendek tidak ditandai`);
-    check((await page.locator('#tbl .chip.wrn', { hasText: 'data ?' }).count()) === 1, `${label}: tanda mutu data tidak tampil tepat sekali`);
-    await page.locator('#tbl [data-code="CCCC"] .symb').click();
-    check(/CCCC/.test(await t('#det h2')), `${label}: klik baris tidak membuka rincian`);
-    check(/mengalahkan indeks/.test(await t('#det')), `${label}: rekam jejak CCCC tidak terbaca`);
-    const ink = () => inkOf(page, ['cv-harga', 'cv-rel']);
-    check((await ink()).every((n) => n > 2000), `${label}: grafik kosong`);
-    await page.locator('#det [data-range="0"]').click();
-    check((await page.locator('#det [data-range="0"].on').count()) === 1 && (await ink()).every((n) => n > 2000), `${label}: tombol rentang tidak bekerja`);
-    await page.locator('#tbl [data-code="EEEE"] .symb').click();
-    check(/tidak ikut uji mundur/.test(await t('#det')), `${label}: peringatan lompatan harga tidak tampil di rincian`);
-    // Dividen: CCCC = triwulanan, naik tiap tahun, satu dividen khusus; DDDD dan lainnya memakai dua pembagian tahunan bawaan.
-    await page.locator('#sort [data-sort="dividen"]').click();
-    check((await page.locator('#tbl th.dvc').isVisible()) && !(await page.locator('#tbl th.posc').isVisible()) && /\d%[\s\S]*Rp[\d.,]+ • 5×[\s\S]*khusus/.test(await t('#tbl tr[data-code="CCCC"] td.dvc')), `${label}: kolom dividen tidak memuat persen, nominal, dan jumlah pembagian`);
-    await page.locator('#tbl [data-code="CCCC"] .symb').click(); await page.locator('#det [data-tab="div"]').click();
-    const dv = await t('#det');
-    check(/Membagi dividen 4 kali setahun/.test(dv) && /Rp500 \(ex-date/.test(dv) && /Tanpa itu, dividen 12 bulannya Rp114/.test(dv) && /Berikutnya menurut pola/.test(dv) && /bukan jadwal resmi/.test(dv) && /\+10% per tahun/.test(dv) && /stock split \(5:1/.test(dv) && /Ex-date bukan tanggal bayar/.test(dv), `${label}: tab Dividen CCCC tidak lengkap`);
-    check((await page.locator('#det .dvb .dvy').count()) === 12 && (await page.locator('#det .dvb i.odd').count()) === 1, `${label}: batang dividen salah`);
-    await page.locator('#det .dvb .dvy').last().hover(); check(/berjalan/.test(await t('#det .dvb + .tip')) && /janggal/.test(await t('#det .dvb + .tip')), `${label}: keterangan batang dividen tidak muncul`);
-    await page.locator('#det [data-tab="harga"]').click(); check(!(await page.locator('#det .dvb').isVisible()), `${label}: tab Dividen tidak tertutup`);
-    await page.locator('#tbl [data-code="EEEE"] .symb').click();
-    await page.locator('#sort [data-sort="abjad"]').click();
-    check((await page.locator('#tbl tbody tr').first().getAttribute('data-code')) === 'AAAA', `${label}: urutan A–Z salah`);
-    await page.locator('#f-sektor').selectOption('Energi');
-    check((await page.locator('#tbl tbody tr').count()) === 2, `${label}: saringan sektor salah`);
-    check(JSON.stringify(await page.locator('#f-saring option').evaluateAll((o) => o.map((x) => x.value))) === '["","murah","murah-kuat"]' && (await page.locator('#saring-note').isHidden()), `${label}: tanpa laporan keuangan, saringan gabungan menawarkan pilihan yang butuh laporan`);
-    await page.locator('#f-sektor').selectOption('');
-    await page.locator('#f-saring').selectOption('murah');
-    check((await page.locator('#tbl tbody tr.coin').count()) === 1 && /1 dari 5 saham/.test(await t('#tbl-sub')) && /bukan daftar beli/.test(await t('#saring-note')), `${label}: saringan “Murah” salah`);
-    await page.locator('#saring-note button[data-sieve=""]').click();
-    check((await page.locator('#tbl tbody tr.coin').count()) === data.stocks.length && (await page.locator('#saring-note').isHidden()), `${label}: “Tampilkan semua” tidak menghapus saringan`);
-    await page.locator('#f-sektor').selectOption('Energi');
-    check((await page.locator('#sort-lap').isHidden()) && /tidak membaca laporan keuangan/.test(await page.locator('#base-sum').innerText()) && !(await page.locator('#lap').count()), `${label}: tanpa data laporan keuangan, halaman tidak kembali ke mode harga saja`);
-    check(/Klaim 1/.test(await t('#uji')) && /Klaim 2/.test(await t('#uji')) && /EEEE/.test(await t('#uji')), `${label}: uji mundur tidak lengkap`);
-    const wide = () => page.locator('#tbl th.x').first().isVisible();
-    check(!(await wide()), `${label}: tabel ringkas masih menampilkan kolom lengkap`);
-    await page.locator('#mode').click(); check((await page.locator('#kerja').getAttribute('data-mode')) === 'lengkap' && (viewport.width < 640 || await wide()), `${label}: tombol “Tabel lengkap” tidak bekerja`); await page.locator('#mode').click();
-    check((await page.locator('#cur').isHidden()) && (await page.locator('#ring .dial').count()) === 1, `${label}: tombol mata uang tampil di pasar rupiah, atau busur ukur hilang`);
-    check((await page.locator('#picks .pick').count()) >= 1, `${label}: kartu sorotan kosong`);
-    await page.locator('[data-theme-btn="langit"]').click();
-    check((await page.getAttribute('body', 'data-theme')) === 'langit', `${label}: tema tidak berganti`);
-    await page.reload();
-    check((await page.getAttribute('body', 'data-theme')) === 'langit' && /EEEE/.test(await t('#det h2')), `${label}: pilihan tidak diingat sesudah muat ulang`);
-    check((await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, `${label}: halaman melebar ke samping`);
-    check(!reqs.length, `${label}: halaman membuka koneksi (${reqs[0]})`);
-    check(!errs.length, `${label}: galat konsol (${errs[0]})`);
-    await ctx.close();
-}
+// Tiap bagian berdiri sendiri (berkas dan konteks peramban sendiri), jadi semuanya berjalan bersamaan.
+const parts = [];
+parts.push(async () => {
+    for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], ['ponsel', { width: 390, height: 844 }]]) {
+        const ctx = await browser.newContext({ viewport }), page = await ctx.newPage(), errs = [], reqs = [];
+        page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+        page.on('pageerror', (e) => errs.push(String(e && e.message)));
+        page.on('request', (r) => { if (!/^(file|data):/.test(r.url())) reqs.push(r.url()); });
+        await page.goto(pathToFileURL(file).href);
+        const t = (sel) => page.locator(sel).innerText();
+        check((await page.locator('#tbl tbody tr').count()) === data.stocks.length, `${label}: jumlah baris tabel tidak sama dengan jumlah saham`);
+        check(/Berkas ini potret/.test(await t('#auto')) && /WIB/.test(await t('#auto')) && /Agen AI belum menyala/.test(await t('#auto')) && /Senin–Jumat 19\.41 WIB \(GitHub sering terlambat/.test(await t('#agen')), `${label}: status pembaruan dan agen di kepala halaman salah`);
+        check((await page.locator('#pasar').isHidden()) && /Agen belum menyala/.test(await t('#agen')) && /Riwayat hariannya belum cukup[\s\S]*bukan data broker/i.test(await detail(page)), `${label}: tanpa data harian dan tanpa agen, halaman tidak mengatakannya`);
+        check(/Data per \d+ \w+ \d{4}/.test(await t('#stat')), `${label}: tanggal data tidak tampil`);
+        check(/Indeks Uji/.test(await t('#ring')), `${label}: ringkasan pasar kosong`);
+        check(/Riwayat terlalu pendek/.test(await page.locator('#tbl').textContent()), `${label}: saham berriwayat pendek tidak ditandai`);
+        check((await page.locator('#tbl .chip.wrn', { hasText: 'data ?' }).count()) === 1, `${label}: tanda mutu data tidak tampil tepat sekali`);
+        await page.locator('#tbl [data-code="CCCC"] .symb').click();
+        check(/CCCC/.test(await t('#det h2')), `${label}: klik baris tidak membuka rincian`);
+        check(/mengalahkan indeks/.test(await t('#det')), `${label}: rekam jejak CCCC tidak terbaca`);
+        const ink = () => inkOf(page, ['cv-harga', 'cv-rel']);
+        check((await ink()).every((n) => n > 2000), `${label}: grafik kosong`);
+        await page.locator('#det [data-range="0"]').click();
+        check((await page.locator('#det [data-range="0"].on').count()) === 1 && (await ink()).every((n) => n > 2000), `${label}: tombol rentang tidak bekerja`);
+        await page.locator('#tbl [data-code="EEEE"] .symb').click();
+        check(/tidak ikut uji mundur/.test(await t('#det')), `${label}: peringatan lompatan harga tidak tampil di rincian`);
+        // Dividen: CCCC = triwulanan, naik tiap tahun, satu dividen khusus; DDDD dan lainnya memakai dua pembagian tahunan bawaan.
+        await page.locator('#sort [data-sort="dividen"]').click();
+        check((await page.locator('#tbl th.dvc').isVisible()) && !(await page.locator('#tbl th.posc').isVisible()) && /\d%[\s\S]*Rp[\d.,]+ • 5×[\s\S]*khusus/.test(await t('#tbl tr[data-code="CCCC"] td.dvc')), `${label}: kolom dividen tidak memuat persen, nominal, dan jumlah pembagian`);
+        await page.locator('#tbl [data-code="CCCC"] .symb').click(); await page.locator('#det [data-tab="div"]').click();
+        const dv = await t('#det');
+        check(/Membagi dividen 4 kali setahun/.test(dv) && /Rp500 \(ex-date/.test(dv) && /Tanpa itu, dividen 12 bulannya Rp114/.test(dv) && /Berikutnya menurut pola/.test(dv) && /bukan jadwal resmi/.test(dv) && /\+10% per tahun/.test(dv) && /stock split \(5:1/.test(dv) && /Ex-date bukan tanggal bayar/.test(dv), `${label}: tab Dividen CCCC tidak lengkap`);
+        check((await page.locator('#det .dvb .dvy').count()) === 12 && (await page.locator('#det .dvb i.odd').count()) === 1, `${label}: batang dividen salah`);
+        await page.locator('#det .dvb .dvy').last().hover(); check(/berjalan/.test(await t('#det .dvb + .tip')) && /janggal/.test(await t('#det .dvb + .tip')), `${label}: keterangan batang dividen tidak muncul`);
+        await page.locator('#det [data-tab="harga"]').click(); check(!(await page.locator('#det .dvb').isVisible()), `${label}: tab Dividen tidak tertutup`);
+        await page.locator('#tbl [data-code="EEEE"] .symb').click();
+        await page.locator('#sort [data-sort="abjad"]').click();
+        check((await page.locator('#tbl tbody tr').first().getAttribute('data-code')) === 'AAAA', `${label}: urutan A–Z salah`);
+        await page.locator('#f-sektor').selectOption('Energi');
+        check((await page.locator('#tbl tbody tr').count()) === 2, `${label}: saringan sektor salah`);
+        check(JSON.stringify(await page.locator('#f-saring option').evaluateAll((o) => o.map((x) => x.value))) === '["","murah","murah-kuat"]' && (await page.locator('#saring-note').isHidden()), `${label}: tanpa laporan keuangan, saringan gabungan menawarkan pilihan yang butuh laporan`);
+        await page.locator('#f-sektor').selectOption('');
+        await page.locator('#f-saring').selectOption('murah');
+        check((await page.locator('#tbl tbody tr.coin').count()) === 1 && /1 dari 5 saham/.test(await t('#tbl-sub')) && /bukan daftar beli/.test(await t('#saring-note')), `${label}: saringan “Murah” salah`);
+        await page.locator('#saring-note button[data-sieve=""]').click();
+        check((await page.locator('#tbl tbody tr.coin').count()) === data.stocks.length && (await page.locator('#saring-note').isHidden()), `${label}: “Tampilkan semua” tidak menghapus saringan`);
+        await page.locator('#f-sektor').selectOption('Energi');
+        check((await page.locator('#sort-lap').isHidden()) && /tidak membaca laporan keuangan/.test(await page.locator('#base-sum').innerText()) && !(await page.locator('#lap').count()), `${label}: tanpa data laporan keuangan, halaman tidak kembali ke mode harga saja`);
+        check(/Klaim 1/.test(await t('#uji')) && /Klaim 2/.test(await t('#uji')) && /EEEE/.test(await t('#uji')), `${label}: uji mundur tidak lengkap`);
+        const wide = () => page.locator('#tbl th.x').first().isVisible();
+        check(!(await wide()), `${label}: tabel ringkas masih menampilkan kolom lengkap`);
+        await page.locator('#mode').click(); check((await page.locator('#kerja').getAttribute('data-mode')) === 'lengkap' && (viewport.width < 640 || await wide()), `${label}: tombol “Tabel lengkap” tidak bekerja`); await page.locator('#mode').click();
+        check((await page.locator('#cur').isHidden()) && (await page.locator('#ring .dial').count()) === 1, `${label}: tombol mata uang tampil di pasar rupiah, atau busur ukur hilang`);
+        check((await page.locator('#picks .pick').count()) >= 1, `${label}: kartu sorotan kosong`);
+        await page.locator('[data-theme-btn="langit"]').click();
+        check((await page.getAttribute('body', 'data-theme')) === 'langit', `${label}: tema tidak berganti`);
+        await page.reload();
+        check((await page.getAttribute('body', 'data-theme')) === 'langit' && /EEEE/.test(await t('#det h2')), `${label}: pilihan tidak diingat sesudah muat ulang`);
+        check((await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, `${label}: halaman melebar ke samping`);
+        check(!reqs.length, `${label}: halaman membuka koneksi (${reqs[0]})`);
+        check(!errs.length, `${label}: galat konsol (${errs[0]})`);
+        await ctx.close();
+    }
+});
 // Dua pasar dalam SATU berkas: pemilih pasar, mata uang lain, nama indeks yang memuat "&", kode saham bertitik, dan tautan antarhalaman.
-{
+parts.push(async () => {
     const usd = { ...data, market: 'uji-dua', short: 'UJ2', name: 'Bursa Kedua', currency: 'GBX', idr: { rate: 215, day: data.lastDay }, bench: { ...data.bench, name: 'S&P Uji' }, stocks: data.stocks.map((s) => (s.code === 'CCCC' ? { ...s, code: 'CC.C' } : s)) };
     const file2 = path.join(dir, 'saham.html');
     fs.writeFileSync(file2, (await buildEquityHtml([data, usd], { pages: ['saham', 'kripto'] })).html);
@@ -114,9 +119,9 @@ for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], 
     check((await page.locator('#tbl tbody tr').count()) === data.stocks.length, 'dua pasar: ?pasar= yang tidak dikenal membuat halaman kosong');
     check(!errs.length, `dua pasar: galat konsol (${errs[0]})`);
     await page.close();
-}
+});
 // Pasar dengan laporan keuangan: kolom, urutan, rincian tiap keadaan (sehat, rugi, mata uang lain, tanpa laporan, PER yang tidak boleh ditulis).
-{
+parts.push(async () => {
     const file3 = path.join(dir, 'saham-uji-lap.html');
     fs.writeFileSync(file3, (await buildMarketHtml(fixtureFund(data))).html);
     for (const [label, viewport] of [['laporan, layar lebar', { width: 1366, height: 900 }], ['laporan, ponsel', { width: 390, height: 844 }]]) {
@@ -156,9 +161,9 @@ for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], 
         check(!errs.length, `${label}: galat konsol (${errs[0]})`);
         await ctx.close();
     }
-}
+});
 // Data harian dan catatan agen: teknikal, jejak arus, sebaran ke depan, catatan agen (teks dan alamat berbahaya harus tampil sebagai teks).
-{
+parts.push(async () => {
     const full = fixtureAgent(fixtureWithDaily(data)), file4 = path.join(dir, 'saham-agen.html');
     fs.writeFileSync(file4, (await buildMarketHtml(full)).html);
     for (const [label, viewport] of [['agen, layar lebar', { width: 1366, height: 900 }], ['agen, ponsel', { width: 390, height: 844 }]]) {
@@ -192,9 +197,9 @@ for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], 
         check(!errs.length, `${label}: galat konsol (${errs[0]})`);
         await ctx.close();
     }
-}
+});
 // Halaman riset kripto: mesin yang sama, kata-kata dan kolom yang berbeda, patokan yang tidak dibandingkan dengan dirinya sendiri.
-{
+parts.push(async () => {
     const kr = { ...fixtureAgent(fixtureKripto(), 'KOA'), idr: { rate: 16000, day: data.lastDay } }, file5 = path.join(dir, 'kripto.html');
     fs.writeFileSync(file5, (await buildEquityHtml([kr], { page: 'kripto', pages: ['saham', 'kripto'] })).html);
     for (const [label, viewport] of [['kripto, layar lebar', { width: 1366, height: 900 }], ['kripto, ponsel', { width: 390, height: 844 }]]) {
@@ -202,6 +207,7 @@ for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], 
         page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
         page.on('pageerror', (e) => errs.push(String(e && e.message)));
         page.on('request', (r) => { if (!/^(file|data):/.test(r.url())) reqs.push(r.url()); });
+        await page.routeWebSocket(/binance/, (ws) => ws.close());        // harga langsung tidak terjangkau: halaman tetap utuh dengan penutupan harian
         await page.goto(pathToFileURL(file5).href);
         const t = (sel) => page.locator(sel).innerText(), open = async (code) => { await page.locator(`#tbl [data-code="${code}"] .symb`).click(); return detail(page); };
         check(/^i2 Kripto/.test(await page.title()) && /Kripto/.test(await t('#hd-kind')) && /Koin/.test(await t('#nav-unit')) && /Koin/.test(await t('#tbl-h')) && (await page.locator('#hal a.on[href="kripto.html"]').count()) === 1 && (await page.locator('#pasar').isHidden()), `${label}: kepala halaman kripto salah`);
@@ -216,14 +222,59 @@ for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], 
         const whole = await page.evaluate(() => { const c = document.getElementById('isi').cloneNode(true); c.querySelectorAll('[data-raw]').forEach((e) => e.remove()); document.body.appendChild(c); const s = c.innerText; c.remove(); return s; });
         check(!/\b(saham|emiten|indeks)\b/i.test(whole), `${label}: kata khas bursa saham masih tampil (${(whole.match(/.{0,30}\b(saham|emiten|indeks)\b.{0,30}/i) || [''])[0]})`);
         check(/penyintas/.test(await t('#uji')) && /Koin bisa turun lebih dari 90%/.test(await t('#foot-note')) && /tidak punya laporan keuangan/.test(await t('#base-sum')), `${label}: peringatan khas kripto tidak tampil`);
+        check(/Harga langsung tidak terjangkau/.test(await t('#live-st')) && /^Penutupan harian\. Zona dan semua hitungan lain/.test(await t('#live-line')), `${label}: tanpa harga langsung, halaman tidak mengatakannya`);
         check((await page.locator('#tbl tbody tr').count()) === 3 && !/PAT/.test(await t('#uji h2')), `${label}: tabel koin salah`);
         check((await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, `${label}: halaman melebar ke samping`);
         check(!reqs.length, `${label}: halaman membuka koneksi (${reqs[0]})`);
         check(!errs.length, `${label}: galat konsol (${errs[0]})`);
         await ctx.close();
     }
-}
+});
+// Harga langsung di halaman riset kripto: BTC dari Binance, ETH janggal di Binance (10×) dan XMR tidak ada di sana, jadi keduanya dari CoinGecko.
+parts.push(async () => {
+    const name = { PAT: 'BTC', KOA: 'ETH', KOB: 'XMR' }, base = fixtureKripto(), kr = { ...base, idr: { rate: 16000, day: data.lastDay }, stocks: base.stocks.map((s) => ({ ...s, code: name[s.code] })) }, file6 = path.join(dir, 'kripto-langsung.html');
+    const html6 = (await buildEquityHtml([kr], { page: 'kripto', pages: ['saham', 'kripto'] })).html, last = Object.fromEntries(kr.stocks.map((s) => [s.code, s.last]));
+    fs.writeFileSync(file6, html6);
+    check(/connect-src wss:\/\/data-stream\.binance\.vision wss:\/\/stream\.binance\.com:9443 https:\/\/api\.coingecko\.com;/.test(html6) && /connect-src 'none'/.test(html) && !/WebSocket|fetch\(/.test(html.slice(html.lastIndexOf('<script>'))), 'langsung: halaman saham memuat kode jaringan, atau izin koneksi kripto salah');
+    await Promise.all([['langsung, layar lebar', { width: 1366, height: 900 }], ['langsung, ponsel', { width: 390, height: 844 }]].map(async ([label, viewport]) => {
+        const ctx = await browser.newContext({ viewport }), page = await ctx.newPage(), errs = [], reqs = [], open = new Set();
+        page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
+        page.on('pageerror', (e) => errs.push(String(e && e.message)));
+        page.on('request', (r) => { if (!/^(file|data):/.test(r.url())) reqs.push(r.url()); });
+        let mult = 1.05;
+        await page.routeWebSocket(/binance/, (ws) => {
+            open.add(ws); const say = (s, c, o) => ws.send(JSON.stringify({ stream: 'x', data: { e: '24hrMiniTicker', E: Date.now(), s, c: String(c), o: String(o) } }));
+            const timer = setInterval(() => { say('BTCUSDT', last.BTC * mult, last.BTC); say('ETHUSDT', last.ETH * 10, last.ETH); }, 200);
+            timer.unref();       // tanpa ini proses uji tidak pernah berakhir: konteks yang ditutup tidak selalu memanggil onClose
+            ws.onClose(() => { clearInterval(timer); open.delete(ws); });
+        });
+        await page.route(/coingecko/, (r) => r.fulfill({ headers: { 'access-control-allow-origin': '*' }, json: { monero: { usd: last.XMR * 0.9, usd_24h_change: -4 }, ethereum: { usd: last.ETH * 1.2, usd_24h_change: 3 } } }));
+        await page.goto(pathToFileURL(file6).href);
+        const t = (sel) => page.locator(sel).innerText(), num = (x) => Number(x.replace(/[^\d,]/g, '').replace(',', '.')), px = async (c) => num((await t(`#tbl tr[data-code="${c}"] [data-live]`))), near = (x, y) => Math.abs(x / y - 1) < 0.01;
+        await page.waitForFunction(() => /2 koin/.test(document.getElementById('live-st').innerText), null, { timeout: 15000 });
+        check(/langsung dari Binance untuk 1 koin, dan tiap menit dari CoinGecko untuk 2 koin/.test(await t('#live-st')), `${label}: status harga langsung salah (${await t('#live-st')})`);
+        check(near(await px('BTC'), last.BTC * 1.05 * 16000) && near(await px('ETH'), last.ETH * 1.2 * 16000) && near(await px('XMR'), last.XMR * 0.9 * 16000), `${label}: harga langsung dalam rupiah salah`);
+        check(/\+5,0% 24 jam/.test(await t('#tbl tr[data-code="BTC"]')) && /−4,0% 24 jam/.test(await t('#tbl tr[data-code="XMR"]')), `${label}: perubahan 24 jam tidak tampil`);
+        await page.locator('#tbl [data-code="BTC"] .symb').click();
+        const zone = await t('#det .chip'), det = await t('#det');
+        check(near(num(await t('#det .harga')), last.BTC * 1.05 * 16000) && near(num(await t('#det [data-asli]')), last.BTC * 1.05) && near(num(await t('#tab-harga .tile .v >> nth=0')), last.BTC * 16000) && /Penutupan \d+ \w+ \d{4}/.test(det) && /dari Binance/.test(await t('#live-line')), `${label}: rincian mencampur harga langsung dan penutupan`);
+        await page.locator('#cur-asli').click(); await page.locator('#sort [data-sort="abjad"]').click();
+        check(near(await px('BTC'), last.BTC * 1.05) && near(num(await t('#ring [data-live]')), last.BTC * 1.05), `${label}: harga langsung hilang sesudah ganti mata uang atau urutan`);
+        check(zone === 'Mahal' && !/kira-kira/.test(await t('#live-line')), `${label}: data tiruan tidak lagi di zona mahal`);
+        mult = 0.5; await page.waitForFunction(() => /kira-kira sudah di zona murah/.test(document.getElementById('live-line').innerText), null, { timeout: 5000 }).catch(() => fails.push(`${label}: harga yang melewati batas zona tidak dijelaskan`));
+        check((await t('#det .chip')) === zone, `${label}: zona ikut berubah oleh harga langsung`);
+        check((await page.locator('[data-live]:not([aria-live="off"])').count()) === 0, `${label}: pembaca layar akan mengucapkan harga tiap detik`);
+        const hide = (h) => page.evaluate((v) => { Object.defineProperty(document, 'hidden', { configurable: true, get: () => v }); document.dispatchEvent(new Event('visibilitychange')); }, h);
+        await hide(true); await page.waitForTimeout(400); check(open.size === 0, `${label}: sambungan tetap terbuka saat tab tidak dilihat`);
+        await hide(false); await page.waitForTimeout(1500); check(open.size === 1 && /langsung dari Binance/.test(await t('#live-st')), `${label}: sambungan tidak dibuka lagi`);
+        check(reqs.every((u) => u.startsWith('https://api.coingecko.com/api/v3/simple/price?')) && reqs.length <= 2, `${label}: permintaan jaringan di luar rencana (${reqs.length}: ${reqs[0]})`);
+        check((await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, `${label}: halaman melebar ke samping`);
+        check(!errs.length, `${label}: galat konsol (${errs[0]})`);
+        await ctx.close();
+    }));
+});
+await Promise.all(parts.map((run) => run()));
 await browser.close();
 fs.rmSync(dir, { recursive: true, force: true });
 if (fails.length) { console.error('UJI ASAP SAHAM GAGAL:\n  ' + fails.join('\n  ')); process.exit(1); }
-console.log('Uji asap halaman saham dan kripto lulus (layar lebar dan ponsel; satu dan dua pasar; laporan keuangan; data harian dan catatan agen; mode kripto).');
+console.log('Uji asap halaman saham dan kripto lulus (layar lebar dan ponsel; satu dan dua pasar; laporan keuangan; data harian dan catatan agen; mode kripto dan harga langsungnya).');

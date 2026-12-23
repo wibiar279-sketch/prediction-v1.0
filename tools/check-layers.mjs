@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = path.join(path.dirname(path.dirname(fileURLToPath(import.meta.url))), 'src', 'js');
-const LAYER = { config: 0, content: 0, core: 1, domain: 2, quantum: 2, risk: 2, data: 3, ai: 4, ui: 5, main: 6, selftest: 6, saham: 6 };
+const LAYER = { config: 0, content: 0, core: 1, domain: 2, quantum: 2, risk: 2, data: 3, ai: 4, ui: 5, main: 6, selftest: 6, saham: 6, kripto: 6 };
 const layerOf = (rel) => { const top = rel.split('/')[0].replace(/\.js$/, ''); return LAYER[top]; };
 const walk = (dir) => readdirSync(dir).flatMap((f) => { const p = path.join(dir, f); return statSync(p).isDirectory() ? walk(p) : p.endsWith('.js') ? [p] : []; });
 

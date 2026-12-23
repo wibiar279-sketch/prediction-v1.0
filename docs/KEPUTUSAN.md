@@ -1,7 +1,7 @@
 # Catatan keputusan
 
 Apa yang sudah diputuskan, kenapa, dan apa yang dikorbankan. Dibuat supaya percakapan baru tidak mengulang perdebatan yang
-sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.2.2).
+sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.3.0).
 
 "Pemilik" = keputusan pemilik repo. "Rancangan" = pilihan saat membangun, boleh ditinjau ulang bila alasannya berubah.
 
@@ -12,7 +12,8 @@ sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.2.2).
 | Tiap halaman satu berkas HTML mandiri, kodenya terstruktur di `src/` lalu dibangun (v2.0) | Pemilik | Bisa dibuka tanpa server, tetapi tetap bisa diuji dan dirawat | Berkas saham besar (±7,6 MB; ±2,7 MB terkompresi) |
 | Semua pasar saham dalam **satu** `saham.html` (v3.0) | Pemilik | Sempat satu berkas per pasar atas permintaan awal; berpindah-pindah berkas merepotkan | Membuka IDX ikut mengunduh sembilan pasar lain |
 | Riset kripto berkas terpisah dari Kripto langsung (v3.0) | Pemilik | Mesin yang sama dengan saham: harga terhadap sejarah, teknikal, arus, catatan agen | Dua halaman kripto dengan umur data yang berbeda |
-| Halaman saham dan riset kripto tidak membuka koneksi apa pun (v2.5) | Rancangan | Tidak ada sumber harga saham gratis yang mengizinkan panggilan langsung dari halaman web tanpa kunci | Tidak real time |
+| Halaman saham tidak membuka koneksi apa pun (v2.5) | Rancangan | Tidak ada sumber harga saham gratis yang mengizinkan panggilan langsung dari halaman web tanpa kunci | Tidak real time |
+| Riset kripto memakai harga langsung di atas data harian; zona dan skor tidak ikut bergerak (v3.3) | Pemilik (harga langsung), Rancangan (zona tetap harian) | Harga yang bergerak tiap detik membuat golongan berkedip di batasnya, dan uji mundurnya memakai penutupan | Halaman itu kini menghubungi Binance dan CoinGecko: keduanya melihat alamat IP pembuka. Dua angka harga di satu layar |
 | Tampilan terang berwarna, empat tema, bawaan Anggur; IDR kembali ada (v3.1) | Pemilik | Versi gelap dan padat (v3.0) melelahkan mata dan terasa mundur | – |
 | Terbit lewat GitHub Pages (v2.4.2) | Pemilik | Gratis, alamat tetap, terbit sendiri | Repo dan situsnya publik |
 | Lab kuantum dipertahankan, ditulis sebagai simulasi (v2.0) | Pemilik | Diminta tetap ada; hasilnya diadu dengan hitungan biasa | Tidak ada angkanya yang masuk skor atau putusan |
@@ -40,10 +41,12 @@ sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.2.2).
 
 | Keputusan | Oleh | Alasan | Yang perlu diingat |
 |---|---|---|---|
-| Harga penutupan harian, bukan real time | Rancangan | Horizon pemakaiannya bertahun-tahun; data bursa real time berlisensi | Lihat "Masih terbuka" |
-| Data disimpan di repo (`data/*.json`) dan ditanam ke halaman | Rancangan | Halaman tetap hidup walau sumbernya mati; tiap versi data punya jejak | Repo bertambah kira-kira 0,3 MB tiap pengambilan |
+| Hitungan memakai penutupan harian, bukan harga real time | Rancangan | Horizon pemakaiannya bertahun-tahun; data bursa real time berlisensi | Sejak v3.3 Riset kripto menampilkan harga langsung, tetapi tidak menghitung dengannya |
+| Data disimpan di repo (`data/*.json`) dan ditanam ke halaman | Rancangan | Halaman tetap hidup walau sumbernya mati; tiap versi data punya jejak | Repo bertambah kira-kira 0,3 MB tiap pengambilan. Dengan 11 jadwal seminggu, itu paling banyak sekitar 170 MB setahun: tinjau lagi sebelum repo mendekati 1 GB |
 | Diambil Senin–Sabtu (v3.2.1) | Rancangan | Sabtu menangkap penutupan Jumat di Eropa dan Amerika | – |
-| Data tidak pernah mundur: berkas lama dipertahankan bila sumber kehilangan hari (v3.2.2) | Rancangan | Pengambilan 23 Des 00.06 WIB sempat memundurkan Jepang sehari | – |
+| Pengambilan kedua Selasa–Sabtu 04.37 WIB, sesudah New York tutup (v3.3) | Pemilik | Jadwal sore yang terlambat jatuh di tengah sesi Amerika; AS dan Kanada tertinggal sehari. Terbukti 24 Des: keduanya maju dari 21 ke 23 Des | Bila GitHub melewatkan jadwal, tidak ada yang mengulangnya |
+| Halaman menulis jam jadwal **dan** keterlambatannya (v3.3) | Pemilik | Jam jadwal saja menyesatkan: dua malam berturut-turut mulainya 6,5–7 jam sesudahnya | Angka 7 jam berasal dari dua malam saja |
+| Data tidak pernah mundur: berkas lama dipertahankan bila sumber kehilangan hari (v3.2.2; per saham sejak v3.3) | Rancangan | Pengambilan 23 Des 00.06 WIB sempat memundurkan Jepang sehari | – |
 | Sumber harga saham tidak resmi | Rancangan | Satu-satunya yang gratis untuk sepuluh pasar | Bisa berubah atau menolak kapan saja |
 
 ## Agen riset
@@ -59,9 +62,7 @@ sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.2.2).
 | Hal | Keadaan per 24 Des 2026 | Pilihan |
 |---|---|---|
 | Kunci API agen | Belum dipasang; agen belum pernah berjalan terhadap API sungguhan | Pemilik memasang secret `ANTHROPIC_API_KEY` setelah menetapkan batas belanja |
-| Teks jadwal di halaman | Menulis "sekitar pukul 18.23 WIB"; nyatanya mulai sekitar 01.00 WIB dua malam berturut-turut | Tulis jam terbit yang sebenarnya |
-| AS dan Kanada tertinggal sehari | Pengambilan 24 Des pukul 01.00 WIB jatuh saat bursa AS buka dan penutupan 22 Des masih kosong di sumber, jadi datanya berhenti di 21 Des | Pengambilan kedua tiap hari sesudah bursa AS tutup |
-| Harga real time di Riset kripto | Belum ada. Kode pengambil harga langsung sudah ada di Kripto langsung (di sana pun hanya grafik yang mengalir; tabelnya diambil saat halaman dibuka) | Lapisan harga langsung di atas data harian; mengubah aturan "tanpa koneksi" untuk halaman itu |
+| Harga langsung di Riset kripto | Terpasang (v3.3), diuji dengan sumber tiruan saja | Pemilik membuka halamannya sekali dan mencocokkan status di kepala halaman |
 | Harga real time di Saham dunia | Belum ada | Butuh langganan data berlisensi dan server perantara |
 | Uji sambungan langsung | Belum diuji dari lingkungan pengembangan | Pemilik mengikuti `docs/UJI-SAMBUNGAN.md` |
 | Angka dividen | Belum dicocokkan dengan pengumuman resmi emiten | Cocokkan 2–3 saham |

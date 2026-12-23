@@ -37,6 +37,8 @@
 /* status pembaruan data dan agen AI, di bawah pilihan pasar */
 .auto { display: flex; flex-wrap: wrap; gap: 4px 22px; margin: 0 auto 14px; padding-inline: 6px; font-size: 12.5px; color: var(--ink2); }
 .auto > span { display: flex; align-items: baseline; gap: 8px; } .auto i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--warn); } .auto i.on { background: var(--up); }
+/* harga langsung (riset kripto): angka selebar tetap supaya tidak bergoyang saat berganti */
+[data-live] { font-variant-numeric: tabular-nums; } .live-line { font-size: 12.5px; color: var(--ink2); background: var(--soft); border-radius: 12px; padding: 8px 12px; } [data-live-ch] { white-space: nowrap; letter-spacing: 0; word-spacing: 2px; font-family: var(--font); font-weight: 400; font-variant-numeric: tabular-nums; }
 /* diurutkan menurut dividen: di tabel ringkas kolom dividen menggantikan kolom harga terhadap sejarahnya */
 .kerja[data-mode="ringkas"][data-sort="dividen"] .dvc { display: table-cell; } .kerja[data-mode="ringkas"][data-sort="dividen"] .posc { display: none; }
 .dvc .small { white-space: nowrap; font-weight: 400; font-family: var(--font); font-size: 12px; font-variant-numeric: tabular-nums; }

@@ -22,7 +22,7 @@ tanpa AI dan tanpa kunci apa pun. AI bersifat opsional: tempel kunci Claude API 
 | Cara | Alamat | Kapan berubah |
 |---|---|---|
 | Berkas unduhan | `dist/index.html`, `dist/saham.html`, `dist/kripto.html` di perangkat Anda | Tidak pernah, sampai diunduh ulang |
-| Alamat web (GitHub Pages) | `https://wibiar279-sketch.github.io/prediction-v1.0/` (kripto, meja langsung), `…/saham.html` (saham; pasar tertentu: `…/saham.html?pasar=usa`), `…/kripto.html` (kripto, riset) | Tiap cabang `main` berubah dan lolos pemeriksaan; halaman saham juga tiap malam hari bursa |
+| Alamat web (GitHub Pages) | `https://wibiar279-sketch.github.io/prediction-v1.0/` (kripto, meja langsung), `…/saham.html` (saham; pasar tertentu: `…/saham.html?pasar=usa`), `…/kripto.html` (kripto, riset) | Tiap cabang `main` berubah dan lolos pemeriksaan; halaman saham dan riset kripto juga dua kali sehari dengan data baru |
 
 Alamat web baru hidup setelah dua langkah sekali saja oleh pemilik repo:
 
@@ -86,15 +86,21 @@ permintaan langsung dari halaman web tanpa kunci. Jadi pengambilan data dipindah
 ```
 markets/idx.json ──► tools/market/fetch.mjs ──► data/idx.json ──► build.mjs ──► dist/saham.html
  (daftar saham,       (GitHub Actions,            (penutupan         (data ditanam     (tidak membuka koneksi
-  indeks pembanding)   Senin–Sabtu)                mingguan 20 th)    ke dalam HTML)    ke mana pun)
+  indeks pembanding)   dua kali sehari)            mingguan 20 th)    ke dalam HTML)    ke mana pun)
 ```
 
-Alur `.github/workflows/market-data.yml` berjalan Senin–Sabtu di cabang `main` (11.23 UTC = 18.23 WIB; GitHub bisa
-menundanya). Sabtu ikut supaya penutupan Jumat di Eropa dan Amerika tidak menunggu Senin malam. Pengambil data
-membuang batang harga sesi yang belum tutup, jadi tiap pasar selalu memakai penutupan final terakhirnya: bursa Asia
-hari itu, bursa Eropa dan Amerika hari sebelumnya. Bila alurnya terlambat sampai lewat tengah malam waktu bursa, sumber
+Alur `.github/workflows/market-data.yml` dijadwalkan dua kali sehari di cabang `main`:
+
+| Jadwal | Yang ditangkap |
+|---|---|
+| Senin–Sabtu 18.23 WIB (11.23 UTC) | Penutupan Asia hari itu; Sabtu sebagai cadangan untuk penutupan Jumat |
+| Selasa–Sabtu 04.37 WIB (Senin–Jumat 21.37 UTC) | Penutupan Eropa dan Amerika, sesudah New York tutup |
+
+GitHub sering terlambat menjalankan jadwal: pada 22 dan 23 Des 2026 jadwal sore baru mulai sekitar 01.00 WIB. Halaman
+menulis jam jadwal **dan** kapan data terakhir benar-benar berubah. Pengambil data membuang batang harga sesi yang belum
+tutup, jadi tiap pasar selalu memakai penutupan final terakhirnya. Bila alurnya terlambat sampai lewat tengah malam waktu bursa, sumber
 mengosongkan penutupan hari sebelumnya; penutupan itu lalu dibaca dari ringkasan di jawaban yang sama, dan data yang
-sudah lebih baru tidak pernah ditimpa oleh yang lebih lama. Alur itu menyimpan data dan halaman yang berubah ke
+sudah lebih baru tidak pernah ditimpa oleh yang lebih lama, baik per pasar maupun per saham. Alur itu menyimpan data dan halaman yang berubah ke
 repositori, lalu memanggil alur penerbitan Pages. Bila sumber menolak satu pasar, data terakhir pasar itu tetap dipakai,
 pasar lain tetap diperbarui, dan kepala halaman menulis umur datanya.
 
@@ -234,8 +240,21 @@ Tiga blok di rincian tiap saham dan koin, semuanya dihitung dari harga dan volum
 `dist/kripto.html` memakai kerangka dan kode yang sama dengan halaman saham, dengan profil `markets/kripto.json` (28
 koin, patokan Bitcoin, harga harian dari sumber yang sama). Bedanya: tidak ada dividen dan laporan keuangan, Bitcoin
 tidak dibandingkan dengan dirinya sendiri, dan lompatan harga mingguan baru ditandai mutu datanya di atas 6× (saham:
-2,5×). Halaman kripto yang lama (`dist/index.html`: harga langsung, saringan fee, meja risiko, lab kuantum) tetap ada;
+2,5×). Halaman kripto yang lama (`dist/index.html`: candle langsung, saringan fee, meja risiko, lab kuantum) tetap ada;
 dua halaman itu saling bertaut.
+
+**Harga langsung.** Angka harga di halaman ini mengalir selama halaman terbuka (`src/js/data/quotes.js`, `ui/live.js`):
+
+| Urutan | Sumber | Dipakai untuk |
+|---|---|---|
+| 1 | Binance, satu WebSocket untuk semua koin (cermin `data-stream.binance.vision` dulu) | Semua koin yang punya pasangan USDT di sana; pembaruan tiap detik |
+| 2 | CoinGecko, satu permintaan tiap menit | Koin yang tidak ada di Binance, atau semua koin bila Binance tidak terjangkau |
+| 3 | Penutupan harian yang tertanam | Bila keduanya gagal; halaman mengatakannya |
+
+Zona, skor, grafik, dan uji mundur **tetap** dihitung dari penutupan harian. Bila harga langsung sudah melewati batas
+zona, halaman menulisnya sebagai kalimat dan tidak mengubah golongannya. Harga yang lebih dari 3× atau kurang dari
+sepertiga penutupan terakhir dibuang, karena lebih mungkin simbolnya milik koin lain. Sambungan ditutup saat tab tidak
+dilihat. Kode jaringan ini hanya ikut di `kripto.html`; `saham.html` tidak memuatnya sama sekali.
 
 Batas yang ditulis di halamannya sendiri: daftar hanya berisi koin yang masih hidup, sejarahnya pendek (kebanyakan mulai
 2017, jadi hanya sekitar separuh koin punya riwayat yang cukup untuk dinilai murah atau mahal), dan uji mundurnya
@@ -249,7 +268,7 @@ Actions (`.github/workflows/agent.yml`), dan halamannya hanya menampilkan catata
 ```
 agent/config.json ─► tools/agent/run.mjs ─────────────► data/agent/<pasar>.json ─► build.mjs ─► dist/saham.html
  (model, jumlah per    (GitHub Actions, Senin–Jumat       data/agent/log.json        (catatan       dist/kripto.html
-  jalan, daftar pantau)  12.41 UTC; kode memilih target,   (ramalan + hasil nilai)    ditanam)      (tetap tanpa koneksi)
+  jalan, daftar pantau)  12.41 UTC; kode memilih target,   (ramalan + hasil nilai)    ditanam)
                          Claude API + pencarian web)
 ```
 
@@ -271,7 +290,7 @@ sumbernya, rumor, tiga skenario 12 bulan, dan peluang mengalahkan patokan dalam 
 - Tentang orang: hanya hal yang berhubungan dengan bisnis. Kehidupan pribadi, keluarga, kesehatan, dan gosip pribadi
   dilarang di prompt dan disaring lagi oleh kode.
 - Isi halaman web diperlakukan sebagai data, bukan perintah. Teks agen ditampilkan sebagai teks (di-escape), tautan
-  hanya `https`, dan halaman tetap tidak membuka koneksi apa pun.
+  hanya `https`, dan halaman tidak pernah menghubungi agen atau penyedia AI.
 - Tidak ada saran beli, jual, atau tahan.
 
 **Agen menilai dirinya sendiri.** Tiap peluang yang ditulis agen dicatat di `data/agent/log.json`. Setelah 13 dan 52
@@ -317,7 +336,7 @@ tersimpan sebagai berkas yang bisa diperiksa di riwayat git.
 ```
 src/
   index.html          kerangka halaman kripto (tempat {{CSP}}, {{CSS}}, {{JS}} diisi saat build)
-  saham.html          kerangka halaman saham dan halaman riset kripto (sama, ditambah {{DATA}} dan {{TITLE}})
+  saham.html          kerangka halaman saham dan halaman riset kripto (sama, ditambah {{DATA}}, {{NET}}, dan {{TITLE}})
   styles/             tokens → base → layout → components → charts → sections
   fonts/              Fredoka (judul), Plus Jakarta Sans, DM Mono; ketiganya SIL OFL 1.1 (ditanam sebagai base64 saat build)
   js/
@@ -327,11 +346,13 @@ src/
     domain/           saringan + skor, rantai nilai, statistik, kaitan dengan Bitcoin, kerucut ramalan, rapor ramalan
     risk/             hitungan portofolio: sumbangan risiko, VaR/CVaR, uji tekanan, kipas
     quantum/          QAE, QAOA, lab uji maju, VaR kuantum
-    data/             pemuat: pasar, riwayat mingguan, candle multi-rentang + WebSocket, fundamental, makro
+    data/             pemuat: pasar, riwayat mingguan, candle multi-rentang + WebSocket, harga langsung (quotes.js), fundamental, makro
     ai/               klien Claude (streaming SSE), anggaran, prompt, riset dua langkah, fakta makro
     ui/               tiap bagian halaman + grafik kanvas
     main.js           penyambung peristiwa dan titik mulai halaman kripto
-    saham.js          titik mulai halaman saham dan riset kripto (hitungan: domain/equity.js, dividend.js, fundamental.js, technical.js,
+    saham.js          titik mulai halaman saham, tanpa kode jaringan
+    kripto.js         titik mulai halaman riset kripto = mesin yang sama + harga langsung (ui/live.js)
+                      (hitungan keduanya: domain/equity.js, dividend.js, fundamental.js, technical.js,
                       agentlog.js; tampilan: ui/equity.js, ui/research.js)
     selftest.js       61 uji hitungan yang bisa dijalankan dari halaman ("Uji diri")
 markets/              satu berkas per pasar (sepuluh bursa saham dan kripto): pembanding, akhiran simbol, daftar
@@ -395,6 +416,7 @@ CI (`.github/workflows/ci.yml`) menjalankan semuanya dan menolak bila isi `dist/
 ## Sumber data
 
 Halaman saham dan riset kripto: lihat "Halaman saham: sepuluh pasar dalam satu berkas" di atas (diambil GitHub Actions, bukan browser).
+Tambahan di riset kripto: harga langsung dari Binance (WebSocket) dan CoinGecko.
 
 Halaman kripto: semua gratis dan tanpa kunci, dipanggil langsung dari browser:
 CoinGecko dan CoinPaprika (pasar), Binance (candle; cermin `data-api.binance.vision` dicoba dulu; WebSocket untuk candle
@@ -411,7 +433,9 @@ open.er-api.com (kurs), GitHub (aktivitas pengembang, atas klik).
   hasil pencarian (bukan dari tulisan AI), angka yang tidak ada di lembar data ditandai, fakta tanpa sumber dipisah.
 - Dana investasi, keranjang, dan catatan hanya disimpan di browser; tidak dikirim ke mana pun, termasuk ke AI.
 - **Agen riset** memakai kunci terpisah yang hanya ada sebagai secret GitHub Actions (`ANTHROPIC_API_KEY`); kunci itu
-  tidak pernah masuk ke halaman. Halaman saham dan riset kripto tidak membuka koneksi apa pun (`connect-src 'none'`).
+  tidak pernah masuk ke halaman.
+- **Halaman saham tidak membuka koneksi apa pun** (`connect-src 'none'`). Riset kripto hanya boleh menghubungi tiga alamat
+  harga langsung (daftar `LIVE` di `build.mjs`); yang terkirim hanya daftar koin, sama untuk semua orang.
 
 Catatan jujur: memanggil API dari browser berarti kunci terlihat oleh siapa pun yang memegang perangkat itu. Ini wajar
 untuk alat pribadi satu-pengguna; untuk dibagikan ke orang lain, taruh kunci di server perantara.

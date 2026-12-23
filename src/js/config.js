@@ -11,7 +11,7 @@
 //  Semua ambang dan bobot adalah pilihan rancangan dari riset, BUKAN hasil penyetelan. Yang bisa diuji dari harga diuji mundur terpisah (tools/backtest → content/backtest.js) dan hasilnya hanya dilaporkan, tidak dipakai menyetel.
 //  Riwayat perubahan: lihat CHANGELOG.md.
 // ====================================================================
-export const APP_VER = 'i2 v3.2.2';
+export const APP_VER = 'i2 v3.3.0';
 // Jadwal alur GitHub Actions seperti yang ditulis di halaman. tests/workflows.test.mjs menggagalkan uji bila cron-nya berubah tanpa kalimat ini.
 //  late: dua malam pertama (22 dan 23 Des 2026) alurnya baru mulai 6,5–7 jam sesudah jadwalnya.
 export const SCHED = { data: 'Senin–Sabtu 18.23 dan Selasa–Sabtu 04.37 WIB', agent: 'Senin–Jumat 19.41 WIB', late: 'GitHub sering terlambat, bisa sampai sekitar 7 jam' };
