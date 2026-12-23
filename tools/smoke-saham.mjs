@@ -27,7 +27,7 @@ for (const [label, viewport] of [['layar lebar', { width: 1366, height: 900 }], 
     await page.goto(pathToFileURL(file).href);
     const t = (sel) => page.locator(sel).innerText();
     check((await page.locator('#tbl tbody tr').count()) === data.stocks.length, `${label}: jumlah baris tabel tidak sama dengan jumlah saham`);
-    check(/Berkas ini potret/.test(await t('#auto')) && /WIB/.test(await t('#auto')) && /Agen AI belum menyala/.test(await t('#auto')) && /Senin–Jumat sekitar pukul/.test(await t('#agen')), `${label}: status pembaruan dan agen di kepala halaman salah`);
+    check(/Berkas ini potret/.test(await t('#auto')) && /WIB/.test(await t('#auto')) && /Agen AI belum menyala/.test(await t('#auto')) && /Senin–Jumat 19\.41 WIB \(GitHub sering terlambat/.test(await t('#agen')), `${label}: status pembaruan dan agen di kepala halaman salah`);
     check((await page.locator('#pasar').isHidden()) && /Agen belum menyala/.test(await t('#agen')) && /Riwayat hariannya belum cukup[\s\S]*bukan data broker/i.test(await detail(page)), `${label}: tanpa data harian dan tanpa agen, halaman tidak mengatakannya`);
     check(/Data per \d+ \w+ \d{4}/.test(await t('#stat')), `${label}: tanggal data tidak tampil`);
     check(/Indeks Uji/.test(await t('#ring')), `${label}: ringkasan pasar kosong`);

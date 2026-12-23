@@ -79,7 +79,7 @@ const sieveBtn = (key) => `<div class="mt4"><button type="button" class="btn" da
 function autoLine() {
     const t = D.fetchedAt ? Date.parse(D.fetchedAt) : NaN, w = new Date(t + 7 * 36e5), at = fin(t) ? `${dayStr(Math.floor(w.getTime() / 864e5))}, ${String(w.getUTCHours()).padStart(2, '0')}.${String(w.getUTCMinutes()).padStart(2, '0')} WIB` : 'pada waktu yang tidak tercatat';
     const n = D.agent ? Object.keys(D.agent.stocks || {}).length : 0, ta = D.agent && D.agent.updatedAt ? Date.parse(D.agent.updatedAt) : NaN, unit = K ? 'koin' : 'saham';
-    const data = location.protocol === 'file:' ? `<b>Berkas ini potret</b>: isinya tidak berubah sendiri. Terakhir diperbarui ${at}` : `<b>Data otomatis</b> tiap ${SCHED.data} • terakhir diperbarui ${at}`;
+    const data = location.protocol === 'file:' ? `<b>Berkas ini potret</b>: isinya tidak berubah sendiri. Terakhir diperbarui ${at}` : `<b>Data otomatis</b> dua kali sehari, jadwalnya ${SCHED.data} (${SCHED.late}) • terakhir diperbarui ${at}`;
     const fresh = location.protocol !== 'file:' && Math.floor(Date.now() / 864e5) - D.lastDay <= 4;
     return `<span><i class="${fresh ? 'on' : ''}" aria-hidden="true"></i><span>${data}</span></span><span><i class="${n ? 'on' : ''}" aria-hidden="true"></i><span><b>Agen AI</b> ${n ? `sudah menulis ${nf(n)} ${unit}${fin(ta) ? ', terakhir ' + dayStr(Math.floor(ta / 864e5)) : ''}` : `belum menyala untuk ${esc(D.short)}`} • <a href="#sec-agen">${n ? 'rekam jejaknya' : 'cara menyalakan'}</a></span></span>`;
 }
@@ -408,7 +408,7 @@ function renderAbout() {
                 <li>Diambil ${when} oleh GitHub Actions, lalu ditanam ke berkas ini. Halaman tidak mengambil apa pun saat dibuka.</li>
                 ${D.idr ? `<li>Tombol IDR memakai satu kurs untuk semua tanggal (kurs ${dayStr(D.idr.day)}, sumber yang sama). Laporan keuangan tetap dalam mata uang aslinya.</li>` : ''}
                 ${K ? '<li>Harga dalam dolar AS menurut sumbernya, gabungan beberapa bursa kripto. Kripto diperdagangkan tanpa henti: “penutupan harian” adalah harga pada tengah malam UTC, dan hari yang belum penuh tidak dipakai. Sumbernya kadang terlambat mengisi penutupan kripto, jadi halaman ini bisa tertinggal satu hari; untuk harga saat ini buka meja kripto langsung.</li><li>Titik harga yang jelas salah ditambal dan sisanya ditandai “data ?”. Volume yang dilaporkan bursa kripto bisa digelembungkan.</li>'
-        : '<li>Harga sudah disesuaikan untuk stock split oleh sumbernya, belum untuk dividen. Penyesuaian itu kadang keliru; titik yang jelas salah ditambal dan sisanya ditandai “data ?”.</li><li>Hanya penutupan sesi yang sudah selesai yang dipakai. Data diambil sekitar pukul 18.23 WIB, jadi bursa Asia memuat hari itu, sedangkan Eropa dan Amerika memuat hari sebelumnya.</li>'}
+        : '<li>Harga sudah disesuaikan untuk stock split oleh sumbernya, belum untuk dividen. Penyesuaian itu kadang keliru; titik yang jelas salah ditambal dan sisanya ditandai “data ?”.</li><li>Hanya penutupan sesi yang sudah selesai yang dipakai. Pengambilan sore memuat penutupan Asia hari itu; pengambilan dini hari memuat penutupan Eropa dan Amerika.</li>'}
                 ${failed.length ? `<li>Gagal diambil kali ini: ${esc(failed.join(', '))}.</li>` : ''}
                 ${HAS ? `<li>Laporan keuangan: sumber yang sama, diambil ${fundWhen()} dan disegarkan kira-kira seminggu sekali; ada untuk ${nf(Object.keys(D.fund.stocks).length)} dari ${nf(D.stocks.length)} saham. Angkanya ringkasan pihak ketiga, bukan laporan asli emiten, dan bisa berbeda dari laporan aslinya.</li>` : ''}
             </ul></div>
@@ -422,7 +422,7 @@ function renderAbout() {
             </ul></div>
         </div>`);
     txt('app-ver', APP_VER);
-    txt('app-ver-note', location.protocol === 'file:' ? 'Berkas ini potret data pada tanggal di kepala halaman dan tidak memperbarui dirinya sendiri: untuk data baru, unduh ulang atau buka versi web.' : `Dibuka dari web: datanya diperbarui sendiri tiap ${SCHED.data}.`);
+    txt('app-ver-note', location.protocol === 'file:' ? 'Berkas ini potret data pada tanggal di kepala halaman dan tidak memperbarui dirinya sendiri: untuk data baru, unduh ulang atau buka versi web.' : `Dibuka dari web: datanya diperbarui sendiri, jadwalnya ${SCHED.data} (${SCHED.late}).`);
     put('agen', agentSection(D, K));
 }
 

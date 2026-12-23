@@ -37,6 +37,10 @@ export function parseChart(json, now = null) {
     return { rows, tail, div, split, currency: (r.meta && r.meta.currency) || '', name: (r.meta && (r.meta.longName || r.meta.shortName)) || '' };
 }
 
+// Satu seri tidak boleh mundur. Sumber kadang mengosongkan penutupan kemarin hanya untuk sebagian kode, sementara indeksnya terbaca: untuk kode
+//  itu isi berkas lama dipakai lagi. Hanya untuk selisih yang masih segar terhadap indeks, supaya saham yang dihentikan tidak tampak baru selamanya.
+export const keepNewer = (fresh, old, benchDay) => (old && old.lastDay > fresh.lastDay && old.lastDay >= benchDay - 5 ? { ...old, name: fresh.name, sector: fresh.sector } : fresh);
+
 // Titik tunggal yang salah skala (biasanya satu hari, atau satu minggu, yang luput dari penyesuaian stock split): harga melompat atau jatuh
 //  jauh, lalu titik berikutnya kembali ke kisaran semula. Titik seperti itu diganti dengan penutupan sebelumnya dan dihitung.
 //  Lompatan yang TIDAK kembali dibiarkan apa adanya (bisa saja asli) dan ditandai oleh flagsOf.

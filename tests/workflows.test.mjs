@@ -45,7 +45,12 @@ test('alur data pasar: tanpa perubahan tidak ada commit, dengan perubahan terdor
 });
 
 test('jadwal yang ditulis di halaman sama dengan cron-nya, dan agen berjalan sesudah data', () => {
-    const cron = (f) => { const [, m, h, d] = wf(f).match(/cron: '(\d+) (\d+) \* \* (\S+)'/); return { at: +h * 60 + +m, txt: `${{ '1-5': 'Senin–Jumat', '1-6': 'Senin–Sabtu' }[d]} sekitar pukul ${String((+h + 7) % 24).padStart(2, '0')}.${m.padStart(2, '0')} WIB` }; };
-    const data = cron('market-data.yml'), agent = cron('agent.yml');
-    assert.equal(SCHED.data, data.txt); assert.equal(SCHED.agent, agent.txt); assert.ok(agent.at - data.at >= 30);
+    // UTC → WIB (+7 jam): jam yang lewat tengah malam jatuh pada hari berikutnya.
+    const NM = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+    const crons = (f) => [...wf(f).matchAll(/cron: '(\d+) (\d+) \* \* (\d)-(\d)'/g)].map(([, m, h, a, b]) => { const x = +h + 7, d = x >= 24 ? 1 : 0; return { at: +h * 60 + +m, txt: `${NM[(+a + d) % 7]}–${NM[(+b + d) % 7]} ${String(x % 24).padStart(2, '0')}.${m.padStart(2, '0')}` }; });
+    const data = crons('market-data.yml'), agent = crons('agent.yml');
+    assert.equal(data.length, 2); assert.equal(agent.length, 1);
+    assert.equal(SCHED.data, data.map((c) => c.txt).join(' dan ') + ' WIB'); assert.equal(SCHED.agent, agent[0].txt + ' WIB'); assert.ok(agent[0].at - data[0].at >= 30);
+    // Pengambilan kedua: sesudah New York tutup (21.00 UTC di musim dingin) dan jauh sebelum sesi berikutnya.
+    assert.ok(data[1].at > 21 * 60);
 });
