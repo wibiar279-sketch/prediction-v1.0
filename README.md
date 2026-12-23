@@ -344,6 +344,8 @@ tools/                check-layers (penjaga arsitektur), smoke dan smoke-saham (
                       market/ (pengambil dan pembersih harga saham, pengambil laporan keuangan),
                       agent/ (agen riset terjadwal: pemilih target, prompt, pembersih jawaban, penilai ramalan)
 research/             cara, hasil, dan batas uji mundur (README.md) + hasil lengkap (backtest-result.json)
+docs/                 KEPUTUSAN.md (apa yang sudah diputuskan dan kenapa), daftar periksa sambungan, dua berkas PPT
+CLAUDE.md             petunjuk yang dibaca otomatis oleh Claude Code di awal percakapan baru
 build.mjs             esbuild → satu berkas per halaman; menghitung hash CSP
 dist/                 hasil build (ikut di-commit supaya bisa langsung dibuka)
 ```

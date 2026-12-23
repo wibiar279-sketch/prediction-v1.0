@@ -1,5 +1,11 @@
 # Riwayat perubahan
 
+## Belum dirilis
+
+### Ditambah
+- `CLAUDE.md` dan `docs/KEPUTUSAN.md`: petunjuk kerja, keputusan yang sudah diambil beserta alasannya, dan hal yang masih
+  terbuka, supaya percakapan baru tidak mulai dari nol. Halaman tidak berubah.
+
 ## 3.2.2 — 23 Des 2026
 
 ### Diperbaiki
