@@ -60,6 +60,7 @@ sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.2.2).
 |---|---|---|
 | Kunci API agen | Belum dipasang; agen belum pernah berjalan terhadap API sungguhan | Pemilik memasang secret `ANTHROPIC_API_KEY` setelah menetapkan batas belanja |
 | Teks jadwal di halaman | Menulis "sekitar pukul 18.23 WIB"; nyatanya mulai sekitar 01.00 WIB dua malam berturut-turut | Tulis jam terbit yang sebenarnya |
+| AS dan Kanada tertinggal sehari | Pengambilan 24 Des pukul 01.00 WIB jatuh saat bursa AS buka dan penutupan 22 Des masih kosong di sumber, jadi datanya berhenti di 21 Des | Pengambilan kedua tiap hari sesudah bursa AS tutup |
 | Harga real time di Riset kripto | Belum ada. Kode pengambil harga langsung sudah ada di Kripto langsung (di sana pun hanya grafik yang mengalir; tabelnya diambil saat halaman dibuka) | Lapisan harga langsung di atas data harian; mengubah aturan "tanpa koneksi" untuk halaman itu |
 | Harga real time di Saham dunia | Belum ada | Butuh langganan data berlisensi dan server perantara |
 | Uji sambungan langsung | Belum diuji dari lingkungan pengembangan | Pemilik mengikuti `docs/UJI-SAMBUNGAN.md` |

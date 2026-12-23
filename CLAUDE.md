@@ -57,6 +57,8 @@ npm run smoke:saham
 - **Jadwal GitHub terlambat berjam-jam.** Cron 18.23 WIB nyatanya mulai sekitar 01.00 WIB pada 22 dan 23 Des 2026.
 - **Sumber harga mengosongkan penutupan kemarin sesudah tengah malam waktu bursa**, sampai kira-kira 09.30 WIB. Sudah
   ditangani di `parseChart` (`tools/market/lib.mjs`); jangan disederhanakan tanpa membaca ujinya.
+  **Belum tertangani:** bila sesi berikutnya sudah buka saat penutupan kemarin masih kosong. Itu terjadi pada AS dan Kanada
+  di pengambilan 24 Des 2026 pukul 01.00 WIB: datanya tertinggal sehari (tidak salah, hanya tua).
 - **Teks jadwal di halaman diikat uji ke cron** (`tests/workflows.test.mjs`, `SCHED` di `src/js/config.js`).
 - Sumber harga, Binance, dan CoinGecko biasanya tidak terjangkau dari lingkungan pengembangan. Uji memakai jaringan
   tiruan; yang belum diuji langsung ditulis sebagai belum diuji.
