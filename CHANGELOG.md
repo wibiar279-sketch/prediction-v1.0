@@ -1,5 +1,27 @@
 # Riwayat perubahan
 
+## 3.3.0 — 24 Des 2026
+
+### Ditambah
+- **Harga langsung di Riset kripto.** Harga di kartu, tabel, dan rincian mengalir dari Binance selama halaman terbuka,
+  lengkap dengan perubahan 24 jam dan jamnya, dalam USD atau IDR. Koin yang tidak ada di Binance diisi CoinGecko tiap
+  menit; bila keduanya tidak terjangkau, halaman menampilkan penutupan harian dan mengatakannya.
+- Zona, skor, dan grafik tetap dari penutupan harian. Bila harga langsung sudah melewati batas zona, halaman menuliskannya
+  tanpa mengubah golongannya.
+- **Data diambil dua kali sehari.** Pengambilan kedua dijadwalkan 04.37 WIB, sesudah New York tutup. Pengambilan sore
+  yang terlambat sempat membuat AS dan Kanada tertinggal sehari; dengan pengambilan kedua keduanya maju dari 21 ke 23 Des.
+- `CLAUDE.md` dan `docs/KEPUTUSAN.md`: petunjuk kerja, keputusan yang sudah diambil beserta alasannya, dan hal yang masih
+  terbuka, supaya percakapan baru tidak mulai dari nol.
+
+### Diperbaiki
+- **Jadwal di halaman sekarang jujur:** dua jam jadwalnya ditulis, beserta keterangan bahwa GitHub bisa terlambat sampai
+  sekitar 7 jam. Sebelumnya tertulis "sekitar pukul 18.23 WIB", padahal nyatanya mulai sekitar 01.00 WIB.
+- Satu saham tidak bisa lagi mundur sendirian ketika sumber mengosongkan penutupan kemarin hanya untuk sebagian kode.
+
+### Belum diuji
+- Sambungan sungguhan dari browser ke Binance dan CoinGecko di halaman ini. Ujinya memakai sumber tiruan; langkah
+  pemeriksaannya ada di `docs/UJI-SAMBUNGAN.md`.
+
 ## 3.2.2 — 23 Des 2026
 
 ### Diperbaiki

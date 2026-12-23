@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dailyStats, despike, despikeWeekly, flagsOf, fundTypes, parseChart, parseTimeseries, toWeekly, weekMonday, weekOf } from '../tools/market/lib.mjs';
+import { dailyStats, despike, despikeWeekly, flagsOf, fundTypes, keepNewer, parseChart, parseTimeseries, toWeekly, weekMonday, weekOf } from '../tools/market/lib.mjs';
 
 const D = 86400, OFF = 25200;                                    // jam Jakarta = UTC+7
 const ts = (day) => day * D - OFF + 9 * 3600;                    // pukul 09.00 waktu bursa pada hari itu
@@ -172,4 +172,12 @@ test('parseChart membawa tertinggi dan terendah harian; batang yang ditambal keh
     assert.equal(tail.c.length, 130); assert.equal(tail.t1, 1199); assert.equal(tail.t0, 1070); assert.equal(tail.t.length, 130); assert.equal(tail.t[0], 0); assert.equal(tail.t[129], tail.t1 - tail.t0); assert.equal(dailyTail(bars(10, () => ({ c: 1 }))), null);
     assert.equal(dailyStats([{ day: 1, c: 10, v: 500 }], true).mdv, 500, 'volume yang sudah dalam mata uang tidak dikalikan harga');
     assert.equal(dailyStats([{ day: 1, c: 10, v: 500 }]).mdv, 5000);
+});
+
+test('satu kode tidak mundur: isi lama dipakai hanya bila lebih baru dan masih segar terhadap indeks', () => {
+    const fresh = { code: 'A', name: 'Baru', sector: 'S2', lastDay: 100, last: 5 }, old = { code: 'A', name: 'Lama', sector: 'S1', lastDay: 101, last: 6 };
+    assert.deepEqual(keepNewer(fresh, old, 101), { code: 'A', name: 'Baru', sector: 'S2', lastDay: 101, last: 6 });
+    assert.equal(keepNewer(fresh, { ...old, lastDay: 100 }, 101), fresh);   // hari yang sama: yang baru diambil
+    assert.equal(keepNewer(fresh, old, 107), fresh);                        // sudah basi terhadap indeks: jangan ditahan
+    assert.equal(keepNewer(fresh, undefined, 101), fresh);
 });

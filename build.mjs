@@ -26,6 +26,9 @@ export const CONNECT = [
     'https://markets.newyorkfed.org', 'https://api.gold-api.com', 'https://api.anthropic.com',
 ];
 
+// Halaman riset kripto hanya boleh menghubungi sumber harga langsungnya (src/js/data/quotes.js); halaman saham tidak boleh menghubungi siapa pun.
+export const LIVE = ['wss://data-stream.binance.vision', 'wss://stream.binance.com:9443', 'https://api.coingecko.com'];
+
 async function bundle(entry, minify) {
     const js = await build({ entryPoints: [entry], bundle: true, format: 'iife', target: 'es2022', write: false, minify, legalComments: 'none', charset: 'utf8', logLevel: 'warning' });
     // "</script" di dalam teks skrip akan menutup tag lebih awal.
@@ -84,13 +87,13 @@ export function withAgent(data, agent, log) {
 }
 
 // Halaman saham (semua pasar dalam SATU berkas) atau halaman riset kripto. `list` = isi data/<pasar>.json tiap pasar yang ikut.
-//  Tiap pasar ditanam sebagai blok data tersendiri dan baru diurai saat pasarnya dipilih. Tidak ada alamat yang boleh dihubungi.
+//  Tiap pasar ditanam sebagai blok data tersendiri dan baru diurai saat pasarnya dipilih.
 export async function buildEquityHtml(list, { minify = true, pages = [], page = 'saham' } = {}) {
-    const code = await bundle(src('js', 'saham.js'), minify), css = await styles(minify), attr = (s) => escHtml(String(s == null ? '' : s));
+    const kripto = page === 'kripto', code = await bundle(src('js', kripto ? 'kripto.js' : 'saham.js'), minify), css = await styles(minify), attr = (s) => escHtml(String(s == null ? '' : s));
     // JSON ditanam sebagai blok data (bukan skrip): "<" ditulis \u003c supaya isi data tidak bisa menutup tag atau membuka tag baru.
     const blocks = list.map((d) => `    <script type="application/json" data-market="${attr(d.market)}" data-short="${attr(d.short)}" data-name="${attr(d.name)}">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`).join('\n');
-    const title = escHtml(page === 'kripto' ? 'i2 Kripto • riset: harga terhadap sejarahnya, teknikal, jejak arus, dan catatan agen' : `i2 Saham • ${list.length === 1 ? list[0].short : list.length + ' pasar dalam satu berkas'}: harga, laporan keuangan, teknikal, jejak arus, dan catatan agen`);
-    const html = fill(await readFile(src('saham.html'), 'utf8'), { TITLE: title, CSP: cspOf(code, "'none'"), NAV: pageNav(pages, page), CSS: css, JS: code, DATA: blocks });
+    const title = escHtml(kripto ? 'i2 Kripto • riset: harga langsung, harga terhadap sejarahnya, teknikal, jejak arus, dan catatan agen' : `i2 Saham • ${list.length === 1 ? list[0].short : list.length + ' pasar dalam satu berkas'}: harga, laporan keuangan, teknikal, jejak arus, dan catatan agen`);
+    const html = fill(await readFile(src('saham.html'), 'utf8'), { TITLE: title, CSP: cspOf(code, kripto ? LIVE.join(' ') : "'none'"), NET: kripto ? 'Data harian sudah tertanam dan diperbarui lewat build berikutnya. Satu-satunya yang diminta dari luar: harga langsung (Binance, CoinGecko).' : 'Halaman ini tidak membuka koneksi ke mana pun: data tiap pasar sudah tertanam di dalam berkas dan diperbarui lewat build berikutnya.', NAV: pageNav(pages, page), CSS: css, JS: code, DATA: blocks });
     return { html, bytes: { js: code.length, css: css.length, html: html.length, data: blocks.length } };
 }
 // Satu pasar saja (dipakai uji asap).

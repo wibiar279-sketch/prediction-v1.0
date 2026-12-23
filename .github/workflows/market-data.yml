@@ -1,12 +1,16 @@
 name: Data pasar saham
 
-# Mengambil harga saham tiap malam, menanamnya ke halaman saham, lalu menyimpan hasilnya ke repositori.
+# Mengambil harga saham dua kali sehari, menanamnya ke halaman saham, lalu menyimpan hasilnya ke repositori.
 # Sumber datanya tidak resmi (lihat tools/market/fetch.mjs). Bila pengambilan gagal, data terakhir yang baik tetap dipakai.
 on:
   schedule:
     # 11.23 UTC = 18.23 WIB: bursa Jakarta sudah tutup dan bursa AS belum buka, jadi batang harga terakhir kedua pasar sudah final.
     # Sabtu ikut: penutupan Jumat di Eropa dan Amerika baru final sesudah jadwal Jumat lewat; tanpa Sabtu ia baru masuk Senin malam.
     - cron: '23 11 * * 1-6'
+    # 21.37 UTC = 04.37 WIB esoknya: bursa New York dan Toronto sudah tutup, musim panas maupun dingin. Jadwal pertama sering terlambat
+    # sampai jatuh di tengah sesi Amerika, saat sumber kadang mengosongkan penutupan kemarin; tanpa yang kedua ini AS dan Kanada tertinggal sehari.
+    # Terlambat sampai belasan jam pun masih aman: sesi Amerika berikutnya baru buka 14.30 UTC (13.30 di musim panas).
+    - cron: '37 21 * * 1-5'
   workflow_dispatch:
   push:
     paths:

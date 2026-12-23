@@ -32,6 +32,14 @@ Kotak bertulis "gagal dimuat" berarti candle pembanding tidak terambil dari Bina
 Langkah tambahan kedua: buka rincian satu koin (misalnya SOL) → tab **Skor** → **Cek aktivitas pengembang di GitHub**.
 Lulus bila baris "Pengembang masih aktif" berubah dari "belum dicek" menjadi angka.
 
+Langkah tambahan ketiga (harga langsung, v3.3): buka halaman **Riset kripto**, tunggu 15 detik, baca baris status di bawah judul.
+
+| Yang tertulis | Artinya |
+|---|---|
+| "Harga langsung dari Binance untuk … koin" | Lulus. Sebagian koin boleh tertulis "tiap menit dari CoinGecko" |
+| "Harga tiap menit dari CoinGecko … Binance tidak terjangkau" | Jaringan Anda memblokir Binance; halaman tetap bekerja, hanya lebih lambat |
+| "Harga langsung tidak terjangkau" | Kedua sumber terblokir; yang tampil penutupan harian. Coba dari jaringan lain |
+
 ## Tafsir baris ✕ di Uji diri
 
 | Baris yang gagal | Akibat di halaman | Seberapa penting |

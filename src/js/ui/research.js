@@ -119,11 +119,11 @@ export function agentBlock(code, e, fc, bn, lastDay, self) {
 }
 
 // ---------- bagian Agen (bawah halaman) ----------
-export function agentSection(D, K) {
+export function agentSection(D, K, live = false) {
     const ag = D.agent, stocks = ag ? ag.stocks || {} : {}, codes = Object.keys(stocks), log = ag ? ag.log || [] : [], sum = scoreSummary(log), unit = K ? 'koin' : 'saham';
     const t = ag && ag.updatedAt ? new Date(ag.updatedAt) : null, last = t && !isNaN(t) ? dayStr(Math.floor(t.getTime() / 864e5)) : null;
     const how = `<h2>Agen riset: bekerja di GitHub Actions, bukan di halaman ini</h2>
-        <p class="sub">Halaman yang ditutup tidak bisa menjalankan apa pun, dan halaman ini memang tidak membuka koneksi ke mana pun. Agen berjalan terjadwal di GitHub Actions: kode memilih beberapa ${unit}, model bahasa mencari berita dan dokumen resminya di web, kode membuang butir tanpa sumber, lalu hasilnya ditanam ke berkas ini. Jadwalnya tiap ${SCHED.agent}, paling banyak beberapa ${unit} sekali jalan.</p>`;
+        <p class="sub">Halaman yang ditutup tidak bisa menjalankan apa pun, dan halaman ini ${live ? 'hanya mengambil harga langsung' : 'memang tidak membuka koneksi ke mana pun'}. Agen berjalan terjadwal di GitHub Actions: kode memilih beberapa ${unit}, model bahasa mencari berita dan dokumen resminya di web, kode membuang butir tanpa sumber, lalu hasilnya ditanam ke berkas ini. Jadwalnya ${SCHED.agent} (${SCHED.late}), paling banyak beberapa ${unit} sekali jalan.</p>`;
     if (!codes.length && !log.length) return how + `<div class="flag a mt8"><b>Agen belum menyala untuk ${esc(D.short)}.</b> Yang diperlukan: (1) kunci API Anthropic disimpan sebagai secret <span class="num">ANTHROPIC_API_KEY</span> di pengaturan repositori (jangan pernah ditulis di berkas mana pun); (2) pasar ini ada di <span class="num">agent/config.json</span>. Tanpa keduanya alur agen berhenti dengan sendirinya dan tidak memakai biaya.</div>
         <ul class="plain ink2 mt8"><li><b>Yang dicari:</b> berita perusahaan, direksi, komisaris, pemilik dan tokoh pentingnya, transaksi orang dalam yang sudah dilaporkan resmi, dan rumor yang beredar (ditulis sebagai rumor).</li><li><b>Yang tidak dicari:</b> kehidupan pribadi siapa pun, dan informasi orang dalam yang belum diumumkan. Memakai informasi seperti itu untuk berdagang melanggar hukum di hampir semua pasar.</li><li><b>Ramalan dinilai:</b> tiap peluang yang ditulis agen dicatat, lalu dinilai oleh kode terhadap harga 13 dan 52 minggu kemudian.</li></ul>`;
     const vd = sum.verdict === 'kurang' ? ['mute', 'Belum bisa dinilai', `Baru ${nf(sum.n)} ramalan yang sudah jatuh tempo; butuh paling sedikit ${AG.MIN_N} sebelum angka di bawah berarti apa-apa. ${nf(sum.open)} ramalan masih menunggu.`]

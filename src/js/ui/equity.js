@@ -4,7 +4,8 @@
 //  pembanding, laporan keuangan, tren dan arus) → rincian satu kode (teknikal, jejak arus, ke depan, catatan agen) → uji mundur → agen.
 //  Laporan keuangan (D.fund) dan catatan agen (D.agent) boleh tidak ada: halaman mengatakannya dan tetap jalan.
 //  Mode kripto (D.kind === 'kripto'): kata "saham", "emiten", "indeks" diganti di teks yang tampil; dividen dan hal khas bursa disembunyikan.
-//  Tidak ada koneksi ke luar: yang tampil adalah potret data pada tanggal di kepala halaman.
+//  Berkas ini tidak membuka koneksi: yang tampil adalah potret data pada tanggal di kepala halaman. Halaman riset kripto menyuntikkan lapisan harga
+//  langsung (LIVE, lihat ui/live.js) yang hanya menimpa angka harga; di halaman saham LIVE selalu kosong.
 // ====================================================================
 import { APP_VER, SCHED } from '../config.js';
 import { $, cssVar, esc, setHtml, setText } from '../core/dom.js';
@@ -29,7 +30,7 @@ const PER_WHY = { rugi: '12 bulan terakhir rugi', split: `ada stock split dalam 
 const SIEVE = { '': 'Semua saham', murah: 'Murah', 'murah-kuat': 'Murah + rekam jejak kuat', 'murah-lolos': 'Murah + laporan lolos semua', 'murah-lemah': 'Murah + laporan lemah', tiga: 'Murah + lolos semua + rekam jejak kuat' };
 const VERDICT = { terdukung: ['ok', 'Didukung data'], terbantah: ['no', 'Terbantah'], 'tidak-jelas': ['wrn', 'Tidak jelas'], 'kurang-data': ['wait', 'Data kurang'] };
 
-let D, A, B, BT, LB, V, KEY, HAS, K, G, LIST, GET;
+let D, A, B, BT, LB, V, KEY, HAS, K, G, LIST, GET, LIVE = null;
 const stock = (code) => D.stocks.find((s) => s.code === code), info = (code) => A.find((a) => a.code === code);
 // GBX = pence: harga saham London ditulis dalam pence ("1.234p"), nilai transaksi dalam pound.
 // Tampilan rupiah (tombol IDR): harga asli × kurs tanggal data. Kurs yang sama dipakai untuk semua tanggal, jadi persen perubahan tetap persen
@@ -42,6 +43,9 @@ const money = (v0) => {
     if (cur === 'IDR' && m >= 1e9) return 'Rp' + nf(v / 1e9, 2) + ' miliar';
     const t = nf(v, digits(m, cur)); return cur === 'GBX' ? t + 'p' : (PRE[cur] || cur + ' ') + t;
 };
+// Uang dalam mata uang asli, apa pun tombolnya. px = harga satu kode: ditimpa harga langsung bila lapisannya ada.
+const asli = (v) => (D.currency === 'GBX' ? nf(v, 0) + 'p' : (PRE[D.currency] || D.currency + ' ') + nf(v, digits(v, D.currency)));
+const px = (code, v) => (LIVE && code ? LIVE.px(code, v) : money(v)), paint = () => { if (LIVE) LIVE.paint(); };
 const moneyBig = (x) => { if (!fin(x)) return '–'; const idr = inIdr(), gbx = D.currency === 'GBX' && !idr, p = idr ? 'Rp' : gbx ? '£' : PRE[D.currency] || D.currency + ' ', v = idr ? x * fxF() : gbx ? x / 100 : x; return v >= 1e12 ? p + nf(v / 1e12, 1) + ' triliun' : v >= 1e9 ? p + nf(v / 1e9, v >= 1e11 ? 0 : 1) + ' miliar' : v >= 1e6 ? p + nf(v / 1e6, 0) + ' juta' : p + nf(v, 0); };
 // Level pembanding: indeks tidak bermata uang; di halaman kripto pembandingnya Bitcoin, jadi ditulis sebagai harga.
 const level = (v) => (K ? money(v) : nf(v, 0));
@@ -79,13 +83,13 @@ const sieveBtn = (key) => `<div class="mt4"><button type="button" class="btn" da
 function autoLine() {
     const t = D.fetchedAt ? Date.parse(D.fetchedAt) : NaN, w = new Date(t + 7 * 36e5), at = fin(t) ? `${dayStr(Math.floor(w.getTime() / 864e5))}, ${String(w.getUTCHours()).padStart(2, '0')}.${String(w.getUTCMinutes()).padStart(2, '0')} WIB` : 'pada waktu yang tidak tercatat';
     const n = D.agent ? Object.keys(D.agent.stocks || {}).length : 0, ta = D.agent && D.agent.updatedAt ? Date.parse(D.agent.updatedAt) : NaN, unit = K ? 'koin' : 'saham';
-    const data = location.protocol === 'file:' ? `<b>Berkas ini potret</b>: isinya tidak berubah sendiri. Terakhir diperbarui ${at}` : `<b>Data otomatis</b> tiap ${SCHED.data} • terakhir diperbarui ${at}`;
+    const data = location.protocol === 'file:' ? `<b>Berkas ini potret</b>: ${LIVE ? 'data hariannya' : 'isinya'} tidak berubah sendiri. Terakhir diperbarui ${at}` : `<b>Data otomatis</b> dua kali sehari, jadwalnya ${SCHED.data} (${SCHED.late}) • terakhir diperbarui ${at}`;
     const fresh = location.protocol !== 'file:' && Math.floor(Date.now() / 864e5) - D.lastDay <= 4;
-    return `<span><i class="${fresh ? 'on' : ''}" aria-hidden="true"></i><span>${data}</span></span><span><i class="${n ? 'on' : ''}" aria-hidden="true"></i><span><b>Agen AI</b> ${n ? `sudah menulis ${nf(n)} ${unit}${fin(ta) ? ', terakhir ' + dayStr(Math.floor(ta / 864e5)) : ''}` : `belum menyala untuk ${esc(D.short)}`} • <a href="#sec-agen">${n ? 'rekam jejaknya' : 'cara menyalakan'}</a></span></span>`;
+    return `${LIVE ? LIVE.status : ''}<span><i class="${fresh ? 'on' : ''}" aria-hidden="true"></i><span>${data}</span></span><span><i class="${n ? 'on' : ''}" aria-hidden="true"></i><span><b>Agen AI</b> ${n ? `sudah menulis ${nf(n)} ${unit}${fin(ta) ? ', terakhir ' + dayStr(Math.floor(ta / 864e5)) : ''}` : `belum menyala untuk ${esc(D.short)}`} • <a href="#sec-agen">${n ? 'rekam jejaknya' : 'cara menyalakan'}</a></span></span>`;
 }
 function renderHead() {
     const age = Math.floor(Date.now() / 864e5) - D.lastDay, old = age > 4;
-    txt('hd-sub', `${K ? 'Riset dari data harian • ' : D.name + ' • '}patokannya ${D.bench.name}`);
+    txt('hd-sub', `${K ? `Riset dari data harian${LIVE ? ' + harga langsung' : ''} • ` : D.name + ' • '}patokannya ${D.bench.name}`);
     const idr = inIdr(), foreign = D.currency !== 'IDR', ccy = D.currency === 'GBX' ? 'GBP' : D.currency, fxT = D.idr ? `1 ${ccy} = Rp${nf(D.idr.rate * (D.currency === 'GBX' ? 100 : 1), 0)} (${dayStr(D.idr.day)})` : '';
     $('cur').hidden = !foreign; $('cur-asli').textContent = ccy; $('cur-idr').disabled = !D.idr;
     $('cur-idr').title = D.idr ? 'Tampilkan harga dalam rupiah: ' + fxT : 'Kurs rupiah belum ada di berkas ini'; $('cur-asli').title = 'Tampilkan harga dalam mata uang aslinya';
@@ -131,7 +135,7 @@ function renderSummary() {
     const bt = technicalOf(b.tk, b.last), unit = K ? 'koin' : 'saham', few = (l, none, key) => (l.length ? esc(l.slice(0, 4).map((a) => a.code).join(', ')) + (l.length > 4 ? ` +${l.length - 4}` : '') + sieveBtn(key) : none);
     const parts = [[nM, 'var(--accent)', 'murah'], [nW, 'var(--calm)', 'wajar'], [nD, 'var(--warn)', 'mahal']];
     const lead = `<div class="lead">${ch ? dial(ch.pctl, ZCOL[z], `${b.name} lebih murah daripada sekarang pada ${share(ch.pctl)} minggu dalam sejarahnya`) : ''}<div class="grow"><div class="small mute b">Harga ${esc(b.name)} terhadap sejarahnya</div>
-        <div class="big">${ch ? 'Zona ' + z : 'Belum bisa dinilai'} • <span class="num" style="font-family:inherit">${level(b.last)}</span></div>
+        <div class="big">${ch ? 'Zona ' + z : 'Belum bisa dinilai'} • <span class="num" style="font-family:inherit">${K ? px((D.stocks.find((s) => s.self) || {}).code, b.last) : level(b.last)}</span></div>
         <div class="small ink2 mt4">1 tahun <span class="num ${cls(B.r1)}">${p0(B.r1)}</span> • 5 tahun <span class="num ${cls(B.r5)}">${p0(B.r5)}</span>${bt ? ` • tren harian ${bt.trend.key}` : ''}</div>
         <div class="small mute mt4">${ch ? `Lebih murah daripada sekarang pada ${share(ch.pctl)} minggu sejak ${wkStr(b.w0 + EQ.MA - 1)}; zona murah di bawah ${level(ch.cheapBelow)}` : 'Riwayat belum cukup.'}</div></div></div>`;
     const spread = `<div class="stat"><div class="k">Sebaran saham</div><div class="v">${nM} murah</div><div class="split" role="img" aria-label="${nM} murah, ${nW} wajar, ${nD} mahal">${parts.filter((q) => q[0]).map((q) => `<i style="flex:${q[0]};background:${q[1]}"></i>`).join('')}</div><div class="keys">${parts.map((q) => `<span><i style="background:${q[1]}"></i>${q[0]} ${q[2]}</span>`).join('')}</div>${A.length > rated.length ? `<div class="s">${A.length - rated.length} lainnya terlalu baru</div>` : ''}</div>`;
@@ -172,7 +176,7 @@ function renderPicks() {
     const c = HAS && list[0] && list[0].fn && list[0].fn.grade === 'lolos' && LB && LB.cheap && LB.cheap.edge != null ? LB.cheap : null, r = (key) => c.rows.find((x) => x.key === key);
     txt('pick-h', head);
     put('pick-sub', `Angka di cincin: berapa persen minggu dalam sejarahnya yang lebih murah daripada sekarang. Daftar untuk diperiksa, bukan anjuran beli.${c ? ` <b>Saringan ini belum terbukti:</b> pada satu kali tengok ke belakang, saham murah yang lolos semua hasil tengahnya ${p0(r('lolos').median)} terhadap ${esc(D.bench.name)}, yang lemah ${p0(r('lemah').median)} (<a href="#lap-uji">rinciannya</a>).` : ''}`);
-    put('picks', list.slice(0, 8).map((a) => { const st = stock(a.code), r = ret(st, 52); return `<button type="button" class="pick ${ZCARD[a.zone] || ''}${a.code === V.sel ? ' sel' : ''}" data-code="${esc(a.code)}"><span class="row between" style="align-items:flex-start"><span class="grow"><span class="name">${esc(a.code)}</span><span class="small mute dua" title="${esc(a.name)}">${esc(a.name)}</span></span>${ring(a.ch.pctl, ZCOL[a.zone])}</span>${sparkSvg(st)}<span class="row between mt4"><b class="num">${money(a.last)}</b><span class="small mute">1 th <span class="num ${cls(r)}">${p0(r)}</span></span></span></button>`; }).join(''));
+    put('picks', list.slice(0, 8).map((a) => { const st = stock(a.code), r = ret(st, 52); return `<button type="button" class="pick ${ZCARD[a.zone] || ''}${a.code === V.sel ? ' sel' : ''}" data-code="${esc(a.code)}"><span class="row between" style="align-items:flex-start"><span class="grow"><span class="name">${esc(a.code)}</span><span class="small mute dua" title="${esc(a.name)}">${esc(a.name)}</span></span>${ring(a.ch.pctl, ZCOL[a.zone])}</span>${sparkSvg(st)}<span class="row between mt4"><b class="num">${px(a.code, a.last)}</b><span class="small mute">1 th <span class="num ${cls(r)}">${p0(r)}</span></span></span></button>`; }).join(''));
 }
 
 // ---------- daftar saham ----------
@@ -189,7 +193,7 @@ function renderTable() {
         const lb = labelOf(a, D.bench.name), sus = a.suspect ? ' <span class="chip wrn" title="Data saham ini punya tanda mutu; lihat rincian">data ?</span>' : '';
         const pos = a.ch ? `<div class="row" style="gap:6px"><span class="num" style="min-width:36px">${share(a.ch.pctl)}</span>${zoneChip(a.zone)}</div><div class="meter" title="0% = belum pernah semurah ini; 100% = belum pernah semahal ini"><i style="width:${Math.max(2, a.ch.pctl * 100).toFixed(1)}%;background:${ZCOL[a.zone]}"></i></div>` : '<span class="mute small">riwayat terlalu pendek</span>';
         return `<tr class="coin${a.code === V.sel ? ' sel' : ''}" data-code="${esc(a.code)}"><td><button type="button" class="symb" data-code="${esc(a.code)}" aria-label="Buka rincian ${esc(a.code)}">${esc(a.code)}</button>${sus}<div class="small mute">${esc(a.name)}</div><div class="bt-only-m small ink2 x">${esc(lb.text)}</div></td>
-            <td class="num r">${money(a.last)}</td><td class="posc">${pos}</td><td class="num r hm x">${a.ch ? money(a.ch.cheapBelow) : '–'}</td>
+            <td class="num r">${px(a.code, a.last)}${LIVE ? LIVE.ch(a.code) : ''}</td><td class="posc">${pos}</td><td class="num r hm x">${a.ch ? money(a.ch.cheapBelow) : '–'}</td>
             <td class="num r x ${cls(a.tr.x5)}">${p0(a.tr.x5)}</td><td class="hm x" style="white-space:nowrap">${a.tr.of ? `<span class="num">${a.tr.wins} dari ${a.tr.of}</span> rentang` : '<span class="mute">–</span>'}</td>
             <td class="num r hm x">${p0(a.dd)}</td>${K ? '' : `<td class="num r hm x dvc">${divCell(a.dv, kit)}</td>`}${HAS ? `<td class="num r hm x">${a.fn && a.fn.per != null ? times(a.fn.per) : a.fn && a.fn.perWhy === 'rugi' ? '<span class="mute">rugi</span>' : '–'}</td><td class="lapc">${gradeChip(a.fn)}</td>` : ''}<td class="hm x">${techCell(stock(a.code))}</td><td class="hm x">${chip(TONE[lb.tone], lb.text)}</td></tr>`;
     }).join('');
@@ -232,7 +236,7 @@ function renderDetail() {
     if (!a || !st) { put('det', '<p class="mute">Pilih satu saham dari daftar.</p>'); return; }
     const lb = labelOf(a, bn), ch = a.ch, vt = VTONE[lb.tone], ag = D.agent || null;
     const why = !ch ? `Butuh sekitar ${nf((EQ.MA + EQ.MIN_HIST) / 52, 0)} tahun riwayat supaya “murah terhadap sejarahnya” punya arti; saham ini baru punya ${nf(a.weeks / 52, 1)} tahun.`
-        : `Harga sekarang ${p0(ch.ratio - 1)} dari rata-rata ${EQ.MA} minggunya. Dalam ${nf(ch.weeks / 52, 0)} tahun yang bisa dinilai, ${ch.pctl === 0 ? 'saham ini belum pernah semurah sekarang menurut ukuran itu' : 'saham ini lebih murah daripada sekarang pada ' + share(ch.pctl) + ' minggu'}. ${a.tr.of ? `Terhadap ${bn}, ia menang di ${a.tr.wins} dari ${a.tr.of} rentang.` : ''}`;
+        : `${LIVE ? 'Penutupan terakhir' : 'Harga sekarang'} ${p0(ch.ratio - 1)} dari rata-rata ${EQ.MA} minggunya. Dalam ${nf(ch.weeks / 52, 0)} tahun yang bisa dinilai, ${ch.pctl === 0 ? 'saham ini belum pernah semurah sekarang menurut ukuran itu' : 'saham ini lebih murah daripada sekarang pada ' + share(ch.pctl) + ' minggu'}. ${a.tr.of ? `Terhadap ${bn}, ia menang di ${a.tr.wins} dari ${a.tr.of} rentang.` : ''}`;
     const tile = (k, v, s) => `<div class="tile"><div class="k">${k}</div><div class="v num">${v}</div><div class="s">${s}</div></div>`;
     const tr = a.tr, eps = ch ? episodes(st) : [];
     const epRow = (e) => `<tr><td>${wkStr(e.w)}${e.open ? ' ' + chip('acc', 'masih berjalan') : ''}</td><td class="num r">${money(e.price)}</td><td class="num r hm">${nf(e.weeks)} minggu</td><td class="num r ${cls(e.further)}">${p0(e.further)}</td><td class="num r ${cls(e.f1)}">${fin(e.f1) ? p0(e.f1) : 'belum setahun'}</td><td class="num r hm ${cls(e.f3)}">${fin(e.f3) ? p0(e.f3) : '–'}</td></tr>`;
@@ -241,14 +245,14 @@ function renderDetail() {
     if (!tabs.includes(V.tab)) V.tab = 'harga';
     const panel = (k, html) => (tabs.includes(k) ? `<div class="tabp" role="tabpanel" id="tab-${k}" aria-label="${NAME[k]}"${V.tab === k ? '' : ' hidden'}>${html}</div>` : '');
     const fxLine = inIdr() ? `<p class="small mute mt4">Rupiah dihitung dengan satu kurs (${dayStr(D.idr.day)}) untuk semua tanggal; persen perubahan tetap menurut ${esc(D.currency === 'GBX' ? 'GBP' : D.currency)}.</p>` : '';
-    put('det', `<div class="row between wrapf" style="align-items:flex-start"><div class="grow"><h2>${esc(a.code)} <span class="mute" style="font-weight:500">${esc(a.name)}</span></h2><p class="sub">${esc(a.sector)} • harga per ${dayStr(st.lastDay)}</p></div><div>${zoneChip(a.zone)}</div></div>
-        <div class="harga mt8">${money(a.last)}</div><div class="harga-sub"><span>1 tahun <b class="num ${cls(r1)}">${p0(r1)}</b></span><span>dari puncak <b class="num">${p0(a.dd)}</b></span>${!K && a.dv.round.list.length ? `<span>dividen 12 bln <b class="num">${divKit().money(a.dv.round.sum)}</b> (${nf(a.dv.round.list.length)}×)</span>` : ''}${inIdr() ? `<span class="num">${D.currency === 'GBX' ? nf(a.last, 0) + 'p' : (PRE[D.currency] || D.currency + ' ') + nf(a.last, digits(a.last, D.currency))}</span>` : ''}</div>
+    put('det', `<div class="row between wrapf" style="align-items:flex-start"><div class="grow"><h2>${esc(a.code)} <span class="mute" style="font-weight:500">${esc(a.name)}</span></h2><p class="sub">${esc(a.sector)} • ${LIVE ? 'penutupan' : 'harga'} per ${dayStr(st.lastDay)}</p></div><div>${zoneChip(a.zone)}</div></div>
+        <div class="harga mt8">${px(a.code, a.last)}</div><div class="harga-sub"><span>1 tahun <b class="num ${cls(r1)}">${p0(r1)}</b></span><span>dari puncak <b class="num">${p0(a.dd)}</b></span>${!K && a.dv.round.list.length ? `<span>dividen 12 bln <b class="num">${divKit().money(a.dv.round.sum)}</b> (${nf(a.dv.round.list.length)}×)</span>` : ''}${inIdr() ? `<span class="num">${LIVE ? LIVE.px(a.code, a.last, true) : asli(a.last)}</span>` : ''}</div>${LIVE ? LIVE.line : ''}
         <div class="verdict ${vt} mt12"><div class="vi" aria-hidden="true">${lb.tone === 'up' ? '✓' : lb.tone === 'dn' || lb.tone === 'warn' ? '!' : 'i'}</div><div><div class="vt">${esc(lb.text)}</div><div class="ink2 mt4">${esc(why)}</div></div></div>
         ${flags}
         <div class="tabs" role="tablist" aria-label="Bagian rincian">${tabs.map((k) => `<button type="button" role="tab" data-tab="${k}" aria-controls="tab-${k}" aria-selected="${V.tab === k}"${V.tab === k ? '' : ' tabindex="-1"'}>${NAME[k]}</button>`).join('')}</div>
         ${panel('harga', `
         <div class="tiles mt12">
-            ${tile('Harga', money(a.last), `52 minggu: ${money(a.lo52)} – ${money(a.hi52)}`)}
+            ${tile(LIVE ? 'Penutupan ' + dayStr(st.lastDay) : 'Harga', money(a.last), `52 minggu: ${money(a.lo52)} – ${money(a.hi52)}`)}
             ${tile('Zona murah menurut sejarahnya', ch ? 'di bawah ' + money(ch.cheapBelow) : '–', ch ? `zona mahal di atas ${money(ch.dearAbove)} • rata-rata ${EQ.MA} minggu ${money(ch.ma)}` : 'riwayat belum cukup')}
             ${tile('Dari puncak', p0(a.dd), `puncak ${money(a.peak)} pada ${wkStr(a.peakW)} • jatuh terdalam 10 tahun ${p0(a.mdd)}`)}
             ${K ? tile('Nilai transaksi harian', moneyBig(a.mdv), 'nilai tengah 60 hari menurut sumber; bursa kripto bisa melaporkan volume yang digelembungkan')
@@ -405,10 +409,10 @@ function renderAbout() {
         <div class="grid2 even mt8">
             <div><h3>Dari mana datanya</h3><ul class="plain ink2">
                 <li>Sumber: ${esc(D.source)}. Ini bukan data resmi bursa: bisa salah, terlambat, atau berhenti tersedia kapan saja.</li>
-                <li>Diambil ${when} oleh GitHub Actions, lalu ditanam ke berkas ini. Halaman tidak mengambil apa pun saat dibuka.</li>
+                <li>Diambil ${when} oleh GitHub Actions, lalu ditanam ke berkas ini. ${LIVE ? 'Semua hitungan halaman dibuat dari data tertanam itu.</li><li><b>Harga langsung</b> diminta browser Anda sendiri saat halaman terbuka: dari Binance (pasangan USDT, pembaruan tiap detik), dan tiap menit dari CoinGecko untuk koin yang tidak ada di sana. Yang terkirim hanya daftar koin. Harga langsung tidak mengubah zona, skor, atau grafik; tanpa internet, halaman menampilkan penutupan harian.' : 'Halaman tidak mengambil apa pun saat dibuka.'}</li>
                 ${D.idr ? `<li>Tombol IDR memakai satu kurs untuk semua tanggal (kurs ${dayStr(D.idr.day)}, sumber yang sama). Laporan keuangan tetap dalam mata uang aslinya.</li>` : ''}
-                ${K ? '<li>Harga dalam dolar AS menurut sumbernya, gabungan beberapa bursa kripto. Kripto diperdagangkan tanpa henti: “penutupan harian” adalah harga pada tengah malam UTC, dan hari yang belum penuh tidak dipakai. Sumbernya kadang terlambat mengisi penutupan kripto, jadi halaman ini bisa tertinggal satu hari; untuk harga saat ini buka meja kripto langsung.</li><li>Titik harga yang jelas salah ditambal dan sisanya ditandai “data ?”. Volume yang dilaporkan bursa kripto bisa digelembungkan.</li>'
-        : '<li>Harga sudah disesuaikan untuk stock split oleh sumbernya, belum untuk dividen. Penyesuaian itu kadang keliru; titik yang jelas salah ditambal dan sisanya ditandai “data ?”.</li><li>Hanya penutupan sesi yang sudah selesai yang dipakai. Data diambil sekitar pukul 18.23 WIB, jadi bursa Asia memuat hari itu, sedangkan Eropa dan Amerika memuat hari sebelumnya.</li>'}
+                ${K ? '<li>Harga dalam dolar AS menurut sumbernya, gabungan beberapa bursa kripto. Kripto diperdagangkan tanpa henti: “penutupan harian” adalah harga pada tengah malam UTC, dan hari yang belum penuh tidak dipakai. Sumbernya kadang terlambat mengisi penutupan kripto, jadi hitungan halaman ini bisa tertinggal satu hari.</li><li>Titik harga yang jelas salah ditambal dan sisanya ditandai “data ?”. Volume yang dilaporkan bursa kripto bisa digelembungkan.</li>'
+        : '<li>Harga sudah disesuaikan untuk stock split oleh sumbernya, belum untuk dividen. Penyesuaian itu kadang keliru; titik yang jelas salah ditambal dan sisanya ditandai “data ?”.</li><li>Hanya penutupan sesi yang sudah selesai yang dipakai. Pengambilan sore memuat penutupan Asia hari itu; pengambilan dini hari memuat penutupan Eropa dan Amerika.</li>'}
                 ${failed.length ? `<li>Gagal diambil kali ini: ${esc(failed.join(', '))}.</li>` : ''}
                 ${HAS ? `<li>Laporan keuangan: sumber yang sama, diambil ${fundWhen()} dan disegarkan kira-kira seminggu sekali; ada untuk ${nf(Object.keys(D.fund.stocks).length)} dari ${nf(D.stocks.length)} saham. Angkanya ringkasan pihak ketiga, bukan laporan asli emiten, dan bisa berbeda dari laporan aslinya.</li>` : ''}
             </ul></div>
@@ -422,13 +426,13 @@ function renderAbout() {
             </ul></div>
         </div>`);
     txt('app-ver', APP_VER);
-    txt('app-ver-note', location.protocol === 'file:' ? 'Berkas ini potret data pada tanggal di kepala halaman dan tidak memperbarui dirinya sendiri: untuk data baru, unduh ulang atau buka versi web.' : `Dibuka dari web: datanya diperbarui sendiri tiap ${SCHED.data}.`);
-    put('agen', agentSection(D, K));
+    txt('app-ver-note', location.protocol === 'file:' ? 'Berkas ini potret data pada tanggal di kepala halaman dan tidak memperbarui dirinya sendiri: untuk data baru, unduh ulang atau buka versi web.' : `Dibuka dari web: datanya diperbarui sendiri, jadwalnya ${SCHED.data} (${SCHED.late}).`);
+    put('agen', agentSection(D, K, !!LIVE));
 }
 
 function fundWhen() { const t = D.fund && D.fund.fetchedAt ? new Date(D.fund.fetchedAt) : null; return t && !isNaN(t) ? dayStr(Math.floor(t.getTime() / 864e5)) : 'pada tanggal yang tidak tercatat'; }
 
-function renderAll() { renderHead(); renderSummary(); renderPicks(); renderTable(); renderDetail(); renderBacktest(); renderAbout(); }
+function renderAll() { renderHead(); renderSummary(); renderPicks(); renderTable(); renderDetail(); renderBacktest(); renderAbout(); paint(); }
 
 // Memuat satu pasar: data diurai (sekali, lalu disimpan di ingatan oleh GET), semua angka dihitung, lalu seluruh halaman digambar ulang.
 function load(id) {
@@ -459,12 +463,15 @@ function load(id) {
     document.querySelectorAll('#pasar [data-market]').forEach((b) => { const on = b.getAttribute('data-market') === D.market; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     renderAll();
     if (K) ['nav', 'isi'].forEach((x) => krDom($(x)));
+    if (LIVE) LIVE.start(Object.fromEntries(D.stocks.map((s) => [s.code, s.last])));
     return true;
 }
 
 // list = [{ market, short, name }] dari blok data yang tertanam; get(id) mengurai satu pasar. Pasar awal: ?pasar=… di alamat, lalu pilihan terakhir.
-export function init(list, get) {
+//  makeLive (hanya halaman riset kripto) membuat lapisan harga langsung.
+export function init(list, get, makeLive = null) {
     LIST = list; GET = get;
+    if (makeLive) LIVE = makeLive({ money: (v) => money(v), asli, info: (c) => info(c), day: (c) => stock(c).lastDay, sel: () => V.sel });
     const g = lsGet(GKEY, {}) || {}, has = (id) => LIST.some((m) => m.market === id);
     let want = null; try { want = new URLSearchParams(location.search).get('pasar'); } catch (e) { want = null; }
     G = { theme: THEMES.includes(g.theme) ? g.theme : 'anggur', mode: g.mode === 'lengkap' ? 'lengkap' : 'ringkas', curK: g.curK === 'asli' ? 'asli' : 'idr', curS: g.curS === 'idr' ? 'idr' : 'asli', market: has(want) ? want : has(g.market) ? g.market : LIST[0].market };
@@ -477,23 +484,23 @@ export function init(list, get) {
     };
     go(G.market, false);
 
-    const pickRow = (e) => { const el = e.target.closest('[data-code]'); if (!el || !info(el.getAttribute('data-code'))) return; V.sel = el.getAttribute('data-code'); save(); renderTable(); renderDetail(); const side = window.innerWidth >= 1100 && G.mode === 'ringkas', top = $('det').getBoundingClientRect().top; if (!side || top < 0 || top > window.innerHeight * 0.6) $('det').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    const pickRow = (e) => { const el = e.target.closest('[data-code]'); if (!el || !info(el.getAttribute('data-code'))) return; V.sel = el.getAttribute('data-code'); save(); renderTable(); renderDetail(); paint(); const side = window.innerWidth >= 1100 && G.mode === 'ringkas', top = $('det').getBoundingClientRect().top; if (!side || top < 0 || top > window.innerHeight * 0.6) $('det').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
     $('tbl').addEventListener('click', pickRow);
     bindBars($('det'));
     $('agen').addEventListener('click', pickRow);
     $('picks').addEventListener('click', pickRow);
-    $('mode').addEventListener('click', () => { G.mode = G.mode === 'lengkap' ? 'ringkas' : 'lengkap'; saveG(); renderTable(); drawCharts(); });
+    $('mode').addEventListener('click', () => { G.mode = G.mode === 'lengkap' ? 'ringkas' : 'lengkap'; saveG(); renderTable(); drawCharts(); paint(); });
     $('cur').addEventListener('click', (e) => { const b = e.target.closest('[data-cur]'); if (!b || b.disabled) return; G[K ? 'curK' : 'curS'] = b.getAttribute('data-cur') === 'idr' ? 'idr' : 'asli'; saveG(); renderAll(); });
     nav.addEventListener('click', (e) => { const b = e.target.closest('[data-market]'); if (!b || !has(b.getAttribute('data-market')) || b.getAttribute('data-market') === D.market) return; go(b.getAttribute('data-market'), true); window.scrollTo({ top: 0 }); });
-    $('sort').addEventListener('click', (e) => { const b = e.target.closest('[data-sort]'); if (!b || !SORTS.includes(b.getAttribute('data-sort'))) return; V.sort = b.getAttribute('data-sort'); save(); renderTable(); });
-    $('f-sektor').addEventListener('change', (e) => { V.sector = e.target.value; renderTable(); });
-    $('f-saring').addEventListener('change', (e) => { V.sieve = SIEVES.includes(e.target.value) ? e.target.value : ''; renderTable(); });
+    $('sort').addEventListener('click', (e) => { const b = e.target.closest('[data-sort]'); if (!b || !SORTS.includes(b.getAttribute('data-sort'))) return; V.sort = b.getAttribute('data-sort'); save(); renderTable(); paint(); });
+    $('f-sektor').addEventListener('change', (e) => { V.sector = e.target.value; renderTable(); paint(); });
+    $('f-saring').addEventListener('change', (e) => { V.sieve = SIEVES.includes(e.target.value) ? e.target.value : ''; renderTable(); paint(); });
     // Tombol saringan di petak ringkasan dan di keterangan saringan. Dari petak: sektor dikosongkan supaya jumlah baris sama dengan angka di petak.
-    document.addEventListener('click', (e) => { const b = e.target.closest('button[data-sieve]'); if (!b) return; const k = b.getAttribute('data-sieve'); if (!SIEVES.includes(k) || (sieveNeedsFund(k) && !HAS)) return; V.sieve = k; if (k) V.sector = ''; renderTable(); if (k) $('sec-saham').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    document.addEventListener('click', (e) => { const b = e.target.closest('button[data-sieve]'); if (!b) return; const k = b.getAttribute('data-sieve'); if (!SIEVES.includes(k) || (sieveNeedsFund(k) && !HAS)) return; V.sieve = k; if (k) V.sector = ''; renderTable(); paint(); if (k) $('sec-saham').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
     const openTab = (k, focus) => { if (!TABS.includes(k) || !$('tab-' + k)) return; V.tab = k; save(); document.querySelectorAll('#det [data-tab]').forEach((x) => { const on = x.getAttribute('data-tab') === k; x.setAttribute('aria-selected', on ? 'true' : 'false'); x.tabIndex = on ? 0 : -1; if (on && focus) x.focus(); }); document.querySelectorAll('#det .tabp').forEach((x) => { x.hidden = x.id !== 'tab-' + k; }); $('det').__h = null; drawCharts(); };
     $('det').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) openTab(b.getAttribute('data-tab')); });
     $('det').addEventListener('keydown', (e) => { const b = e.target.closest('[data-tab]'); if (!b || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault(); const all = [...document.querySelectorAll('#det [data-tab]')], i = all.indexOf(b) + (e.key === 'ArrowRight' ? 1 : -1); openTab(all[(i + all.length) % all.length].getAttribute('data-tab'), true); });
-    $('det').addEventListener('click', (e) => { const b = e.target.closest('[data-range]'); if (!b) return; const r = Number(b.getAttribute('data-range')); if (!RANGES.includes(r)) return; V.range = r; save(); renderDetail(); });
+    $('det').addEventListener('click', (e) => { const b = e.target.closest('[data-range]'); if (!b) return; const r = Number(b.getAttribute('data-range')); if (!RANGES.includes(r)) return; V.range = r; save(); renderDetail(); paint(); });
     $('themes').addEventListener('click', (e) => { const b = e.target.closest('[data-theme-btn]'); if (!b || !THEMES.includes(b.getAttribute('data-theme-btn'))) return; G.theme = b.getAttribute('data-theme-btn'); saveG(); renderHead(); drawCharts(); });
     let timer = 0; window.addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(drawCharts, 120); });
 }
