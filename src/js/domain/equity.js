@@ -63,15 +63,19 @@ export function track(s, b) {
 }
 export const trackOf = (t) => (t.of < 2 ? null : t.wins === t.of ? 'kuat' : t.wins === 0 ? 'lemah' : 'campuran');
 
-// Satu saham → semua angka yang ditampilkan. `flags` datang dari pengambil data (lompat, basi, pendek, bolong, tambal).
+// Tanda mutu yang membuat angka satu seri tidak bisa dipercaya penuh: lompatan yang tidak jelas, harga yang diam berbulan-bulan, atau harga basi.
+//  `doubtful` = tidak ikut uji mundur (harga basi tetap ikut: riwayatnya benar, hanya ujungnya yang tertinggal).
+export const doubtful = (st) => (st.flags || []).some((f) => /^(lompat|datar)/.test(f));
+// Satu saham → semua angka yang ditampilkan. `flags` datang dari pengambil data (lompat, datar, potong, basi, pendek, bolong, tambal).
+//  `st.pk` = [hari, penutupan] puncak dari data HARIAN; berkas data yang lebih lama belum memuatnya, jadi dipakai puncak penutupan mingguan (peakDay kosong).
 //  `st.self` = seri ini adalah pembandingnya sendiri (Bitcoin di halaman kripto): rekam jejak terhadap dirinya tidak punya arti, jadi dikosongkan.
 export function analyze(st, bench, lastDay) {
-    const ch = cheapness(st), tr = st.self ? { x3: null, x5: null, x10: null, wins: 0, of: 0 } : track(st, bench), pk = fromPeak(st), zone = ch ? zoneOf(ch.pctl) : null, rec = trackOf(tr);
+    const ch = cheapness(st), tr = st.self ? { x3: null, x5: null, x10: null, wins: 0, of: 0 } : track(st, bench), wk = fromPeak(st), pk = Array.isArray(st.pk) && st.pk[1] >= wk.peak * 0.999 ? { dd: st.last / st.pk[1] - 1, peak: st.pk[1], peakW: Math.floor((st.pk[0] + 3) / 7), peakDay: st.pk[0] } : { ...wk, peakDay: null }, zone = ch ? zoneOf(ch.pctl) : null, rec = trackOf(tr);
     return {
         code: st.code, name: st.name, sector: st.sector, last: st.last, flags: st.flags || [], weeks: st.c.length, self: !!st.self,
-        ch, zone, tr, rec, dd: pk.dd, peak: pk.peak, peakW: pk.peakW, mdd: maxDrawdown(st, 520), vol: volAnn(st),
+        ch, zone, tr, rec, dd: pk.dd, peak: pk.peak, peakW: pk.peakW, peakDay: pk.peakDay, mdd: maxDrawdown(st, 520), vol: volAnn(st),
         r1: ret(st, 52), x1: st.self ? null : excess(st, bench, 52), lastDay, hi52: st.hi52, lo52: st.lo52, mdv: st.mdv,
-        suspect: (st.flags || []).some((f) => /^(lompat|basi)/.test(f)),
+        suspect: (st.flags || []).some((f) => /^(lompat|datar|basi)/.test(f)),
     };
 }
 // Kalimat pendek yang menggabungkan dua sumbu. Ini keterangan keadaan, bukan anjuran membeli atau menjual.
@@ -98,18 +102,20 @@ export function pctlSeries(c) {
 }
 
 // Masa-masa lalu ketika seri ini masuk zona murah, dan apa yang terjadi sesudahnya DIHITUNG DARI MINGGU MASUK (bukan dari dasarnya, yang
-//  baru diketahui belakangan). Masa murah yang berjarak kurang dari GAP minggu dianggap satu masa.
+//  baru diketahui belakangan). Masa murah yang berjarak kurang dari GAP minggu dianggap satu masa: weeks = panjang masa itu, inZone = minggu yang
+//  benar-benar di dalam zona. further = titik terendah sesudah masuk, dicari sampai masanya selesai dan sedikitnya 52 minggu, supaya tidak pernah lebih
+//  tinggi daripada hasil 1 tahun di kolom sebelahnya.
 export function episodes(s) {
     const p = pctlSeries(s.c), c = s.c, runs = [];
     for (let i = 0; i < c.length; i++) {
         if (p[i] == null || p[i] > EQ.CHEAP) continue;
         const last = runs[runs.length - 1];
-        if (last && i - last.end <= EQ.GAP) last.end = i; else runs.push({ start: i, end: i });
+        if (last && i - last.end <= EQ.GAP) { last.end = i; last.n++; } else runs.push({ start: i, end: i, n: 1 });
     }
     return runs.map((q) => {
-        let lo = q.start; for (let i = q.start; i <= q.end; i++) if (c[i] < c[lo]) lo = i;
+        let lo = q.start; for (let i = q.start; i <= Math.min(c.length - 1, Math.max(q.end, q.start + 52)); i++) if (c[i] < c[lo]) lo = i;
         const fwd = (n) => (q.start + n < c.length ? c[q.start + n] / c[q.start] - 1 : null);
-        return { w: s.w0 + q.start, price: c[q.start], weeks: q.end - q.start + 1, lowW: s.w0 + lo, low: c[lo], further: c[lo] / c[q.start] - 1, f1: fwd(52), f3: fwd(156), open: q.end === c.length - 1 };
+        return { w: s.w0 + q.start, price: c[q.start], weeks: q.end - q.start + 1, inZone: q.n, lowW: s.w0 + lo, low: c[lo], further: c[lo] / c[q.start] - 1, f1: fwd(52), f3: fwd(156), open: q.end === c.length - 1 };
     });
 }
 

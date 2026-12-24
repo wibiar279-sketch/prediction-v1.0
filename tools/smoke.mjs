@@ -18,10 +18,10 @@ if (shots) fs.mkdirSync(shots, { recursive: true });
 const KOMENTAR = JSON.stringify({ sikap: 'SETUJU', alasanSikap: 'Bacaan aturan sudah seimbang.', poin: [{ judul: 'Daya tahan', isi: 'Jawaban tiruan lewat aliran: daya tahan dinilai dari bacaan aturan.', rujukan: ['bacaanAturan.putusan'] }, { judul: 'Risiko utama', isi: 'Jawaban tiruan lewat aliran: risiko mengikuti penjelasan aturan.', rujukan: ['bacaanAturan.penjelasan'] }], bertentangan: [], cekDulu: [] });
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: mobile ? { width: 390, height: 844 } : { width: 1440, height: 900 }, deviceScaleFactor: shots ? 2 : 1 });
-const errors = [], fails = [];
-page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));
-page.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|WebSocket/.test(m.text())) errors.push('console: ' + m.text()); });
-await mockNetwork(page, { ai: aiSse(KOMENTAR) });
+const errors = [], fails = [], minta = [];
+const awasi = (p) => { p.on('pageerror', (e) => errors.push('pageerror: ' + e.message)); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|WebSocket/.test(m.text())) errors.push('console: ' + m.text()); }); };
+awasi(page);
+await mockNetwork(page, { ai: aiSse(KOMENTAR), log: minta });
 await page.goto(pathToFileURL(file).href);
 await page.waitForFunction(() => document.querySelectorAll('#tbl tr[data-sym]').length > 10, null, { timeout: 30000 });
 await page.waitForTimeout(2500);
@@ -46,9 +46,26 @@ for (const tf of ['1s', '1m', '1d', '1h']) {
 }
 const c1 = await txt('#pc-ohlc'); await page.waitForTimeout(900); const c2 = await txt('#pc-ohlc');
 if (c1 === c2) fails.push('Candle berjalan tidak berubah padahal aliran langsung mengirim pembaruan');
+// keterangan gambar mengikuti lebar candle: garis saat sangat sempit, berongga saat lebar
+const klik = async (k, n) => { for (let i = 0; i < n; i++) await page.locator(`#pc-tools [data-pc="${k}"]`).click(); };
+await klik('reset', 1); await klik('in', 6); await want('#pc-legend', /naik \(berongga\).*turun \(terisi\).*pita 90%/, 'Keterangan candle lebar'); await snap('#sec-grafik + section', 'grafik-lebar');
+await klik('out', 14); await want('#pc-legend', /^harga penutupan/, 'Keterangan candle sangat sempit'); await klik('reset', 1);
+{ const lg = await txt('#pc-legend'); if (!/naik \((berongga|hijau)\)/.test(lg) && !(mobile && /harga penutupan/.test(lg))) fails.push('Keterangan candle bawaan: ' + lg); console.log('Keterangan candle bawaan:', lg); }
+// jeda (grafik keluar layar) lalu kembali: candle selama jeda diminta lagi lewat REST sebelum aliran langsung dilanjutkan
+await page.locator('#pc-cmp [data-cmp="BTC"]').click(); await page.waitForTimeout(700);
+minta.length = 0; await page.evaluate(() => window.scrollTo(0, 0)); await page.waitForTimeout(500); await want('#pc-live', /dijeda/, 'Grafik tidak dijeda saat keluar layar');
+await page.locator('#pc').scrollIntoViewIfNeeded(); await page.waitForTimeout(900); await want('#pc-live', /langsung/, 'Grafik tidak tersambung lagi sesudah jeda');
+for (const s of ['SOL', 'BTC']) if (!minta.some((u) => u.endsWith(`symbol=${s}USDT&interval=1h&limit=3`))) fails.push(`Candle ${s} selama jeda tidak ditambal: ` + minta.join(' ').slice(0, 300));
+await page.locator('#pc-cmp [data-cmp="-"]').click();
 for (const k of ['garis', 'candle', 'log', 'log', 'ema', 'ema', 'cone', 'cone', 'out', 'in', 'reset']) await page.locator(`#pc-tools [data-pc="${k}"]`).click();
 await page.locator('#pc').hover({ position: { x: 300, y: 150 } }); await page.waitForTimeout(150);
 await snap('#sec-grafik + section', 'grafik');
+
+// Keadaan pasar: catatan sejarah berangka, tanpa ajakan; kurs rupiah menyebut asal dan tanggalnya; semua koin tergambar di peta
+await want('#mk-read', /dari \d+ minggu.*Dihitung dari penutupan mingguan Binance/, 'Catatan sejarah penurunan Bitcoin'); if (/membeli/i.test(await txt('#mk-read'))) fails.push('Keadaan pasar memuat ajakan membeli');
+const judulIdr = (p) => p.locator('#cur [data-cur="idr"]').getAttribute('title');
+if (!/Kurs Rp16\.650 per US\$ \(open\.er-api\.com, diambil \d+ \S+ 20\d\d\)/.test(await judulIdr(page))) fails.push('Judul tombol IDR: ' + await judulIdr(page));
+if (await txt('#map-kurang') || await page.locator('#map-tunggu').isVisible()) fails.push('Peta koin melaporkan data kurang padahal semua sumber hidup');
 
 // 2. Rencana beli + meja risiko
 await page.locator('#pl-dana').fill('500000000'); await page.locator('#pl-auto').click(); await page.waitForTimeout(600);
@@ -72,6 +89,12 @@ await snap('#sec-uji + section', 'uji');
 // 4. AI: pasang kunci tiruan, tes sambungan, lalu komentar lewat aliran SSE
 await page.locator('#set-open').click(); await page.locator('#ai-key').fill('sk-ant-kunci-tiruan-untuk-uji-asap-0000'); await page.locator('#ai-save').click();
 await page.locator('#ai-test').click(); await page.waitForTimeout(500); await want('#ai-test-res', /Kunci diterima/, 'Tes sambungan AI gagal');
+// kunci CoinGecko bisa dihapus lagi
+const cg = () => page.evaluate(() => localStorage.getItem('i1_cg_key'));
+if (await page.locator('#cg-forget').isEnabled()) fails.push('Tombol hapus kunci CoinGecko hidup padahal belum ada kunci');
+await page.locator('#cg-key').fill('CG-kuncitiruan0000'); await page.locator('#data-save').click(); await page.waitForTimeout(200); if (!/kuncitiruan/.test(await cg())) fails.push('Kunci CoinGecko tidak tersimpan');
+await page.locator('#cg-forget').click(); if (await cg() !== null || await page.locator('#cg-forget').isEnabled()) fails.push('Kunci CoinGecko tidak terhapus');
+await snap('#set', 'pengaturan');
 await page.locator('#set-close').click();
 const tabs = await page.locator('#det [role=tab]').count();
 for (let i = 0; i < tabs; i++) { await page.locator('#det [role=tab]').nth(i).click(); await page.waitForTimeout(150); if (await page.locator('#kom-go').isVisible()) break; }
@@ -110,6 +133,24 @@ console.log('Uji diri:', test.split('\n')[0].slice(0, 200));
 // lebar halaman tidak boleh meluber ke samping
 const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 if (over > 2) fails.push('Halaman meluber ke samping ' + over + 'px');
+// 6. Sumber data gagal: yang tidak ada ditulis tidak ada, bukan dinilai atau digambar
+const gagal = async (fail, tunggu, nama) => {
+    const p = await (await browser.newContext({ viewport: page.viewportSize() })).newPage(); awasi(p); await mockNetwork(p, { fail }); await p.goto(pathToFileURL(file).href);
+    await p.waitForFunction((s) => new RegExp(s).test(document.querySelector('#stat').textContent), tunggu, { timeout: 30000 }).catch(() => fails.push(nama + ': status tidak pernah menjadi ' + tunggu)); await p.waitForTimeout(400);
+    if (shots) await p.screenshot({ path: path.join(shots, 'gagal-' + nama + '.png'), fullPage: true });
+    return { p, ada: async (sel, re, what) => { const t = await p.locator(sel).first().textContent(); if (!re.test(t)) fails.push(`${nama}: ${what}: "${t.trim().slice(0, 200)}"`); } };
+};
+{
+    const { p, ada } = await gagal(['binance', 'coingecko', 'coinpaprika', 'llama.fi', 'er-api', 'newyorkfed', 'gold-api'], '^Belum ada data', 'semua');
+    await ada('#mk', /Riwayat harga gagal dimuat/, 'kartu Bitcoin'); await ada('#map-kurang', /^\d+ koin tidak digambar: data kurang/, 'catatan peta'); await ada('#src-stat', /gold-api\.com tidak terjangkau(?! \(harga emas)/, 'cadangan PAXG dijanjikan');
+    const kurs = await p.locator('meta[name="i2-kurs"]').getAttribute('content'); if (kurs) { await ada('#src-stat', /Kurs yang dipakai: Rp[\d.]+ per US\$ \(cadangan di berkas ini, \d+ \S+ 20\d\d\)/, 'asal kurs'); if (!/cadangan di berkas ini, \d+ \S+ 20\d\d/.test(await judulIdr(p))) fails.push('semua: judul tombol IDR: ' + await judulIdr(p)); }
+    await p.context().close();
+}
+{
+    const { p, ada } = await gagal(['api.llama.fi'], 'sumber gagal: .*fee', 'fee');
+    await ada('#vd-open', /Belum bisa diputuskan: data fee belum masuk.*Skor sementara/, 'putusan tanpa data fee'); if (!await p.locator('#map-tunggu').isVisible()) fails.push('fee: keterangan peta untuk data fee yang belum masuk tidak tampil');
+    await p.context().close();
+}
 await browser.close();
 if (errors.length) console.log('GALAT KONSOL:\n' + [...new Set(errors)].slice(0, 20).join('\n'));
 if (fails.length) console.log('GAGAL:\n' + fails.join('\n'));

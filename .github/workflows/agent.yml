@@ -40,7 +40,10 @@ jobs:
           cache: npm
       - run: npm ci
       # Masukan pemicu manual diteruskan lewat variabel lingkungan, tidak disisipkan ke dalam perintah.
+      # Saldo habis atau galat di tengah jalan tidak menghentikan alur: catatan yang sudah jadi tetap disimpan dan diterbitkan,
+      # alasannya ditulis ke keluaran langkah ini, dan alur baru ditandai gagal di langkah terakhir.
       - name: Jalankan agen
+        id: agent
         run: node tools/agent/run.mjs
         env:
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
@@ -51,21 +54,17 @@ jobs:
       - name: Simpan bila ada perubahan
         id: save
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          # data/agent baru ada sesudah catatan pertama tersimpan; `git add` atas folder yang belum ada menggagalkan seluruh alur.
-          git add dist
-          if [ -d data/agent ]; then git add data/agent; fi
-          if git diff --cached --quiet; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            git commit -m "Perbarui catatan agen riset"
-            git pull --rebase origin "${GITHUB_REF_NAME}"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-      - name: Terbitkan ulang halaman
+          bash tools/ci/simpan.sh "Perbarui catatan agen riset" data/agent
+      - name: Terbitkan ulang halaman dan pastikan tayang
         if: steps.save.outputs.changed == 'true' && github.ref == 'refs/heads/main'
-        run: gh workflow run pages.yml --ref main
+        run: bash tools/ci/terbit.sh
         env:
           GH_TOKEN: ${{ github.token }}
+      # Alasannya memuat pesan dari API, jadi diteruskan lewat variabel lingkungan, tidak disisipkan ke dalam perintah.
+      - name: Tandai gagal bila agen berhenti atau tidak menghasilkan apa pun
+        if: steps.agent.outputs.failed != ''
+        run: |
+          echo "::error title=Agen riset gagal::$WHY"
+          exit 1
+        env:
+          WHY: ${{ steps.agent.outputs.failed }}

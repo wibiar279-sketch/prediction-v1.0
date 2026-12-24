@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { echoContent, sseFeed, sseNew, sseResult, sseSplit } from '../src/js/ai/sse.js';
 import { aiCostOf } from '../src/js/ai/budget.js';
+import { costOf } from '../tools/agent/lib.mjs';
 
 const ev = (o) => `event: ${o.type}\ndata: ${JSON.stringify(o)}\n\n`;
 const STREAM = [
@@ -69,7 +70,17 @@ test('echoContent: setelah model cadangan mengambil alih, blok berpikir dan alat
 test('aiCostOf: tarif per model, pencarian, dan token simpanan', () => {
     const u = { input_tokens: 1e6, output_tokens: 1e5, server_tool_use: { web_search_requests: 3 } };
     assert.ok(Math.abs(aiCostOf('claude-sonnet-5-5', u) - (2 + 1 + 0.03)) < 1e-9);
-    assert.ok(Math.abs(aiCostOf('claude-haiku-5-5', u) - (0.1 + 0.05 + 0.03)) < 1e-9);
+    assert.ok(Math.abs(aiCostOf('claude-haiku-5-5', u) - (0.5 + 0.25 + 0.03)) < 1e-9);      // sejuta token masuk melewati batas 100 ribu
     assert.ok(Math.abs(aiCostOf('claude-sonnet-5-5', { cache_read_input_tokens: 1e6, cache_creation_input_tokens: 1e6 }) - (0.2 + 2.5)) < 1e-9);
     assert.equal(aiCostOf('model-entah', u), null);
+});
+
+test('aiCostOf: Haiku di atas 100 ribu token masuk memakai tarif jenjang yang sama dengan agen riset', () => {
+    const u = (i, x) => Object.assign({ input_tokens: i, output_tokens: 5000, server_tool_use: { web_search_requests: 3 } }, x), dekat = (a, b) => assert.ok(Math.abs(a - b) < 1e-9, a + ' ≠ ' + b);
+    for (const n of [9e4, 1e5, 100001, 1.5e5]) dekat(aiCostOf('claude-haiku-5-5', u(n)), costOf({ in: n, out: 5000, search: 3, big: n > 1e5 ? { in: n, out: 5000 } : null }, 'claude-haiku-5-5'));
+    dekat(aiCostOf('claude-haiku-5-5', u(1.5e5)), 0.1175); dekat(aiCostOf('claude-haiku-5-5', u(9e4)), 0.0415);
+    // token simpanan ikut menentukan jenjang, walau tarifnya sendiri berbeda
+    dekat(aiCostOf('claude-haiku-5-5', u(2e4, { cache_read_input_tokens: 9e4 })), (2e4 + 9e3) * 0.5 / 1e6 + 5000 * 2.5 / 1e6 + 0.03);
+    dekat(aiCostOf('claude-haiku-5-5', u(2e4, { cache_creation_input_tokens: 9e4 })), (2e4 + 1.25 * 9e4) * 0.5 / 1e6 + 5000 * 2.5 / 1e6 + 0.03);
+    dekat(aiCostOf('claude-sonnet-5-5', u(1.5e5)), 0.3 + 0.05 + 0.03);
 });

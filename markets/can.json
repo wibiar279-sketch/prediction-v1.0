@@ -20,7 +20,7 @@
         {"code": "POW", "name": "Power Corporation of Canada", "sector": "Keuangan"},
         {"code": "FFH", "name": "Fairfax Financial", "sector": "Keuangan"},
         {"code": "BN", "name": "Brookfield Corporation", "sector": "Keuangan"},
-        {"code": "BAM", "name": "Brookfield Asset Management", "sector": "Keuangan"},
+        {"code": "BAM", "name": "Brookfield Asset Management", "sector": "Keuangan", "shOk": true},
         {"code": "X", "name": "TMX Group", "sector": "Keuangan"},
         {"code": "ENB", "name": "Enbridge", "sector": "Energi"},
         {"code": "TRP", "name": "TC Energy", "sector": "Energi"},

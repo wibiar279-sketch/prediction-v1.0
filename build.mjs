@@ -72,7 +72,7 @@ export async function buildHtml({ minify = true, pages = [], kurs = '' } = {}) {
 // Laporan keuangan (data/fund/<pasar>.json, lihat tools/market/fundamentals.mjs) ditempelkan ke data harga pasar yang sama sebagai `fund`.
 //  Hanya emiten yang harganya ada yang ikut; tanpa berkas laporan, halaman tetap jadi dan menulis bahwa laporannya tidak ada.
 export function withFund(data, fund) {
-    if (!fund || (fund.v !== 1 && fund.v !== 2) || fund.market !== data.market || !fund.stocks) return data;
+    if (!fund || ![1, 2, 3].includes(fund.v) || fund.market !== data.market || !fund.stocks) return data;
     const stocks = Object.fromEntries(data.stocks.filter((s) => fund.stocks[s.code]).map((s) => [s.code, fund.stocks[s.code]]));
     return { ...data, fund: { fetchedAt: fund.fetchedAt, base: fund.base, fx: fund.fx || {}, source: fund.source, stocks } };
 }
@@ -86,12 +86,16 @@ export function withAgent(data, agent, log) {
     return { ...data, agent: { updatedAt: ok ? agent.updatedAt : null, model: ok ? agent.model : null, stocks, log: mine.map((e) => { const q = { ...e }; delete q.market; return q; }) } };
 }
 
+// Yang hanya dipakai pengambil data tidak ikut ditanam: `r` = ingatan beberapa hari terakhir untuk menambal hari yang kosong di sumber.
+const bare = (s) => { const q = { ...s }; delete q.r; return q; };
+export const forPage = (d) => ({ ...d, bench: bare(d.bench), stocks: d.stocks.map(bare) });
+
 // Halaman saham (semua pasar dalam SATU berkas) atau halaman riset kripto. `list` = isi data/<pasar>.json tiap pasar yang ikut.
 //  Tiap pasar ditanam sebagai blok data tersendiri dan baru diurai saat pasarnya dipilih.
 export async function buildEquityHtml(list, { minify = true, pages = [], page = 'saham' } = {}) {
     const kripto = page === 'kripto', code = await bundle(src('js', kripto ? 'kripto.js' : 'saham.js'), minify), css = await styles(minify), attr = (s) => escHtml(String(s == null ? '' : s));
     // JSON ditanam sebagai blok data (bukan skrip): "<" ditulis \u003c supaya isi data tidak bisa menutup tag atau membuka tag baru.
-    const blocks = list.map((d) => `    <script type="application/json" data-market="${attr(d.market)}" data-short="${attr(d.short)}" data-name="${attr(d.name)}">${JSON.stringify(d).replace(/</g, '\\u003c')}</script>`).join('\n');
+    const blocks = list.map((d) => `    <script type="application/json" data-market="${attr(d.market)}" data-short="${attr(d.short)}" data-name="${attr(d.name)}" data-fetched="${attr(d.fetchedAt)}">${JSON.stringify(forPage(d)).replace(/</g, '\\u003c')}</script>`).join('\n');
     const title = escHtml(kripto ? 'i2 Kripto • riset: harga langsung, harga terhadap sejarahnya, teknikal, jejak arus, dan catatan agen' : `i2 Saham • ${list.length === 1 ? list[0].short : list.length + ' pasar dalam satu berkas'}: harga, laporan keuangan, teknikal, jejak arus, dan catatan agen`);
     const html = fill(await readFile(src('saham.html'), 'utf8'), { TITLE: title, CSP: cspOf(code, kripto ? LIVE.join(' ') : "'none'"), NET: kripto ? 'Data harian sudah tertanam dan diperbarui lewat build berikutnya. Satu-satunya yang diminta dari luar: harga langsung (Binance, CoinGecko).' : 'Halaman ini tidak membuka koneksi ke mana pun: data tiap pasar sudah tertanam di dalam berkas dan diperbarui lewat build berikutnya.', NAV: pageNav(pages, page), CSS: css, JS: code, DATA: blocks });
     return { html, bytes: { js: code.length, css: css.length, html: html.length, data: blocks.length } };

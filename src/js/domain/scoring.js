@@ -15,6 +15,13 @@ export function histOf(ks) {
     const n = ks.length, last = ks[n - 1], ret = (w) => n > w ? last.c / ks[n - 1 - w].c - 1 : null;
     return { first: ks[0].t, last: last.t, px: last.c, ath, athT, dd: last.c / ath - 1, maxDD, r26: ret(26), r52: ret(52), r156: ret(156), n, ks: ks.map((k) => [k.t, k.c]) };
 }
+// Catatan sejarah: dari penutupan mingguan [[t, penutupan], …], berapa minggu yang sudah lewat berada sedalam `dd` atau lebih dalam, dan kapan yang terdalam.
+//  Minggu berjalan tidak dihitung. null bila riwayatnya kurang dari setahun.
+export function ddPast(ks, dd) {
+    if (!Array.isArray(ks) || ks.length < 53 || !fin(dd)) return null;
+    const s = ddSeries(ks.map((k) => k[1])).slice(0, -1), lo = s.reduce((a, v, i) => (v < s[a] ? i : a), 0);
+    return { n: s.length, m: s.filter((v) => v <= dd).length, from: ks[0][0], min: s[lo], minT: ks[lo][0] };
+}
 export function ddSeries(a) { let pk = 0; return a.map((v) => { if (v > pk) pk = v; return pk ? v / pk - 1 : 0; }); }
 // Harga penutupan mingguan terdekat sebelum atau pada waktu t (untuk menilai ramalan)
 export function pxAt(hist, t) {

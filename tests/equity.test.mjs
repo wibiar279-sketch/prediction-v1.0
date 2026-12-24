@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { EQ, OUT_MIN, analyze, backtest, cheapness, episodes, excess, fromPeak, labelOf, maRatio, maxDrawdown, outlook, pctlSeries, quantile, ret, track, zoneOf } from '../src/js/domain/equity.js';
+import { EQ, OUT_MIN, analyze, backtest, cheapness, doubtful, episodes, excess, fromPeak, labelOf, maRatio, maxDrawdown, outlook, pctlSeries, quantile, ret, track, zoneOf } from '../src/js/domain/equity.js';
 import { fixtureMarket, walk } from './fixtures/market.mjs';
 
 const ser = (c, w0 = 0) => ({ w0, c });
@@ -50,9 +50,21 @@ test('episodes: masa murah yang berdekatan digabung, hasil dihitung dari minggu 
     c[n - 1] = 50;                                             // masa kedua, masih berjalan di ujung data
     const e = episodes(ser(c, 1000));
     assert.equal(e.length, 2);
-    assert.equal(e[0].w, 1520); assert.equal(e[0].price, 70); assert.equal(e[0].weeks, 20);
+    assert.equal(e[0].w, 1520); assert.equal(e[0].price, 70); assert.equal(e[0].weeks, 20); assert.equal(e[0].inZone, 15, 'jeda lima minggu di tengahnya bukan minggu murah');
     near(e[0].further, 60 / 70 - 1); near(e[0].f1, 100 / 70 - 1);
     assert.equal(e[0].open, false); assert.equal(e[1].open, true); assert.equal(e[1].f1, null);
+});
+
+test('episodes: titik terendah dicari sampai setahun sesudah masuk, jadi tidak pernah di atas hasil 1 tahun', () => {
+    const c = new Array(700).fill(100); for (let i = 520; i < 523; i++) c[i] = 70; for (let i = 523; i < 600; i++) c[i] = 90; c[560] = 71; c[572] = 65;
+    const e = episodes(ser(c, 1000))[0]; assert.equal(e.w, 1520); assert.ok(e.further <= e.f1, `${e.further} > ${e.f1}`); near(e.further, 65 / 70 - 1);
+});
+
+test('puncak harian dipakai bila ada, dan seri yang harganya diam tidak ikut uji mundur', () => {
+    const m = fixtureMarket(), s = m.stocks[0], top = Math.max(...s.c) * 1.03, day = (s.w0 + 500) * 7 - 3 + 2, a = analyze({ ...s, pk: [day, top] }, m.bench, m.lastDay), b = analyze(s, m.bench, m.lastDay);
+    assert.equal(a.peak, top); assert.equal(a.peakDay, day); assert.equal(a.peakW, s.w0 + 500); near(a.dd, s.last / top - 1); assert.equal(b.peakDay, null);
+    assert.equal(doubtful({ flags: ['datar:30'] }), true); assert.equal(doubtful({ flags: ['basi:12'] }), false); assert.equal(doubtful({ flags: ['potong:80:1000'] }), false); assert.equal(doubtful({}), false);
+    assert.equal(analyze({ ...s, flags: ['datar:30'] }, m.bench, m.lastDay).suspect, true);
 });
 
 test('rekam jejak dan label gabungan', () => {

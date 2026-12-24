@@ -11,10 +11,11 @@
 //  Semua ambang dan bobot adalah pilihan rancangan dari riset, BUKAN hasil penyetelan. Yang bisa diuji dari harga diuji mundur terpisah (tools/backtest → content/backtest.js) dan hasilnya hanya dilaporkan, tidak dipakai menyetel.
 //  Riwayat perubahan: lihat CHANGELOG.md.
 // ====================================================================
-export const APP_VER = 'i2 v3.3.0';
+export const APP_VER = 'i2 v3.4.0';
 // Jadwal alur GitHub Actions seperti yang ditulis di halaman. tests/workflows.test.mjs menggagalkan uji bila cron-nya berubah tanpa kalimat ini.
 //  late: dua malam pertama (22 dan 23 Des 2026) alurnya baru mulai 6,5–7 jam sesudah jadwalnya.
-export const SCHED = { data: 'Senin–Sabtu 18.23 dan Selasa–Sabtu 04.37 WIB', agent: 'Senin–Jumat 19.41 WIB', late: 'GitHub sering terlambat, bisa sampai sekitar 7 jam' };
+//  kripto: selain dua jadwal di atas, tiap hari sekali khusus kripto; sumbernya baru mengisi penutupan kemarin beberapa jam sesudah 07.00 WIB.
+export const SCHED = { data: 'Senin–Sabtu 18.23 dan Selasa–Sabtu 04.37 WIB', kripto: 'tiap hari 15.37, ditambah Senin–Sabtu 18.23 dan Selasa–Sabtu 04.37 WIB', agent: 'Senin–Jumat 19.41 WIB', late: 'GitHub sering terlambat, bisa sampai sekitar 7 jam' };
 export const THEMES = ['anggur', 'langit', 'mawar', 'malam']; // v3.1: tema lama ('gelap', 'terang') tidak dikenal lagi, jadi pilihan lama kembali ke bawaan (Anggur)
 export const TAB_KEYS = ['nilai', 'btc', 'analisa', 'skor', 'dana', 'catatan', 'ai'];
 export const DAY = 86400000, YEAR = 365.25 * DAY;
@@ -44,6 +45,7 @@ export const CFG = {
     AI_EFFORT: 'medium',                                                        // untuk panggilan dengan pencarian web; bila API menolak isian ini, diulang tanpa isian (tidak ditagih)
     AI_TIMEOUT: 300000, AI_IDLE: 90000,                                          // batas total, dan batas diam (aliran tanpa data sama sekali)
     PRICE: { fable: [8, 40], opus: [4, 20], sonnet: [2, 10], haiku: [0.1, 0.5] },     // US$ per juta token masuk/keluar (halaman harga Anthropic, 3 Des 2026)
+    PRICE_BIG: { haiku: [1e5, 0.5, 2.5] },                                      // [batas token masuk, tarif masuk, tarif keluar] bila satu permintaan melewati batas itu (sama dengan EXTRA di tools/agent/lib.mjs)
     SEARCH_USD: 0.01, BUDGET_USD: 3,
     // Taksiran biaya per tombol sebelum ada riwayat sendiri. Riset Teliti: dua panggilan nyata pengguna di v2.3 ±US$0,25 masing-masing (5 pencarian);
     // sekarang 3 pencarian. Sisanya dihitung dari tarif di atas. Begitu ada panggilan nyata, rata-rata milik pengguna yang ditampilkan.

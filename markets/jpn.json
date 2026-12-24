@@ -20,7 +20,7 @@
         {"code": "6501", "name": "Hitachi", "sector": "Teknologi & elektronik"},
         {"code": "6981", "name": "Murata Manufacturing", "sector": "Teknologi & elektronik"},
         {"code": "7741", "name": "Hoya", "sector": "Teknologi & elektronik"},
-        {"code": "6594", "name": "Nidec", "sector": "Teknologi & elektronik"},
+        {"code": "6594", "name": "Nidec", "sector": "Teknologi & elektronik", "eqWhy": "sumber menulis ekuitas induk saja, bukan ekuitas konsolidasi"},
         {"code": "7751", "name": "Canon", "sector": "Teknologi & elektronik"},
         {"code": "6702", "name": "Fujitsu", "sector": "Teknologi & elektronik"},
         {"code": "6503", "name": "Mitsubishi Electric", "sector": "Teknologi & elektronik"},

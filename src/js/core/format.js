@@ -1,5 +1,5 @@
 import { DAY } from '../config.js';
-import { S, fxRate } from './state.js';
+import { S, fxBuilt, fxRate } from './state.js';
 import { fin } from './util.js';
 import { BLN, nf, pct } from './numfmt.js';
 
@@ -36,7 +36,10 @@ export function mnyAxis(v) {                                       // label sumb
     return x >= 1e9 ? nf(x / 1e9, 2) + ' M' : x >= 1e6 ? nf(x / 1e6, 2) + ' jt' : x >= 1e4 ? nf(x / 1e3, 0) + ' rb' : nf(x, x >= 100 ? 0 : 2);
 }
 export const kali = (x) => fin(x) ? nf(x, x >= 10 ? 0 : 1) + '×' : '–';
-export const tgl = (t) => { const d = new Date(t); return d.getDate() + ' ' + BLN[d.getMonth()] + ' ' + d.getFullYear(); };
+export const tgl = (t) => { const d = new Date(t); return d.getDate() + ' ' + BLN[d.getMonth()] + ' ' + d.getFullYear(); };          // saat kejadian, menurut jam perangkat
+export const tglUtc = (t) => { const d = new Date(t); return d.getUTCDate() + ' ' + BLN[d.getUTCMonth()] + ' ' + d.getUTCFullYear(); };   // tanggal kalender dari sumber (YYYY-MM-DD = tengah malam UTC): sama di zona waktu mana pun
+// Asal dan tanggal kurs yang sedang dipakai, menurut urutan yang sama dengan fxRate()
+export const fxNote = () => (S.cfg.fx > 0 ? 'isian Anda' : S.fx ? (S.fx.sim ? 'dari simpanan ' : 'open.er-api.com, diambil ') + tgl(S.fx.ts) : fxBuilt ? 'cadangan di berkas ini, ' + tglUtc(Date.parse(fxBuilt.day)) : '');
 export const blnTh = (t) => { const d = new Date(t); return BLN[d.getMonth()] + ' ' + d.getFullYear(); };
 export const umur = (ms) => ms < 90000 ? 'baru saja' : ms < 5400000 ? Math.round(ms / 60000) + ' menit lalu' : ms < 36 * 3600000 ? Math.round(ms / 3600000) + ' jam lalu' : Math.round(ms / DAY) + ' hari lalu';
 export const nfS = (v, d) => (fin(v) ? (v < 0 ? '−' : '') + nf(Math.abs(v), d) : '–');       // angka bertanda dengan tanda minus tipografi (korelasi, beta)

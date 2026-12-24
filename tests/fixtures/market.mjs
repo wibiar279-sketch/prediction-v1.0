@@ -55,10 +55,10 @@ export function fixtureKripto() {
 export function fixtureAgent(data, code = 'AAAA') {
     const st = data.stocks.find((s) => s.code === code), w = st.w0 + st.c.length - 1;
     const report = {
-        ringkas: 'Ringkasan uji <img src=x onerror="window.__xss=1"> tentang saham ini.', alasan_naik: ['Kontrak baru diumumkan.'], alasan_turun: ['Utang jatuh tempo tahun depan.'],
+        ringkas: 'Ringkasan uji <img src=x onerror="window.__xss=1"> tentang saham ini.', alasan_naik: [{ isi: 'Kontrak baru diumumkan.', url: 'https://contoh.test/alasan/1' }], alasan_turun: [{ isi: 'Utang jatuh tempo tahun depan.', url: 'https://contoh.test/alasan/2' }],
         berita: [{ judul: 'Laba naik <b>tebal</b>', isi: 'Laba kuartal naik.', url: 'https://contoh.test/berita/1', tanggal: '2025-12-01', sumber: 'Media Uji', dampak: 'positif' }, { judul: 'Tautan jahat', isi: 'Alamatnya bukan http.', url: 'javascript:window.__xss=2', tanggal: '', sumber: '', dampak: 'netral' }],
         orang: [{ nama: 'Budi Uji', peran: 'Direktur Utama', isi: 'Diangkat kembali oleh RUPS.', url: 'https://contoh.test/orang/1', tanggal: '2025-11-15', jenis: 'fakta' }],
-        transaksi: [{ siapa: 'Siti Uji', jabatan: 'Komisaris', isi: 'Membeli 1 juta saham.', url: 'https://contoh.test/lapor/1', tanggal: '2025-11-20', aksi: 'beli' }],
+        transaksi: [{ siapa: 'Siti Uji', jabatan: 'Komisaris', isi: 'Membeli 1 juta saham.', url: 'https://contoh.test/lapor/1', tanggal: '2025-11-20', aksi: 'beli', status: 'menurut-media' }],
         pemilik: { isi: 'Dikendalikan PT Induk Uji (60%).', url: 'https://contoh.test/pemilik' }, arus: null,
         rumor: [{ isi: 'Kabarnya akan diakuisisi.', url: 'https://contoh.test/rumor/1', tanggal: '2025-12-10', status: 'belum-terkonfirmasi' }],
         skenario: [{ nama: 'turun', peluang: 0.25, isi: 'Utang gagal diperpanjang.' }, { nama: 'dasar', peluang: 0.5, isi: 'Laba datar.' }, { nama: 'naik', peluang: 0.25, isi: 'Kontrak berulang.' }],
@@ -80,6 +80,6 @@ export function fixtureFund(data) {
         AAAA: { cur: 'IDR', fy: fy([{ rev: 40e12, ni: 0.8 * a * SH, eq: 5 * a * SH, sh: SH }, { rev: 44e12, ni: 0.9 * a * SH, eq: 5.4 * a * SH, sh: SH }, { rev: 47e12, ni: 0.95 * a * SH, eq: 5.8 * a * SH, sh: SH }, { rev: 50e12, ni: a * SH, eps: a, eq: 6 * a * SH, sh: SH }]), ttm: { d: '2026-09-30', rev: 52e12, ni: a * SH, eps: a, ocf: null, fcf: null }, bs: { d: '2026-09-30', debt: null, cash: null, eq: 6 * a * SH, sh: SH } },
         BBBB: { cur: 'IDR', fy: fy([[1.5, 0.15], [1.4, 0.1], [1.25, 0.05], [1.1, 0.01]].map(([r, n]) => ({ rev: r * K, ni: n * K, eq: 2 * K, sh: SH }))), ttm: { d: '2026-09-30', rev: K, ni: -0.075 * K, eps: -0.075 * px.BBBB, ocf: null, fcf: null }, bs: null },
         CCCC: { cur: 'USD', fy: fy([0.6, 0.75, 0.9, 1].map((k, i) => ({ rev: 10 * k * N, ni: k * N, ...(k === 1 ? { eps: c } : {}), fcf: i === 2 ? -0.1 * N : 0.5 * k * N, ocf: 1.2 * k * N, debt: 11 * N, cash: N, eq: 5 * N, sh: SH }))), ttm: null, bs: null },
-        EEEE: { cur: 'IDR', fy: fy([{ rev: 10e12, ni: 1e12, fcf: 0.5e12, debt: 1e12, cash: 2e12, eq: 8e12, sh: SH }, { rev: 11e12, ni: e * SH, eps: e, fcf: 0.6e12, debt: 1e12, cash: 2e12, eq: 9e12, sh: SH * 40 }]), ttm: null, bs: null },
+        EEEE: { cur: 'IDR', fy: fy([{ rev: 10e12, ni: 1e12, fcf: 0.5e12, debt: 1e12, cash: 2e12, eq: 8e12, sh: SH * 40 }, { rev: 11e12, ni: e * SH, eps: e, fcf: 0.6e12, debt: 1e12, cash: 2e12, eq: 9e12, sh: SH * 40 }]), ttm: null, bs: null },
     } } };
 }

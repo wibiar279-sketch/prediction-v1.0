@@ -35,6 +35,19 @@ export function mergeKline(arr, k, max) {
     if (!last || k.t > last.t) { arr.push(k); while (arr.length > max) arr.shift(); return 'baru'; }
     return '';
 }
+// Tambal deret dengan baris REST menurut waktu buka (deret diubah di tempat): candle yang hilang disisipkan, candle lama yang membeku ditimpa.
+//  Untuk waktu buka yang sama dipakai yang volumenya lebih besar, karena volume satu candle hanya bisa bertambah. Bila jedanya lebih panjang
+//  dari yang bisa diambil sekali minta, bagian sebelum lubang dibuang: grafik lebih pendek, tetapi tidak berlubang.
+//  Kembalian: baru = candle sesudah ujung lama, ganti = bagian lama dibuang, ubah = ada yang berubah.
+export function mergeRows(arr, rows, max, ms) {
+    if (!rows.length) return { baru: 0, ganti: false, ubah: false };
+    const a = rows[0].t, z = rows[rows.length - 1].t, end = arr.length ? arr[arr.length - 1].t : 0, had = new Map(arr.map((k) => [k.t, k])), old = arr.filter((k) => k.t < a);
+    const ganti = old.length > 0 && a - old[old.length - 1].t > ms, same = (p, q) => !!p && ['o', 'h', 'l', 'c', 'v'].every((k) => p[k] === q[k]);
+    const mid = rows.map((k) => { const h = had.get(k.t); return h && h.v > k.v ? h : k; }), out = (ganti ? [] : old).concat(mid, arr.filter((k) => k.t > z)).slice(-max);
+    const ubah = out.length !== arr.length || out.some((k) => !same(had.get(k.t), k));
+    arr.splice(0, arr.length, ...out);
+    return { baru: mid.filter((k) => k.t > end).length, ganti, ubah };
+}
 export async function loadKlines(sym, tf, limit) {
     let last = null;
     for (let i = 0; i < CFG.BINANCE.length; i++) {
@@ -77,4 +90,37 @@ export function klineStream(sym, tf, onKline, onState) {
     };
     open();
     return { close() { closed = true; clearTimeout(timer); clearTimeout(guard); clearInterval(poll); if (ws) { try { ws.close(); } catch (e) { /* sudah tertutup */ } } } };
+}
+// Aliran langsung yang tidak berlubang. Tiap kali sambungan mulai mengalir (pertama kali, sesudah jeda, atau sesudah putus), candle sejak ujung
+//  deret diminta lagi lewat REST; candle langsung ditahan dulu sampai tambalan itu masuk. Bila REST gagal, candle langsung tetap ditampilkan dan
+//  tambalannya diulang tiap 15 detik sampai berhasil. rows diubah di tempat; onChange({ baru, ganti, ubah }) hanya bila ada yang berubah.
+export function klineFeed(sym, tf, rows, max, onChange, onState, dep) {
+    const D = Object.assign({ load: loadKlines, stream: klineStream, now: Date.now, jeda: 15000 }, dep), ms = tfOf(tf).ms, tail = () => (rows.length ? rows[rows.length - 1].t : 0);
+    let closed = false, wait = null, from = 0, seq = 0, timer = 0, was = '';        // wait = candle yang ditahan, from = candle terakhir sebelum lubang
+    const later = () => { if (!timer) timer = setTimeout(patch, D.jeda); };
+    const put = (k) => {
+        const l = rows[rows.length - 1];
+        if (l && k.t === l.t && k.v < l.v) return '';                               // pesan yang lebih tua dari tambalan
+        if (l && k.t - l.t > ms) { if (!from) from = l.t; later(); }
+        return mergeKline(rows, k, max);
+    };
+    function patch() {
+        clearTimeout(timer); timer = 0; if (!wait) wait = []; if (!from) from = tail();
+        const me = ++seq, n = clamp(Math.ceil((D.now() - from) / ms) + 2, 3, CFG.KL_LIMIT);
+        const done = (got) => {
+            if (closed || me !== seq) return;
+            const r = got ? mergeRows(rows, got, max, ms) : { baru: 0, ganti: false, ubah: false }, q = wait; wait = null;
+            if (got) from = 0; else later();
+            q.forEach((k) => { const st = put(k); if (st) r.ubah = true; if (st === 'baru') r.baru++; });
+            if (r.ubah) onChange(r);
+        };
+        // Jam perangkat yang terlambat membuat permintaan terlalu pendek: bila ujung deret tidak ikut terambil, minta sepanjang mungkin
+        D.load(sym, tf, n).then((got) => (got[0].t > from && n < CFG.KL_LIMIT ? D.load(sym, tf, CFG.KL_LIMIT) : got)).then(done, () => done(null));
+    }
+    const st = D.stream(sym, tf, (k) => {
+        if (closed) return;
+        if (wait) { wait.push(k); return; }
+        const r = put(k); if (r) onChange({ baru: r === 'baru' ? 1 : 0, ganti: false, ubah: true });
+    }, (x) => { if (x === 'langsung' || (x === 'berkala' && was !== 'berkala')) patch(); was = x; onState(x); });
+    return { close() { closed = true; clearTimeout(timer); st.close(); } };
 }

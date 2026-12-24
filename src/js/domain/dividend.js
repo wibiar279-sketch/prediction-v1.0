@@ -1,6 +1,7 @@
 // ====================================================================
 // DIVIDEN SATU SAHAM: seberapa sering, berapa nominalnya, seberapa rutin, dan apa yang janggal.
 //  Bahan: st.div = [[hari ex-date, nominal per saham], …], sudah disesuaikan untuk stock split oleh sumbernya; st.c = penutupan mingguan.
+//  Butir berisian ketiga (tautan) tidak ada di sumber data dan ditambahkan dari pengumuman (markets/<pasar>.json: "dividen").
 //  Sumbernya hanya memuat ex-date dan nominal: tanggal pembayaran, jenis (interim, final, khusus), dan pajaknya tidak ada. Karena itu
 //  "khusus" di sini selalu dugaan dari besarnya, dan "berikutnya" selalu perkiraan dari pola, bukan jadwal.
 // ====================================================================
@@ -16,6 +17,10 @@ export const DV = {
     BIG: 0.15,       // satu pembagian di atas 15% harga saat itu selalu ditandai
     DRIFT: 60,       // ex-date tahun depan boleh bergeser sekian hari dan masih disebut pola yang sama
     SPAN: 5,         // rentang pertumbuhan, tahun
+    MERGE: [0.75, 0.995, 3], // penggabungan saham kecil (misalnya 24:25) paling jauh 3 hari dari ex-date = pengembalian modal, bukan dividen rutin
+    QUARTER: [75, 105], // jarak wajar antara dua pembagian triwulanan
+    SQUEEZE: 45,     // sekian hari atau kurang dari tetangganya, di sela dua pembagian yang berjarak satu triwulan = tambahan
+    LATE: [30, 180], // pembagian yang tahun lalu ada disebut "belum tercatat" bila ulang tahunnya sudah lewat sekian sampai sekian hari
     LOOK: 10,        // berapa tahun kalender penuh yang dihitung untuk keteraturan dan naik/turun
 };
 const weekOf = (day) => Math.floor((day + 3) / 7), date = (day) => new Date(day * 864e5), yearOf = (day) => date(day).getUTCFullYear(), jan1 = (y) => Date.UTC(y, 0, 1) / 864e5;
@@ -29,11 +34,34 @@ function extra(ev, e, i) {
     const span = (Math.min(e.day + DV.NEAR, ev[ev.length - 1].day) - Math.max(e.day - DV.NEAR, ev[0].day)) / 365;
     return o.filter(peer).length < DV.YEARLY * span;
 }
+// Satu pembagian yang terselip di antara dua pembagian triwulanan (Thomson Reuters Mei 2026: pengembalian modal 16 hari sebelum dividen biasa).
+//  Tetangganya harus memang triwulanan: kebanyakan jarak di sekitarnya, tanpa yang terselip itu, sepanjang satu triwulan. Yang nominalnya di bawah
+//  biasanya tidak ikut: dana properti kadang memecah satu pembagian rutin menjadi dua.
+function squeezed(ev, i) {
+    const q = (d) => d >= DV.QUARTER[0] && d <= DV.QUARTER[1], span = (k) => (ev[k - 1] && ev[k + 1] ? ev[k + 1].day - ev[k - 1].day : 0), e = ev[i];
+    if (!q(span(i)) || Math.min(e.day - ev[i - 1].day, ev[i + 1].day - e.day) > DV.SQUEEZE) return false;
+    // Dua calon bersebelahan: yang dibuang adalah yang sesudah dibuang meninggalkan jarak paling dekat dengan 91 hari.
+    const twin = ev[i + 1].day - e.day <= DV.SQUEEZE ? i + 1 : i - 1; if (q(span(twin)) && Math.abs(span(twin) - 91) < Math.abs(span(i) - 91)) return false;
+    const near = ev.filter((_, k) => k !== i && Math.abs(k - i) <= 4), gaps = near.slice(1).map((x, k) => x.day - near[k].day);
+    return gaps.length >= 4 && gaps.filter(q).length >= Math.min(4, gaps.length - 1) && e.amt >= median(near.map((x) => x.amt));
+}
 // Tiap pembagian: nominal, harga seminggu sebelumnya, imbalnya terhadap harga itu, jarak dari pembagian sebelumnya, dan apakah janggal.
+//  why = sebab ia disebut janggal: 'besar' (jauh di atas biasanya), 'gabung' (bersamaan dengan penggabungan saham), 'sela' (terselip di antara yang triwulanan).
 export function payments(st) {
-    const ev = st.div.map(([day, amt], i) => { const w = weekOf(day), px = at(st, w - 1) || at(st, w) || null; return { day, amt, y: px ? amt / px : null, gap: i ? day - st.div[i - 1][0] : null, odd: false }; });
-    ev.forEach((e, i) => { e.odd = (fin(e.y) && e.y > DV.BIG) || extra(ev, e, i); });
+    const ev = st.div.map(([day, amt, url], i) => { const w = weekOf(day), px = at(st, w - 1) || at(st, w) || null; return { day, amt, y: px ? amt / px : null, gap: i ? day - st.div[i - 1][0] : null, odd: false, why: null, ...(url ? { url } : {}) }; });
+    const merged = (e) => (st.split || []).some(([d, a, b]) => Math.abs(d - e.day) <= DV.MERGE[2] && a / b >= DV.MERGE[0] && a / b <= DV.MERGE[1]);
+    ev.forEach((e, i) => { e.why = merged(e) ? 'gabung' : squeezed(ev, i) ? 'sela' : (fin(e.y) && e.y > DV.BIG) || extra(ev, e, i) ? 'besar' : null; e.odd = e.why != null; });
     return ev;
+}
+// Nominal lama yang tampaknya belum disesuaikan sumbernya: sebelum sebuah split kebanyakan pembagian janggal, sesudahnya tidak ada. Hanya ditandai,
+//  tidak dikalikan: faktornya tidak selalu sama dengan nisbah split-nya (Melrose 2016).
+export function unadjusted(st, ev) {
+    for (const [day, a, b] of [...(st.split || [])].reverse()) {
+        if (Math.max(a / b, b / a) < 1.5) continue;
+        const pre = ev.filter((e) => e.day < day && e.day > day - 1825), post = ev.filter((e) => e.day >= day && e.day < day + 1825);
+        if (pre.length >= 3 && post.length >= 2 && pre.filter((e) => e.odd).length * 2 >= pre.length && !post.some((e) => e.odd)) return day;
+    }
+    return null;
 }
 
 // Seberapa sering. `n` = jumlah pembagian dalam tiga jendela 12 bulan, yang terbaru dulu (null = sahamnya belum tercatat selama itu).
@@ -65,11 +93,12 @@ export function frequency(ev, lastDay, firstDay) {
 const ruled = (ev, f) => (f.every ? ev : ev.filter((e) => !e.odd));
 // Satu putaran terakhir. Untuk pola tetap: persis `per` pembagian terakhir, supaya ex-date yang bergeser melewati batas 12 bulan tidak
 //  dihitung dua kali atau hilang. Pembagian janggal dalam 365 hari terakhir ikut di jumlah, dan dipisahkan di `reg`.
+//  plain = isinya sama dengan semua pembagian 365 hari terakhir. Kalau tidak, halaman tidak boleh menyebutnya "12 bulan terakhir".
 export function lastRound(ev, f, st, lastDay) {
-    let list = ev.filter((e) => e.day > lastDay - 365 && e.day <= lastDay);
+    const year = ev.filter((e) => e.day > lastDay - 365 && e.day <= lastDay); let list = year;
     if (f.key === 'tetap') { const r = ruled(ev, f).slice(-f.per).filter((e) => e.day > lastDay - 365 - DV.DRIFT); list = r.concat(list.filter((e) => e.odd && !r.includes(e))).sort((a, b) => a.day - b.day); }
     const sum = total(list), odd = list.filter((e) => e.odd), reg = sum - total(odd), px = st.last > 0 ? st.last : null;
-    return { list, sum, reg, odd, y: px ? sum / px : null, yReg: px ? reg / px : null };
+    return { list, sum, reg, odd, plain: list.length === year.length && list.every((e) => year.includes(e)), year: total(year), y: px ? sum / px : null, yReg: px ? reg / px : null };
 }
 
 // Per tahun kalender (menurut ex-date), dari tahun pertama yang ada pembagiannya. Tahun tanpa pembagian tetap ditulis.
@@ -114,6 +143,12 @@ export function season(ev, f, lastDay) {
     return { months, next: due.length ? Math.min(...due) : null };
 }
 
+// Pembagian tahun lalu yang tidak terlihat ulangannya tahun ini: bisa memang tidak dibagikan, bisa luput dari sumbernya. Satu tahun sebelumnya cukup.
+export function missing(ev, f, lastDay) {
+    if (f.key === 'henti' || f.key === 'belum' || f.hole) return null;
+    return ev.filter((e) => !e.odd && lastDay - e.day - 365 >= DV.LATE[0] && lastDay - e.day - 365 <= DV.LATE[1] && !near(ev, e.day + 365, DV.DRIFT)).pop() || null;
+}
+
 // Semua angka dividen satu saham. lastDay = hari terakhir data pasar.
 export function dividends(st, lastDay) {
     const firstDay = st.w0 * 7 - 3, ev = payments(st).filter((e) => e.day <= lastDay), f = frequency(ev, lastDay, firstDay), round = lastRound(ev, f, st, lastDay), years = perYear(ev, st, f, lastDay, firstDay);
@@ -122,7 +157,7 @@ export function dividends(st, lastDay) {
     let since = null; for (let y = cur - 1; of(y) && of(y).n; y--) since = y;   // tahun pertama dari rangkaian tanpa putus
     const cmp = years.filter((q) => covered.includes(q.y) && fin(q.chg)), moved = { up: cmp.filter((q) => q.chg > 0.01).length, dn: cmp.filter((q) => q.chg < -0.01).length, of: cmp.length, cut: cmp.filter((q) => q.chg < -0.01).pop() || null };
     const a = of(cur - 1 - DV.SPAN), b = of(cur - 1), grow = a && b && a.full && b.full && a.cmp > 0 && b.cmp > 0 ? { from: a, to: b, cagr: Math.pow(b.cmp / a.cmp, 1 / DV.SPAN) - 1 } : null;
-    return { ev, f, round, years, last: ev[ev.length - 1] || null, paid, of: covered.length, since, moved, grow, firstDay, ...season(ev, f, lastDay) };
+    return { ev, f, round, years, miss: missing(ev, f, lastDay), unadj: unadjusted(st, ev), last: ev[ev.length - 1] || null, paid, of: covered.length, since, moved, grow, firstDay, ...season(ev, f, lastDay) };
 }
 // Imbal 12 bulan tanpa pembagian yang janggal; null bila di atas 15% harga (hampir selalu galat data atau pembagian sekali bayar).
 export function regularYield(st, lastDay) { const y = dividends(st, lastDay).round.yReg; return fin(y) && y <= DV.BIG ? y : null; }

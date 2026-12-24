@@ -28,11 +28,12 @@ export function klines(sym, interval, limit, now = Date.now()) {
 }
 const json = (route, body, status = 200) => route.fulfill({ status, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
 
-export async function mockNetwork(page, { ai = null, fail = [] } = {}) {
+// fail = potongan nama host yang diputus; log = larik yang diisi alamat tiap permintaan (bila perlu diperiksa)
+export async function mockNetwork(page, { ai = null, fail = [], log = null } = {}) {
     const seen = new Set();
     await page.route(/^https?:\/\//, async (route) => {
         const req = route.request(), u = new URL(req.url()), p = u.pathname, q = u.searchParams;
-        seen.add(u.host);
+        seen.add(u.host); if (log) log.push(u.href);
         if (fail.some((h) => u.host.includes(h))) return route.abort('failed');
         if (u.host.includes('binance')) {
             if (p.endsWith('/klines')) {

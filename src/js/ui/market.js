@@ -3,11 +3,11 @@ import { aiBusy, aiState } from '../ai/status.js';
 import { DAY } from '../config.js';
 import { FED_NOTE, fedNoteLate } from '../content/coins.js';
 import { $, esc, setHtml, setText } from '../core/dom.js';
-import { blnTh, curIdr, mny, mnyBig, mnyShort, nf, nfS, pct, tgl, umur } from '../core/format.js';
-import { S, dataOf } from '../core/state.js';
+import { blnTh, curIdr, fxNote, mny, mnyBig, mnyShort, nf, nfS, pct, rp, tglUtc, umur } from '../core/format.js';
+import { S, dataOf, fxRate } from '../core/state.js';
 import { clamp, fin } from '../core/util.js';
 import { histKs, ratioKs, refKs, relOf, vsBtc } from '../domain/relative.js';
-import { ddOf, histStale } from '../domain/scoring.js';
+import { ddOf, ddPast, histStale } from '../domain/scoring.js';
 import { meter, mini, spark } from './components.js';
 
 export function renderStat() {
@@ -17,6 +17,7 @@ export function renderStat() {
     $('btn-reload').disabled = !!S.busy.load;
     $('reload-ico').classList.toggle('spin', !!S.busy.load);
     document.querySelectorAll('#cur button').forEach((b) => b.classList.toggle('on', b.getAttribute('data-cur') === (curIdr() ? 'idr' : 'usd')));
+    const idr = document.querySelector('#cur [data-cur="idr"]'), fx = fxRate(); if (idr) idr.title = 'Tampilkan harga dalam rupiah. ' + (fx ? 'Kurs ' + rp(fx) + ' per US$ (' + fxNote() + ').' : 'Kurs belum tersedia.');
     document.querySelectorAll('#themes button').forEach((b) => b.classList.toggle('on', b.getAttribute('data-theme-btn') === S.cfg.theme));
     renderAiChip();
 }
@@ -48,7 +49,8 @@ export function renderMarket(now, rows) {
     const b = hb || (mb ? { dd: Math.min(0, mb.price / mb.ath - 1), ath: mb.ath, athT: mb.athT } : null), sa = S.stabAll, fd = fedNow(), bg = btcGold();
     // skala berlabel: kiri = di puncak, kanan = turun 85%; garis di −35% dan −70% (awal kedalaman dasar siklus lalu)
     const fr = b ? clamp(-b.dd / 0.85, 0, 1) : 0, col = !b ? 'var(--mute)' : b.dd <= -0.35 ? 'var(--accent)' : 'var(--warn)';
-    const title = !b ? 'Menunggu riwayat harga…' : b.dd <= -0.7 ? 'Sedalam dasar siklus lalu' : b.dd <= -0.35 ? 'Turun dalam, belum tentu dasar' : b.dd <= -0.15 ? 'Sedang koreksi' : 'Dekat puncak';
+    const gagal = !b && ((S.src.riwayat && S.src.riwayat.st === 'gagal') || !!(S.hist.BTC && S.hist.BTC.err));
+    const title = !b ? (gagal ? 'Riwayat harga gagal dimuat' : 'Menunggu riwayat harga…') : b.dd <= -0.7 ? 'Sedalam dasar siklus lalu' : b.dd <= -0.35 ? 'Turun dalam, belum tentu dasar' : b.dd <= -0.15 ? 'Sedang koreksi' : 'Dekat puncak';
     const stat = (cls, k, v, bar, t) => '<div class="stat ' + cls + '"><div class="k">' + k + '</div><div class="v">' + v + '</div>' + bar + '<div class="s">' + t + '</div></div>';
     const nL = rows.filter((r) => r.A.status === 'lolos').length, nG = rows.filter((r) => r.A.status === 'gugur').length;
     const m90 = sa && fin(sa.m90) ? sa.m90 : null, w90 = m90 == null ? 0 : clamp(Math.abs(m90) / 0.10, 0, 1) * 50;
@@ -56,9 +58,9 @@ export function renderMarket(now, rows) {
         '<div class="lead"><div class="grow"><div class="small mute b">Bitcoin dari puncaknya</div><div class="big">' + (b ? '<span class="num">' + pct(b.dd, 0) + '</span> • ' : '') + title + '</div>'
         + '<div class="scale" role="img" aria-label="' + (b ? 'Bitcoin ' + pct(b.dd, 0) + ' dari puncak, pada skala nol sampai minus 85 persen' : 'Belum ada data') + '"><span style="left:' + (35 / 85 * 100).toFixed(1) + '%">−35%</span><span style="left:' + (70 / 85 * 100).toFixed(1) + '%">−70%</span><b style="left:' + (35 / 85 * 100).toFixed(1) + '%"></b><b style="left:' + (70 / 85 * 100).toFixed(1) + '%"></b>'
         + (b ? '<i style="width:' + (fr * 100).toFixed(1) + '%;background:' + col + '"></i><em style="left:' + (fr * 100).toFixed(1) + '%;border-color:' + col + '"></em>' : '') + '</div>'
-        + '<div class="small ink2 mt8">' + (b ? 'puncak ' + mny(b.ath) + ' (' + blnTh(b.athT) + '), ' + nf((now - b.athT) / DAY, 0) + ' hari lalu • dasar siklus-siklus lalu: −75% sampai −84%' : 'riwayat harga belum masuk') + '</div></div></div>'
+        + '<div class="small ink2 mt8">' + (b ? 'puncak ' + mny(b.ath) + ' (' + blnTh(b.athT) + '), ' + nf((now - b.athT) / DAY, 0) + ' hari lalu • dasar siklus-siklus lalu: −75% sampai −84%' : gagal ? 'Binance dan sumber data pasar tidak terjangkau. Coba tombol muat ulang.' : 'riwayat harga belum masuk') + '</div></div></div>'
         + stat(fd && fd.dir === 'naik' ? 'c-warn' : fd && fd.dir === 'turun' ? 'c-up' : 'c-info', 'Suku bunga The Fed', fd ? '<span class="num">' + fd.range + '</span>' : '<span class="num">' + nfS(FED_NOTE.lo, 2) + '–' + nfS(FED_NOTE.hi, 2) + '%</span>', '',
-            fd ? (fd.dir ? 'sedang ' + (fd.dir === 'datar' ? 'ditahan' : fd.dir === 'naik' ? 'dinaikkan' : 'diturunkan') + ' (' + (fd.d >= 0 ? '+' : '−') + nf(Math.abs(fd.d), 2) + ' poin dalam 26 minggu) • ' : '') + 'efektif ' + nf(fd.f.eff, 2) + '% per ' + tgl(fd.f.date) + ' • NY Fed' : 'catatan ' + esc(FED_NOTE.asof) + ' (data NY Fed tidak terjangkau' + (fedNoteLate(Date.now()) ? '; sudah lewat rapat ' + esc(FED_NOTE.nextTxt) : '') + ')')
+            fd ? (fd.dir ? 'sedang ' + (fd.dir === 'datar' ? 'ditahan' : fd.dir === 'naik' ? 'dinaikkan' : 'diturunkan') + ' (' + (fd.d >= 0 ? '+' : '−') + nf(Math.abs(fd.d), 2) + ' poin dalam 26 minggu) • ' : '') + 'efektif ' + nf(fd.f.eff, 2) + '% per ' + tglUtc(fd.f.date) + ' • NY Fed' : 'catatan ' + esc(FED_NOTE.asof) + ' (data NY Fed tidak terjangkau' + (fedNoteLate(Date.now()) ? '; sudah lewat rapat ' + esc(FED_NOTE.nextTxt) : '') + ')')
         + stat(m90 != null && m90 < -0.01 ? 'c-dn' : m90 != null && m90 > 0.01 ? 'c-up' : 'c-info', 'Uang di pasar (stablecoin)', sa ? '<span style="white-space:nowrap;font-size:18px">' + mnyBig(sa.now) + '</span>' : '–', '<div class="meter"><b></b><i class="' + (m90 != null && m90 < 0 ? 'bg-dn' : 'bg-up') + '" style="left:' + (m90 != null && m90 < 0 ? 50 - w90 : 50) + '%;width:' + w90 + '%"></i></div>', sa ? (m90 != null ? pct(m90, 1) + ' dalam 90 hari' : '') + (fin(sa.yoy) ? ' • ' + pct(sa.yoy, 0) + ' setahun' : '') : 'tidak tersedia')
         + stat(bg && fin(bg.y1) && bg.y1 < 0 ? 'c-dn' : 'c-acc', 'Bitcoin dalam emas', bg ? '<span class="num">' + nf(bg.oz, 1) + '</span> ons' : '–', '', bg ? (fin(bg.y1) ? pct(bg.y1, 0) + ' setahun, diukur dalam emas' : 'riwayat belum setahun') + ' • emas dari PAXG' : 'harga emas tidak tersedia')
         + stat('c-up', 'Lolos saringan', '<span class="num">' + nL + '</span> dari ' + rows.length + ' koin', meter(rows.length ? nL / rows.length : 0, 'bg-up'), nG + ' gugur • ' + (rows.length - nL - nG) + ' data kurang'));
@@ -66,12 +68,13 @@ export function renderMarket(now, rows) {
     if (b) {
         t = b.dd <= -0.7 ? 'Bitcoin sudah turun ' + nf(-b.dd * 100, 0) + '% dari puncak, sedalam dasar siklus-siklus lalu (75–84%). '
             : b.dd <= -0.35 ? 'Bitcoin turun ' + nf(-b.dd * 100, 0) + '% dari puncak. Dasar siklus-siklus lalu baru terbentuk di penurunan 75–84%, jadi belum tentu ini sudah dasar. '
-            : 'Bitcoin masih dekat puncaknya (' + pct(b.dd, 0) + '). Membeli sekaligus di masa seperti ini paling berisiko. ';
-        t += b.dd <= -0.35 ? 'Untuk pegangan 5–10 tahun, masa seperti ini dulu-dulu adalah waktu yang wajar untuk <b>mulai</b> membeli bertahap, bukan sekaligus.' : 'Untuk pegangan 5–10 tahun, membeli bertahap lebih penting lagi.';
+            : 'Bitcoin ' + (b.dd <= -0.15 ? 'turun ' + nf(-b.dd * 100, 0) + '% dari puncak. ' : 'dekat puncaknya (' + pct(b.dd, 0) + '). ') + 'Dasar siklus-siklus lalu terbentuk di penurunan 75–84%. ';
+        const h = ddPast(histKs('BTC'), b.dd);
+        if (h) t += 'Sejak ' + blnTh(h.from) + ', Bitcoin sedalam ini atau lebih dalam pada <b>' + nf(h.m) + ' dari ' + nf(h.n) + ' minggu</b> (' + nf(h.m / h.n * 100, 0) + '%); yang terdalam ' + pct(h.min, 0) + ' (' + blnTh(h.minT) + '). Dihitung dari penutupan mingguan Binance.';
         if (fd && fd.dir === 'naik') t += ' The Fed sedang menaikkan suku bunga: itu biasanya menekan aset berisiko, termasuk kripto.';
         if (m90 != null && m90 < -0.01) t += ' Stablecoin menyusut dalam 90 hari: uang masih keluar dari pasar.';
     }
-    setHtml('mk-read', t ? t + ' <span class="mute">(Tafsiran dari pola masa lalu, bukan ramalan dan bukan alat penentu waktu.)</span>' : '');
+    setHtml('mk-read', t ? t + ' <span class="mute">(Catatan masa lalu, bukan ramalan dan bukan alat penentu waktu.)</span>' : '');
 }
 export const vbChip = (v) => '<span class="chip ' + ({ up: 'ok', dn: 'no', warn: 'wrn', acc: 'acc', mute: 'wait' }[v.tone] || 'wait') + '">' + esc(v.chip) + '</span>';
 export function renderPicks(now, rows) {

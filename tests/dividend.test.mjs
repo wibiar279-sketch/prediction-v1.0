@@ -79,3 +79,45 @@ test('data tiruan halaman: triwulanan, naik terus, satu dividen khusus', () => {
     const s = { ...stock([]), div: fixtureDividends(LAST) }, d = dividends(s, LAST);
     assert.equal(d.f.per, 4); assert.deepEqual(d.ev.filter((e) => e.odd).map((e) => e.amt), [500]); assert.equal(d.moved.dn, 0);
 });
+
+test('pengembalian modal yang bersamaan dengan penggabungan saham tidak masuk pembagian rutin', () => {
+    // Seperti Reckitt Feb 2026: 235 pence, bersamaan dengan penggabungan 24:25.
+    const s = { ...stock([['2023-04-06', 110], ['2023-08-03', 76], ['2024-04-11', 116], ['2024-08-01', 80], ['2025-04-10', 122], ['2025-08-07', 84], ['2026-02-02', 235], ['2026-04-09', 127], ['2026-08-06', 89]], { px: 5000 }), split: [[day('2026-02-02'), 24, 25]] }, d = dividends(s, LAST);
+    assert.equal(d.ev.find((e) => e.amt === 235).why, 'gabung'); assert.equal(d.round.reg, 216); assert.equal(d.round.sum, 451);
+    assert.equal(dividends({ ...s, split: [[day('2026-02-02'), 2, 1]] }, LAST).ev.find((e) => e.amt === 235).why, null, 'stock split biasa bukan penggabungan');
+});
+
+test('pembagian yang terselip di antara yang triwulanan dipisahkan; dana yang memecah pembagian rutinnya tidak', () => {
+    // Seperti Thomson Reuters Mei 2026: pengembalian modal 16 hari sebelum dividen triwulanan biasa.
+    const q = []; for (const y of [2023, 2024, 2025, 2026]) for (const m of ['02-20', '05-20', '08-18', '11-16']) q.push([`${y}-${m}`, 0.6]);
+    const l = q.concat([['2026-05-04', 1.95]]).sort((a, b) => a[0].localeCompare(b[0])), d = run(l, { px: 200 });
+    assert.deepEqual(d.ev.filter((e) => e.odd).map((e) => [e.amt, e.why]), [[1.95, 'sela']]); near(d.round.reg, 2.4); near(regularYield(stock(l, { px: 200 }), LAST), 0.012);
+    const split = q.concat([['2026-05-04', 0.2]]).sort((a, b) => a[0].localeCompare(b[0]));
+    assert.ok(run(split, { px: 200 }).ev.every((e) => !e.odd), 'yang lebih kecil daripada biasanya bukan tambahan');
+});
+
+test('pembagian tahun lalu yang belum ada ulangannya disebut, bukan diam-diam hilang', () => {
+    // Seperti Indo Tambangraya Nov 2026: interimnya sudah diumumkan tetapi tidak ada di sumber.
+    const d = run([['2024-04-05', 1700], ['2024-11-14', 1200], ['2025-04-21', 2245], ['2025-11-13', 738], ['2026-04-28', 992]], { px: 22000 });
+    assert.equal(d.miss.day, day('2025-11-13'));
+    const full = run([['2024-04-05', 1700], ['2024-11-14', 1200], ['2025-04-21', 2245], ['2025-11-13', 738], ['2026-04-28', 992], ['2026-11-11', 1286.83]], { px: 22000 }); assert.equal(full.miss, null);
+    assert.equal(run([['2025-12-10', 5], ['2024-12-10', 5]].reverse()).miss, null, 'belum sebulan lewat dari ulang tahunnya: belum disebut');
+});
+
+test('putaran terakhir disebut "12 bulan terakhir" hanya bila isinya memang itu', () => {
+    const q = (from) => ['2024-03-10', '2024-06-10', '2024-09-10', '2024-12-10', '2025-03-10', '2025-06-10', '2025-09-10', from, '2026-03-10', '2026-06-10', '2026-09-10'].map((d) => [d, 1]);
+    const a = run(q('2025-12-15')); assert.equal(a.round.list.length, 4); assert.equal(a.round.plain, false, 'yang tertua jatuh 371 hari lalu'); assert.equal(a.round.sum, 4); assert.equal(a.round.year, 3);
+    const b = run(q('2025-12-27')); assert.equal(b.round.plain, true); assert.equal(b.round.year, 4);
+});
+
+test('nominal lama yang belum disesuaikan sumbernya ditandai, tidak dikalikan', () => {
+    // Seperti Melrose: pembagian sebelum split 2016 tertulis puluhan persen dari harga saat itu.
+    const s = { ...stock([['2012-04-10', 500], ['2013-04-10', 510], ['2014-04-10', 520], ['2015-04-10', 530], ['2016-04-10', 20], ['2017-04-10', 21], ['2018-04-10', 22]]), split: [[day('2016-01-28'), 7, 48]] }, d = dividends(s, LAST);
+    assert.equal(d.unadj, day('2016-01-28')); assert.equal(d.ev[0].amt, 500);
+    assert.equal(dividends({ ...s, split: [] }, LAST).unadj, null);
+});
+
+test('pembagian yang ditambahkan dari pengumuman membawa tautannya', () => {
+    const s = stock([['2025-05-10', 5]]); s.div.push([day('2026-05-11'), 6, 'https://contoh.test/a']); const d = dividends(s, LAST);
+    assert.equal(d.ev[1].url, 'https://contoh.test/a'); assert.equal('url' in d.ev[0], false);
+});

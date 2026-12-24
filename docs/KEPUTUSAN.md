@@ -1,7 +1,7 @@
 # Catatan keputusan
 
 Apa yang sudah diputuskan, kenapa, dan apa yang dikorbankan. Dibuat supaya percakapan baru tidak mengulang perdebatan yang
-sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.3.0).
+sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.4.0).
 
 "Pemilik" = keputusan pemilik repo. "Rancangan" = pilihan saat membangun, boleh ditinjau ulang bila alasannya berubah.
 
@@ -16,6 +16,7 @@ sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.3.0).
 | Riset kripto memakai harga langsung di atas data harian; zona dan skor tidak ikut bergerak (v3.3) | Pemilik (harga langsung), Rancangan (zona tetap harian) | Harga yang bergerak tiap detik membuat golongan berkedip di batasnya, dan uji mundurnya memakai penutupan | Halaman itu kini menghubungi Binance dan CoinGecko: keduanya melihat alamat IP pembuka. Dua angka harga di satu layar |
 | Tampilan terang berwarna, empat tema, bawaan Anggur; IDR kembali ada (v3.1) | Pemilik | Versi gelap dan padat (v3.0) melelahkan mata dan terasa mundur | – |
 | Terbit lewat GitHub Pages (v2.4.2) | Pemilik | Gratis, alamat tetap, terbit sendiri | Repo dan situsnya publik |
+| Tanggal di kepala halaman = penutupan terakhir, dengan satu kalimat yang menjelaskannya (v3.4) | Pemilik (bertanya kenapa tertulis 22 dan 23 Des), Rancangan (bentuknya) | Dua tanggal yang berbeda di dua halaman terbaca sebagai kerusakan, padahal keduanya benar | Kepala halaman bertambah satu baris |
 | Lab kuantum dipertahankan, ditulis sebagai simulasi (v2.0) | Pemilik | Diminta tetap ada; hasilnya diadu dengan hitungan biasa | Tidak ada angkanya yang masuk skor atau putusan |
 
 ## Skor kripto
@@ -25,6 +26,8 @@ sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.3.0).
 | Momentum (5) dan stablecoin (10) dicabut, diganti "belum jatuh 90% dari puncak" (15) (v2.3) | Pemilik | Dua kriteria itu terbantah uji mundur; penggantinya didukung di 9 dari 9 tanggal | Diganti **sesudah** hasil dilihat, jadi uji mundur itu bukan bukti bebas untuk penggantinya |
 | Poin arah fee tidak boleh melebihi poin besarannya (v2.3.2) | Pemilik | Fee US$6 ribu setahun sempat mendapat 8 dari 15 hanya karena naik | Perbaikan nalar, bukan hasil uji |
 | Kriteria fee tetap berlaku untuk koin alat bayar | Pemilik ("biarkan dulu") | Mengecualikannya mengecilkan pembagi skor Daya tahan mereka | XRP, DOGE, LTC, BCH dinilai; KAS tidak, karena datanya tidak ada |
+| Putusan koin ditunda ("Belum bisa diputuskan") selama data fee belum masuk (v3.4) | Rancangan | Data yang kosong sempat menghasilkan "Lemah di keduanya" untuk koin yang nilainya hampir penuh | Garis 25 tidak berubah |
+| Aturan jual 3×/5×/10× dan ajakan membeli bertahap dihapus dari Kripto langsung (v3.4) | Rancangan, menurut aturan tanpa anjuran | Bertentangan dengan aturan repo ini sendiri. Penggantinya "Syarat gugur" yang ditulis pemakai, dan catatan sejarah penurunan Bitcoin | Isi yang dulu ada kini hilang. Kalkulator rencana beli tetap utuh |
 | Pembanding "mapan" lolos dengan 3 dari 4 kriteria; BTC dan ETH selalu tampil (v2.4) | Pemilik | 4 dari 4 hanya menyisakan XRP sebagai tambahan | Batas 3 dari 4 dipilih sesudah hasil dilihat. "Mapan" berarti terbukti bertahan, bukan tenang |
 
 ## Saham
@@ -44,10 +47,25 @@ sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.3.0).
 | Hitungan memakai penutupan harian, bukan harga real time | Rancangan | Horizon pemakaiannya bertahun-tahun; data bursa real time berlisensi | Sejak v3.3 Riset kripto menampilkan harga langsung, tetapi tidak menghitung dengannya |
 | Data disimpan di repo (`data/*.json`) dan ditanam ke halaman | Rancangan | Halaman tetap hidup walau sumbernya mati; tiap versi data punya jejak | Repo bertambah kira-kira 0,3 MB tiap pengambilan. Dengan 11 jadwal seminggu, itu paling banyak sekitar 170 MB setahun: tinjau lagi sebelum repo mendekati 1 GB |
 | Diambil Senin–Sabtu (v3.2.1) | Rancangan | Sabtu menangkap penutupan Jumat di Eropa dan Amerika | – |
-| Pengambilan kedua Selasa–Sabtu 04.37 WIB, sesudah New York tutup (v3.3) | Pemilik | Jadwal sore yang terlambat jatuh di tengah sesi Amerika; AS dan Kanada tertinggal sehari. Terbukti 24 Des: keduanya maju dari 21 ke 23 Des | Bila GitHub melewatkan jadwal, tidak ada yang mengulangnya |
+| Pengambilan kedua Selasa–Sabtu 04.37 WIB, sesudah New York tutup (v3.3) | Pemilik | Jadwal sore yang terlambat jatuh di tengah sesi Amerika; AS dan Kanada tertinggal sehari. Pada 24 Des pengambilan yang dipicu tangan memajukan keduanya dari 21 ke 23 Des, tetapi penutupan 22 Des-nya kosong; jadwalnya sendiri belum pernah berjalan | Bila GitHub melewatkan jadwal, tidak ada yang mengulangnya |
+| Kripto diambil tiap hari 15.37 WIB, terpisah dari saham (v3.4) | Rancangan | Hari kripto habis pukul 07.00 WIB dan sumbernya baru mengisi angkanya siang; kedua jadwal lama selalu lebih awal dari itu | Satu pengambilan lagi tiap hari, hanya berkas kripto |
 | Halaman menulis jam jadwal **dan** keterlambatannya (v3.3) | Pemilik | Jam jadwal saja menyesatkan: dua malam berturut-turut mulainya 6,5–7 jam sesudahnya | Angka 7 jam berasal dari dua malam saja |
-| Data tidak pernah mundur: berkas lama dipertahankan bila sumber kehilangan hari (v3.2.2; per saham sejak v3.3) | Rancangan | Pengambilan 23 Des 00.06 WIB sempat memundurkan Jepang sehari | – |
+| Tanggal data tidak mundur: berkas lama dipertahankan bila sumber kehilangan hari terakhir (v3.2.2; per saham sejak v3.3) | Rancangan | Pengambilan 23 Des 00.06 WIB sempat memundurkan Jepang sehari | Penjaga ini hanya melihat hari terakhir. Hari kosong di **tengah** lolos (22 Des di AS dan Kanada) dan baru ditangani di v3.4 |
+| Hari kosong diisi hanya dari penutupan yang pernah kita baca sendiri; selain itu ditulis kosong (v3.4) | Rancangan | Menaksir harga berarti mengarang angka | Hasil 1 bulan bisa bergeser sehari, dan halaman mengatakannya |
+| Kurs rupiah diperiksa silang lewat dolar; selisih di atas 1% diganti kurs silangnya (v3.4) | Rancangan | Kurs euro dari sumber basi dan meleset sekitar 3% | Dua kurs yang basi bersamaan tidak terlihat |
+| Harga yang diam setahun lebih di awal riwayat dibuang (v3.4) | Rancangan | Bukan harga sungguhan; ikut menggeser batas zona murah ANTM 39% | Saham yang memang tidak diperdagangkan setahun ikut terpotong |
+| Dividen yang luput dari sumber boleh ditambahkan di `markets/*.json`, wajib dengan tautan pengumuman (v3.4) | Rancangan | ITMG, TOWR, dan MEDC kehilangan dividen interim akhir 2026 | Harus dirawat tangan; robot QC menulis daftar calonnya |
+| Robot QC berjalan di tiap pengambilan data; hasilnya di-commit ke `docs/qc/terakhir.md` (v3.4) | Pemilik (minta QC yang hasilnya masuk GitHub), Rancangan (jadi permanen) | Kesalahan kurs dan hari kosong bertahan berhari-hari tanpa ada yang tahu | Hanya kunci terselip dan halaman yang tidak cocok dengan datanya yang menahan penyimpanan. Selebihnya data tetap terbit dan alurnya ditandai gagal |
+| Alur data memeriksa situs yang tayang, bukan hanya memicu penerbitan (v3.4) | Rancangan | Penerbitan yang gagal tidak membuat alur mana pun merah | Alur menunggu sampai 10 menit |
+| Data yang disimpan disalin ulang ke ujung cabang lalu `dist/` dibangun ulang, tidak pernah di-rebase (v3.4) | Rancangan | PR yang digabung selagi pengambilan berjalan membuat rebase bentrok dan hasilnya hilang | – |
 | Sumber harga saham tidak resmi | Rancangan | Satu-satunya yang gratis untuk sepuluh pasar | Bisa berubah atau menolak kapan saja |
+
+## Harga langsung
+
+| Keputusan | Oleh | Alasan | Yang perlu diingat |
+|---|---|---|---|
+| Kesegaran harga dihitung per koin (v3.4) | Rancangan | Satu koin yang macet tertutup oleh 27 yang bergerak | Sesudah Binance putus, sampai 60 detik semua koin tertulis "harga lama" |
+| 1 USDT dianggap 1 dolar; bila lepas dari USDC lebih dari 1%, halaman memperingatkan tanpa mengoreksi (v3.4) | Rancangan | Yang lepas bisa juga USDC-nya, jadi koreksi otomatis bisa memperparah | – |
 
 ## Agen riset
 
@@ -55,7 +73,8 @@ sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.3.0).
 |---|---|---|---|
 | Berjalan di GitHub Actions dengan Claude API, bukan Hermes Agent | Rancangan, atas pertanyaan pemilik | Harus jalan saat halaman dan komputer mati; Hermes Agent harus hidup di mesin yang selalu menyala | Butuh kunci API berbayar |
 | Model `claude-haiku-5-5`, 4 target per jalan (IDX dan kripto) | Pemilik | Taksiran ±US$5 per bulan | Model hemat lebih mungkin salah merangkum; ramalannya dinilai kode setelah 13 dan 52 minggu |
-| Gosip dan orang penting hanya yang menyangkut usaha dan bersumber | Rancangan | Risiko fitnah dan privasi; halamannya publik | Batasnya dijaga di perintah **dan** di kode |
+| Gosip dan orang penting hanya yang menyangkut usaha dan bersumber | Rancangan | Risiko fitnah dan privasi; halamannya publik | Dijaga di perintah **dan** di kode. Penjaga di kode adalah saringan pola dan bisa meleset: pada contoh baru, 8 dari 15 anjuran dan 4 dari 6 hal pribadi tertolak sebelum polanya ditambah |
+| Transaksi yang hanya diberitakan media ditampilkan dengan label "menurut media", bukan dibuang (v3.4) | Rancangan | Situs resmi bursa sering tidak terbaca mesin pencari; membuangnya berarti hampir selalu kosong | Label itu harus dibaca |
 
 ## Masih terbuka
 
@@ -65,4 +84,5 @@ sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.3.0).
 | Harga real time di Saham dunia | Belum ada | Butuh langganan data berlisensi dan server perantara |
 | Uji sambungan langsung | Harga langsung di Riset kripto dipastikan pemilik dari browsernya pada 24 Des 2026: tersambung ke Binance. Sembilan langkah untuk Kripto langsung dan keadaan "Binance diblokir" belum dilaporkan | Pemilik mengikuti `docs/UJI-SAMBUNGAN.md` |
 | Jadwal 04.37 WIB | Belum pernah berjalan; pertama kali 25 Des 2026 | Cek sesudahnya apakah AS dan Kanada maju tanpa dorongan tangan |
+| Jadwal kripto 15.37 WIB | Baru ada sejak v3.4; berjalan sesudah digabung ke `main` | Cek apakah kepala Riset kripto maju tiap hari |
 | Angka dividen | Belum dicocokkan dengan pengumuman resmi emiten | Cocokkan 2–3 saham |

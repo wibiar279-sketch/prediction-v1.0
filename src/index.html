@@ -32,7 +32,7 @@
             <button type="button" id="ai-chip" class="chip-btn" aria-haspopup="dialog" title="Buka pengaturan AI: kunci, mode, batas belanja, tes sambungan">AI belum diatur</button>
             <div class="seg" id="cur" role="group" aria-label="Mata uang tampilan">
                 <button type="button" data-cur="usd" title="Tampilkan harga dalam dolar AS">USD</button>
-                <button type="button" data-cur="idr" title="Tampilkan harga dalam rupiah, memakai kurs hari ini">IDR</button>
+                <button type="button" data-cur="idr" title="Tampilkan harga dalam rupiah">IDR</button>
             </div>
             <div class="sws" id="themes" role="group" aria-label="Warna tampilan">
                 <button type="button" class="swatch" data-theme-btn="anggur" title="Tema Anggur" aria-label="Tema Anggur" style="--sw:#6b4ee6"></button>
@@ -66,7 +66,7 @@
         <details>
             <summary>Baca ini dulu: jangan membeli kripto kecuali Anda siap kehilangan seluruh uang yang dibelikan. Tidak ada yang bisa meramal pemenangnya, dan sebagian besar koin 100 besar akhirnya mati.</summary>
             <ul class="plain" id="base"></ul>
-            <p class="mt8"><b>Cara pakai yang masuk akal:</b> buang dulu koin yang punya tanda bahaya, pilih beberapa (bukan satu) yang buktinya paling kuat, beli sedikit-sedikit selama 1–2 tahun, tulis syarat jualnya dari awal, dan tinjau tiap tiga bulan. Halaman ini membantu langkah-langkah itu; ia tidak menjanjikan hasil.</p>
+            <p class="mt8"><b>Yang dikerjakan halaman ini:</b> menandai koin yang punya tanda bahaya, menyusun bukti yang menguatkan dan melemahkan tiap koin, membagi dana menurut angka yang Anda isi, dan menyimpan syarat gugur yang Anda tulis sendiri. Halaman ini tidak menganjurkan membeli, menjual, atau menahan koin apa pun, dan tidak menjanjikan hasil.</p>
         </details>
     </section>
 
@@ -86,7 +86,7 @@
             <section class="card" aria-label="Peta koin">
                 <div class="row between wrapf"><div><h2>Peta koin</h2><p class="sub">Makin ke kanan makin kuat bukti bertahannya; makin ke atas makin lebar ruang naiknya. Makin besar lingkaran, makin besar nilai pasarnya (ukuran memakai skala logaritma, tidak sebanding lurus).</p></div></div>
                 <div class="chart-box mt8"><canvas id="map" class="chart" role="img" aria-label="Peta semua koin menurut daya tahan dan ruang naik" aria-describedby="map-alt"></canvas><div id="map-tip" class="tip"></div></div>
-                <div class="row wrapf mt8" style="gap:12px"><span class="lg"><i class="dot" style="background:var(--accent)"></i> lolos saringan</span><span class="lg"><i class="ring"></i> gugur</span><span class="small mute" id="map-alt">Sentuh atau klik lingkaran untuk membuka koinnya. Angka yang sama ada di tabel Daftar pantau di bawah.</span></div>
+                <div class="row wrapf mt8" style="gap:12px"><span class="lg"><i class="dot" style="background:var(--accent)"></i> lolos saringan</span><span class="lg"><i class="ring"></i> gugur</span><span class="lg" id="map-tunggu" hidden><i style="width:9px;height:9px;border-radius:9px;background:transparent;border:2px dashed var(--accent)"></i> data fee belum masuk</span><span class="small ink2" id="map-kurang"></span><span class="small mute" id="map-alt">Sentuh atau klik lingkaran untuk membuka koinnya. Angka yang sama ada di tabel Daftar pantau di bawah.</span></div>
             </section>
 
             <!-- 5. DAFTAR PANTAU -->
@@ -151,7 +151,7 @@
     <div id="sec-rencana" class="anchor"></div>
     <section class="wrap card mt16" aria-label="Rencana pembelian">
         <h2><span class="hico bg-up" aria-hidden="true">Rp</span> Rencana beli bertahap <span class="chip wait" style="vertical-align:middle">tanpa AI</span></h2>
-        <p class="sub">Menghitung berapa rupiah per bulan untuk tiap koin. Semua angka bisa Anda ubah; bawaannya mengikuti anjuran lembaga besar.</p>
+        <p class="sub">Menghitung berapa rupiah per bulan untuk tiap koin. Semua angka bisa Anda ubah; bawaannya pilihan rancangan. Hanya porsi kripto yang dibandingkan dengan anjuran BlackRock dan Morgan Stanley.</p>
         <div class="tiles mt8">
             <label>Seluruh dana investasi Anda (Rp)<input id="pl-dana" type="number" min="0" step="1000000"></label>
             <label>Porsi untuk kripto (%)<input id="pl-kripto" type="number" min="0" max="100" step="0.5"></label>
@@ -251,9 +251,9 @@
         </div>
         <div class="pn mt12">
             <h3>Data</h3>
-            <label class="mt8">Kunci demo CoinGecko (boleh kosong; gratis di coingecko.com, membuat data pasar dan kas perusahaan lebih jarang ditolak)<input id="cg-key" type="password" autocomplete="new-password" spellcheck="false"></label>
+            <label class="mt8">Kunci demo CoinGecko (boleh kosong; gratis di coingecko.com, membuat data pasar dan kas perusahaan lebih jarang ditolak). Tersimpan di browser ini tanpa sandi<input id="cg-key" type="password" autocomplete="new-password" spellcheck="false"></label>
             <label class="mt8">Kurs rupiah per US$ (kosongkan = diambil otomatis)<input id="fx-man" type="number" min="1000" max="100000" step="1"></label>
-            <div class="row wrapf mt8"><button type="button" id="data-save" class="btn">Simpan</button><button type="button" id="data-export" class="btn">Unduh semua catatan (JSON)</button></div>
+            <div class="row wrapf mt8"><button type="button" id="data-save" class="btn">Simpan</button><button type="button" id="cg-forget" class="btn">Hapus kunci CoinGecko</button><button type="button" id="data-export" class="btn">Unduh semua catatan (JSON)</button></div>
             <h3 class="mt16">Keadaan sumber data</h3>
             <p id="src-stat" class="small ink2 mt8"></p>
         </div>

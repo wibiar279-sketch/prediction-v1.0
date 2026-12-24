@@ -1,6 +1,6 @@
 import { CFG } from '../config.js';
 import { emit } from '../core/bus.js';
-import { tgl } from '../core/format.js';
+import { tglUtc } from '../core/format.js';
 import { errTxt, getJson } from '../core/net.js';
 import { S, bnOf, coinOf, srcSet } from '../core/state.js';
 import { fin, low, str } from '../core/util.js';
@@ -48,7 +48,7 @@ export async function loadSpot() {
         try { const d = await getJson(CFG.GOLDAPI + '/price/' + sym, 12000), p = pos(d && d.price); if (p && p > (sym === 'XAU' ? 200 : 2) && p < (sym === 'XAU' ? 50000 : 2000)) spot[sym] = { px: p, at: str(d.updatedAt, 30) }; } catch (e) { /* tidak tersedia */ }
     }
     S.ref.spot = Object.assign({ ts: Date.now() }, spot);
-    srcSet('spot', spot.XAU || spot.XAG ? 'ok' : 'gagal', spot.XAU || spot.XAG ? 'gold-api.com • ' + ['XAU', 'XAG'].filter((k) => spot[k]).map((k) => (k === 'XAU' ? 'emas' : 'perak')).join(' dan ') : 'gold-api.com tidak terjangkau (harga emas tetap ada dari PAXG)');
+    srcSet('spot', spot.XAU || spot.XAG ? 'ok' : 'gagal', spot.XAU || spot.XAG ? 'gold-api.com • ' + ['XAU', 'XAG'].filter((k) => spot[k]).map((k) => (k === 'XAU' ? 'emas' : 'perak')).join(' dan ') : 'gold-api.com tidak terjangkau');
 }
 // The Fed: jawaban NY Fed berbentuk { refRates: [{ effectiveDate, type: 'EFFR', percentRate, targetRateFrom, targetRateTo }] }
 export function fedParse(d) {
@@ -65,7 +65,7 @@ export async function loadFed() {
     const end = new Date().toISOString().slice(0, 10), tries = ['/api/rates/unsecured/effr/search.json?startDate=2017-01-01&endDate=' + end, '/api/rates/unsecured/effr/last/500.json', '/api/rates/unsecured/effr/last/1.json'];
     let why = '';
     for (let i = 0; i < tries.length; i++) {
-        try { const f = fedParse(await getJson(CFG.NYFED + tries[i], 20000)); if (!f) throw new Error('kosong'); S.ref.fed = f; srcSet('fed', 'ok', 'NY Fed • ' + f.days + ' hari, sampai ' + tgl(f.date)); return; }
+        try { const f = fedParse(await getJson(CFG.NYFED + tries[i], 20000)); if (!f) throw new Error('kosong'); S.ref.fed = f; srcSet('fed', 'ok', 'NY Fed • ' + f.days + ' hari, sampai ' + tglUtc(f.date)); return; }
         catch (e) { why = errTxt(e); if (!e.status) break; }      // tidak terjangkau sama sekali (jaringan/CORS): tidak perlu mencoba alamat lain di tempat yang sama
     }
     srcSet('fed', 'gagal', 'NY Fed ' + why + ' → memakai catatan bertanggal');

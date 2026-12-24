@@ -5,10 +5,11 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
-import { DAY, fundTypes, parseChart, parseTimeseries, sig } from './lib.mjs';
+import { DAY, fundTypes, parseChart, parseTimeseries } from './lib.mjs';
+import { pickRate } from './repair.mjs';
 
 const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
-const V = 2, YEARS = 6, PAUSE = 400, TRIES = 2, MAX_AGE = 6, MIN_OK = 0.5, PROBE = 5;
+const V = 3, YEARS = 6, PAUSE = process.env.MARKET_PAUSE ? +process.env.MARKET_PAUSE : 400, TRIES = 2, MAX_AGE = 6, MIN_OK = 0.5, PROBE = 5;
 const UA = { 'User-Agent': 'i2-market-fetch/1.0', Accept: 'application/json' };
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const note = (kind, title, msg) => console.log(`::${kind} title=${title}::${String(msg).replace(/\r?\n/g, ' ')}`);
@@ -29,13 +30,24 @@ async function get(url) {
     throw err;
 }
 const statements = async (symbol, p1, p2) => parseTimeseries(await get(`https://query1.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/${encodeURIComponent(symbol)}?symbol=${encodeURIComponent(symbol)}&type=${fundTypes().join('%2C')}&period1=${p1}&period2=${p2}`));
-// Kurs penutupan terakhir: 1 satuan `from` = berapa `to`. Dipakai hanya untuk PER dan PBV emiten yang melapor dalam mata uang lain.
+// Kurs penutupan terakhir: 1 satuan `from` = berapa `to`, diuji silang lewat dolar (repair.mjs: pickRate). Dipakai hanya untuk PER dan PBV emiten yang
+//  melapor dalam mata uang lain.
 async function fxRate(from, to, now) {
-    const d = parseChart(await get(`https://query1.finance.yahoo.com/v8/finance/chart/${from}${to}%3DX?period1=${now - 12 * DAY}&period2=${now}&interval=1d`));
-    const last = d.rows[d.rows.length - 1];
-    if (!last || (d.currency && d.currency !== to)) throw new Error('kurs tidak terbaca');
-    return { rate: sig(last.c), day: last.day };
+    const leg = async (a, b) => { if (a === b) return []; await sleep(PAUSE); const d = parseChart(await get(`https://query1.finance.yahoo.com/v8/finance/chart/${a}${b}%3DX?period1=${now - 12 * DAY}&period2=${now}&interval=1d`)); return d.currency && d.currency !== b ? [] : d.rows; };
+    const soft = (p) => p.catch(() => []), direct = await soft(leg(from, to)), usd = [from, to].includes('USD'), q = pickRate(direct, usd ? [] : await soft(leg('USD', to)), usd ? [] : await soft(leg('USD', from)));
+    if (!q) throw new Error('kurs tidak terbaca');
+    if (q.via === 'silang') note('warning', 'Kurs dihitung lewat dolar', `${from} ke ${to}: ${q.gap == null ? 'kurs langsung tidak terbaca' : `kurs langsung berselisih ${(q.gap * 100).toFixed(1)}%`}; dipakai ${q.rate}.`);
+    return { rate: q.rate, day: q.day };
 }
+
+// Yang sudah diketahui tentang satu emiten, dari profil pasarnya (markets/<pasar>.json); semuanya opsional:
+//  unitsPerShare = berapa unit yang diperdagangkan setara satu saham di laporan (CDI, kelas saham pecahan)
+//  shOk          = jumlah sahamnya memang pernah melompat tanpa stock split (restrukturisasi), jadi penjaga jumlah saham tidak menolaknya
+//  eqWhy         = ekuitas di sumber diketahui salah, beserta alasannya: ekuitasnya dikosongkan, dan halaman menulis alasan itu
+const known = (f, t) => ({
+    ...f, ...(t.eqWhy ? { fy: f.fy.map((y) => ({ ...y, eq: null })), bs: f.bs && { ...f.bs, eq: null }, eqWhy: t.eqWhy } : {}),
+    ...(t.unitsPerShare > 0 ? { units: t.unitsPerShare } : {}), ...(t.shOk ? { shOk: true } : {}),
+});
 
 const id = process.argv[2];
 if (!id) { console.error('Pakai: node tools/market/fundamentals.mjs <pasar>'); process.exit(2); }
@@ -51,8 +63,7 @@ const now = Math.floor(Date.now() / 1000), p1 = now - Math.round(YEARS * 365.25 
 const stocks = {}, failed = [];
 for (const [i, t] of profile.tickers.entries()) {
     await sleep(PAUSE);
-    // unitsPerShare (opsional di profil pasar): berapa unit yang diperdagangkan setara satu saham di laporan (CDI, kelas saham pecahan).
-    try { stocks[t.code] = { ...(await statements(t.symbol || t.code + profile.suffix, p1, now)), ...(t.unitsPerShare > 0 ? { units: t.unitsPerShare } : {}) }; }
+    try { stocks[t.code] = known(await statements(t.symbol || t.code + profile.suffix, p1, now), t); }
     catch (e) { failed.push({ code: t.code, error: e.message }); }
     // Bila beberapa permintaan pertama semuanya ditolak, sumbernya sedang menolak: berhenti, jangan mengetuk ratusan kali.
     if (i + 1 === PROBE && failed.length === PROBE) { note('warning', 'Laporan keuangan ' + profile.short + ' tidak terambil', `${PROBE} permintaan pertama gagal (${failed[0].code}: ${failed[0].error}). Berkas lama tidak diubah.`); process.exit(0); }
@@ -60,7 +71,7 @@ for (const [i, t] of profile.tickers.entries()) {
 const got = Object.keys(stocks).length;
 if (got / codes.length < MIN_OK) { note('warning', 'Laporan keuangan ' + profile.short + ' terlalu sedikit', `${got} dari ${codes.length} terambil (${failed.slice(0, 4).map((f) => f.code + ': ' + f.error).join('; ')}). Berkas lama tidak diubah.`); process.exit(0); }
 // Yang gagal kali ini memakai laporan dari pengambilan sebelumnya, bila ada.
-for (const f of failed) if (old && old.v === V && old.stocks && old.stocks[f.code]) stocks[f.code] = old.stocks[f.code];
+for (const f of failed) if (old && old.stocks && old.stocks[f.code]) stocks[f.code] = known(old.stocks[f.code], profile.tickers.find((t) => t.code === f.code));
 
 // Mata uang harga: GBX (pence) dihitung lewat pound. Kurs diambil untuk tiap mata uang laporan yang berbeda dari mata uang harga.
 const base = profile.currency === 'GBX' ? 'GBP' : profile.currency, fx = {}, fxFailed = [];

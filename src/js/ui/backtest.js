@@ -1,6 +1,6 @@
 import { BACKTEST as B } from '../content/backtest.js';
 import { esc, setHtml } from '../core/dom.js';
-import { nf, nfS, tgl } from '../core/format.js';
+import { nf, nfS, tglUtc } from '../core/format.js';
 import { clamp } from '../core/util.js';
 
 // ====================================================================
@@ -43,7 +43,7 @@ export function renderBacktest() {
     if (bad.length) {
         const why = bad.map((u) => WHY_BAD[u.k]).filter(Boolean), growth = bad.filter((u) => u.k === 'mom' || u.k === 'stab').length >= 2;
         h += '<div class="flag a mt12"><b>Yang terbantah:</b> ' + [...new Set(bad.map((u) => u.label.replace(/ \(.*\)$/, '')))].map(esc).join('; ') + '. Sejarah menunjukkan arah yang berlawanan dengan klaim halaman' + (why.length ? ': ' + why.map(esc).join('; ') : '') + '.' + (growth ? ' <b>Tafsir (bukan hasil uji):</b> yang sudah terlihat tumbuh biasanya sudah dibayar di harga.' : '') + '</div>'
-            + '<p class="small ink2 mt8"><b>Akibatnya pada skor (v2.3).</b> Momentum (5 poin) dan stablecoin (10 poin) dicabut dari Ruang naik dan kini hanya ditampilkan sebagai keterangan. Lima belas poin itu dipindah ke "belum jatuh 90% dari puncak", satu-satunya ciri Ruang naik yang didukung di semua tanggal. <b>Penggantian ini dilakukan sesudah hasil di atas dilihat</b>, jadi rapor ini bukan lagi bukti bebas untuk kriteria pengganti: buktinya baru ada bila ia tetap benar pada data sesudah ' + esc(tgl(Date.parse(B.meta.dataSampai))) + '.</p>';
+            + '<p class="small ink2 mt8"><b>Akibatnya pada skor (v2.3).</b> Momentum (5 poin) dan stablecoin (10 poin) dicabut dari Ruang naik dan kini hanya ditampilkan sebagai keterangan. Lima belas poin itu dipindah ke "belum jatuh 90% dari puncak", satu-satunya ciri Ruang naik yang didukung di semua tanggal. <b>Penggantian ini dilakukan sesudah hasil di atas dilihat</b>, jadi rapor ini bukan lagi bukti bebas untuk kriteria pengganti: buktinya baru ada bila ia tetap benar pada data sesudah ' + esc(tglUtc(Date.parse(B.meta.dataSampai))) + '.</p>';
     }
     const peka = B.uji.filter((u) => u.peka), live = (rows) => (rows || []).filter((g) => g.n > 0);
     h += '<details class="mt12"><summary>Rincian per kelompok dan uji kepekaan</summary><p class="small mute mt8">Semua angka di bawah adalah <b>selisih terhadap koin lain pada tanggal pembelian yang sama</b>, dirata-rata antar tanggal. Menggabung semua tahun begitu saja menyesatkan: koin muda menumpuk di tahun ketika semua koin sedang naik.</p>'
@@ -60,6 +60,6 @@ export function renderBacktest() {
         + (F ? '<li><b>Data fee tidak bebas dari bias selamat.</b> DefiLlama mengisi mundur riwayat protokol yang masih dilacaknya hari ini; protokol yang mati dan dihapus dari daftarnya tidak ikut. Pemetaan protokol ke kode koin dicocokkan satu per satu, dan kode yang proyeknya berbeda dibuang.</li>' : '')
         + '<li><b>Hubungannya kecil.</b> Angka hubungan terbesar pada kriteria harga sekitar 0,1–0,15: cukup untuk membuang yang buruk, tidak cukup untuk memilih pemenang.</li>'
         + '<li>Selain ' + nf(all.length) + ' klaim yang ditulis di muka, ' + nf(B.dicoba + (F ? F.dicoba : 0)) + ' pasangan ciri × hasil × jangka ikut dihitung dan disimpan di <code>research/backtest-result.json</code>. Makin banyak yang dicoba, makin mudah menemukan pola kebetulan; karena itu hanya klaim yang ditulis di muka yang diberi putusan.</li></ul></details>'
-        + '<p class="small mute mt12">Dibuat ' + esc(tgl(Date.parse(B.meta.dibuat))) + ' dari candle mingguan ' + nf(B.meta.koin) + ' koin di arsip publik Binance (' + nf(B.meta.berhenti) + ' di antaranya sudah berhenti diperdagangkan), ' + esc(B.meta.dataDari.slice(0, 4)) + ' sampai ' + esc(tgl(Date.parse(B.meta.dataSampai))) + (F ? ', dan riwayat harian fee, pendapatan, dan stablecoin dari DefiLlama' : '') + '. Bisa diulang: <code>npm run backtest:fetch</code> lalu <code>npm run backtest</code>.</p>';
+        + '<p class="small mute mt12">Dibuat ' + esc(tglUtc(Date.parse(B.meta.dibuat))) + ' dari candle mingguan ' + nf(B.meta.koin) + ' koin di arsip publik Binance (' + nf(B.meta.berhenti) + ' di antaranya sudah berhenti diperdagangkan), ' + esc(B.meta.dataDari.slice(0, 4)) + ' sampai ' + esc(tglUtc(Date.parse(B.meta.dataSampai))) + (F ? ', dan riwayat harian fee, pendapatan, dan stablecoin dari DefiLlama' : '') + '. Bisa diulang: <code>npm run backtest:fetch</code> lalu <code>npm run backtest</code>.</p>';
     setHtml('bt', h);
 }
