@@ -1,23 +1,51 @@
 # Riwayat perubahan
 
-## 3.5.0 — 24 Des 2026
+## 3.5.0 — 25 Des 2026
 
-AI yang dipanggil lewat klik kini ada di ketiga halaman, dengan tempat kuncinya sendiri. Agen terjadwal tidak berubah.
+AI yang dipanggil lewat klik kini ada di ketiga halaman, dengan tempat kuncinya sendiri. Lima belas robot memeriksanya dan lima belas robot
+lain mencoba membantah temuannya; yang terbukti dibetulkan sebelum terbit, lalu diperiksa ulang robot yang tidak ikut menulisnya. Daftar
+lengkap dan statusnya ada di `docs/QC.md`.
 
 ### Ditambah
 - **✦ AI klik di Saham dunia dan Riset kripto.** Buka satu saham atau koin, tekan "Riset AI": berita, orang, transaksi orang dalam
   yang sudah dilaporkan, pemilik, arus dana, rumor, skenario, dan peluang, sama cakupannya dengan catatan agen, untuk kode mana
   pun. Ada juga kotak tanya bebas. Taksiran biaya tertulis di tombolnya, dan ada tombol Hentikan.
 - **Tempat kunci API khusus AI klik**, di tombol "Pasang kunci AI" di kepala tiap halaman dan di bagian "AI klik". Terpisah dari
-  kunci agen, yang tetap secret di GitHub. Bawaannya kunci hilang saat tab ditutup. Kunci layanan lain dan kunci admin ditolak.
-- Catatan AI klik tersimpan di browser (paling banyak 40), bisa diunduh, dan dihapus satu per satu atau semuanya.
-- Peluang yang ditulis AI klik dicatat dan dinilai kode dari harga 13 dan 52 minggu kemudian, terpisah dari rapor agen.
+  kunci agen, yang tetap secret di GitHub. Bawaannya kunci tidak disimpan dan tidak ikut ke tab baru. Membuka kembali tab yang baru ditutup, atau memulihkan sesi
+  browser, bisa mengembalikannya: di komputer bersama, tekan "Hapus kunci" sebelum pergi. Hanya teks berbentuk kunci API Claude
+  (`sk-ant-…`) yang diterima; yang lain tidak disimpan dan tidak dikirim.
+- Catatan AI klik tersimpan di browser (paling banyak 40). Bisa diunduh, dihapus satu per satu, atau dihapus semuanya untuk halaman yang
+  sedang dibuka; catatan halaman lain tidak ikut.
+- Peluang yang ditulis AI klik dicatat dan dinilai kode dari harga 13 dan 52 minggu kemudian, terpisah dari rapor agen. Tidak dicatat bila
+  data harganya sudah lebih tua dari 11 hari (kripto 3 hari), karena AI akan "meramal" masa yang sebagian sudah lewat.
 
 ### Berubah
-- **Saringan isi agen kini berlaku untuk semua AI**, termasuk yang sudah ada di Kripto langsung: anjuran, target harga, hal pribadi,
-  dan tuduhan tanpa sumber resmi dibuang, dan jumlah yang dibuang ditulis. Saringannya pencocokan pola, jadi masih bisa meleset.
+- **Saringan isi agen kini berlaku untuk semua AI**, termasuk yang sudah ada di Kripto langsung dan catatan lamanya: anjuran, target harga, hal
+  pribadi, dan tuduhan tanpa sumber resmi dibuang, dan jumlah yang dibuang ditulis. Polanya ditambah untuk mata uang kesepuluh bursa. Saringannya
+  pencocokan pola, jadi masih bisa meleset.
 - Halaman saham tidak lagi `connect-src 'none'`: `api.anthropic.com` diizinkan, dan hanya dihubungi sesudah tombol AI ditekan.
-- Batas dan hitungan belanja AI berlaku bersama untuk ketiga halaman dan semua tab yang terbuka.
+- Batas dan hitungan belanja AI berlaku bersama untuk ketiga halaman dan semua tab yang terbuka. Batas diperiksa sebelum riset dimulai; riset yang
+  sudah berjalan diselesaikan, jadi panggilan terakhir bisa sedikit melewatinya.
+- **Rapor ramalan memakai dua patokan**, untuk agen maupun AI klik: menebak 50% terus (0,25), dan menebak angka dasarnya terus, yang lebih sulit
+  dikalahkan. Jumlah kode yang berbeda juga ditulis.
+- **Agen terjadwal:** jadwal, model, dan jumlah sasarannya tetap. Yang berubah: tanggal harga dan tanda "angka meragukan" ikut di perintahnya,
+  peluang yang tidak masuk akal dibuang (dulu diubah diam-diam), sumber forum hanya untuk rumor, dan harga awal ramalannya penutupan
+  saat ramalan dibuat.
+
+### Diperbaiki: sudah ada sebelum v3.5, di Kripto langsung
+- Sambungan yang putus atau dihentikan di tengah jawaban tidak lagi ditulis "tidak ditagih", dan yang sempat terbaca masuk hitungan belanja.
+- Pencarian web yang gagal di sisi Anthropic ditulis begitu, bukan menyalahkan jawabannya.
+- Batas belanja "2,5" dibaca 2,5 di browser berbahasa apa pun; dulu bisa menjadi 25.
+- Dua tab yang terbuka bersamaan tidak lagi saling menghapus riset dan ramalan.
+- Keputusan The Fed yang menahan suku bunga tidak lagi hilang dari Fakta makro.
+- Alamat web panjang di pertanyaan tidak melebarkan halaman ponsel, dan pertanyaan yang sedang diketik tidak hilang saat halaman digambar ulang.
+- Kunci Claude yang salah tempel di kotak CoinGecko ditolak dan tidak dikirim.
+- Browser bertanya dulu bila halaman ditutup atau dimuat ulang saat AI sedang bekerja.
+
+### Belum diuji
+- **AI klik dan agen terhadap API Claude sungguhan.** Semuanya diuji dengan API tiruan di Chromium, karena tidak ada kunci di lingkungan
+  pengembangan. Langkah ujinya ada di `docs/UJI-SAMBUNGAN.md`.
+- Safari, Firefox, dan ponsel sungguhan.
 
 ## 3.4.0 — 24 Des 2026
 

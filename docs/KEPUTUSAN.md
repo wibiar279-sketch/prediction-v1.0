@@ -1,7 +1,7 @@
 # Catatan keputusan
 
 Apa yang sudah diputuskan, kenapa, dan apa yang dikorbankan. Dibuat supaya percakapan baru tidak mengulang perdebatan yang
-sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.5.0).
+sudah selesai. Diperbarui terakhir: 25 Des 2026 (v3.5.0).
 
 "Pemilik" = keputusan pemilik repo. "Rancangan" = pilihan saat membangun, boleh ditinjau ulang bila alasannya berubah.
 
@@ -83,18 +83,24 @@ sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.5.0).
 | Keputusan | Oleh | Alasan | Yang perlu diingat |
 |---|---|---|---|
 | Riset setara agen bisa dipanggil lewat klik di Saham dunia dan Riset kripto (v3.5) | Pemilik | Agen memilih sendiri sasarannya dan menunggu jadwal; pemilik ingin memilih sendiri. Kripto langsung sudah punya sejak awal | Hasilnya hanya ada di browser itu dan tidak muncul di situs. Belum pernah dijalankan terhadap API sungguhan |
-| Kuncinya dipasang di halaman, terpisah dari kunci agen (v3.5) | Pemilik | Dua dompet, dua batas belanja; yang satu bisa dicabut tanpa mematikan yang lain | Kunci yang disimpan terbaca oleh ekstensi browser dan situs lain di `<akun>.github.io`. Bawaannya tidak disimpan |
+| Kuncinya dipasang di halaman, terpisah dari kunci agen (v3.5) | Pemilik | Dua dompet, dua batas belanja; yang satu bisa dicabut tanpa mematikan yang lain | Kunci yang disimpan terbaca oleh ekstensi browser dan situs lain di `<akun>.github.io`. Bawaannya tidak disimpan, tetapi membuka kembali tab yang baru ditutup bisa mengembalikannya |
 | Satu kunci, satu mode, dan satu hitungan belanja untuk ketiga halaman (v3.5) | Rancangan | Alamatnya sama; memasangnya tiga kali hanya merepotkan | Bila dibuka sebagai berkas unduhan, sebagian browser memisahkan tiap berkas |
 | Perintah, bentuk hasil, dan saringan isi satu kode dengan agen (v3.5) | Rancangan | Dua salinan akan berbeda pelan-pelan, dan yang longgar yang akan lolos | Mengubah saringannya mengubah dua AI sekaligus |
 | Alamat sumber diambil kode dari hasil pencarian; model hanya menunjuk nomor (v3.5) | Rancangan | Alamat karangan tidak bisa masuk | Salah membaca isi halamannya tetap mungkin |
 | Bawaannya mode Teliti (Sonnet 5.5) dengan batas US$3 sebulan | Rancangan, sama dengan Kripto langsung | Dipanggil jarang dan dibaca langsung, jadi mutu lebih berharga daripada hemat | ±US$0,31 per riset, lima kali mode Hemat; batasnya hitungan halaman, bukan rem dari Anthropic |
+| Batas belanja diperiksa sebelum riset dimulai, bukan di antara dua langkahnya (v3.5) | Rancangan | Berhenti sesudah langkah 1 membuang yang sudah dibayar (±US$0,25) demi menghemat langkah termurahnya (±US$0,01) | Panggilan terakhir sebulan bisa melewati batas. Rem yang keras hanya batas belanja di Claude Console |
+| Peluang yang tidak masuk akal dibuang, tidak diperbaiki (v3.5; berlaku juga untuk agen) | Rancangan | 150% dan angka 1 sama-sama pernah tampil 98%; skenario 60/60/60 tampil 33/33/33 | Kadang skenarionya tampil tanpa angka |
+| Forum dan media sosial hanya untuk rumor, juga bila itu kanal resmi proyek kripto (x.com, medium.com) (v3.5) | Rancangan | Kode tidak bisa membedakan akun resmi dari tiruannya | Pengumuman proyek yang hanya ada di X tidak masuk Berita |
+| Ramalan tidak dicatat bila data harganya lebih tua dari 11 hari (kripto 3 hari) (v3.5) | Rancangan | Ramalannya akan mencakup masa yang sudah lewat, dan rapornya jadi bohong | Berkas unduhan yang lama tetap bisa meriset, hanya tidak menambah rapor |
+| Titik awal ramalan = penutupan saat tombol ditekan; dua patokan pembanding (v3.5; berlaku juga untuk agen) | Rancangan | Harga awal yang bergeser ke akhir minggu membalik 1 dari 5 putusan koin. Patokan 0,25 saja dilewati AI yang selalu menjawab "30%" | Rapor lebih sulit terlihat bagus. Itu maksudnya |
+| "Hapus semua" hanya untuk halaman yang sedang dibuka (v3.5) | Rancangan | Empat robot menemukan tombol di halaman saham ikut menghapus riset kripto yang sudah dibayar | Mengosongkan semuanya butuh dua halaman |
 
 ## Masih terbuka
 
 | Hal | Keadaan per 24 Des 2026 | Pilihan |
 |---|---|---|
 | Kunci API agen | Belum dipasang; agen belum pernah berjalan terhadap API sungguhan | Pemilik memasang secret `ANTHROPIC_API_KEY` setelah menetapkan batas belanja |
-| AI klik terhadap API sungguhan | Baru diuji dengan API tiruan di Chromium | Pemilik memasang kunci khusus, menekan Tes sambungan, lalu satu riset mode Hemat (±US$0,07) |
+| AI klik terhadap API sungguhan | Baru diuji dengan API tiruan di Chromium. Sesudah pemeriksaan v3.5 jalurnya lebih aman, tetapi tetap belum pernah bertemu API sungguhan | Pemilik memasang kunci khusus, menekan Tes sambungan, lalu satu riset mode Hemat (±US$0,07) |
 | Harga real time di Saham dunia | Belum ada | Butuh langganan data berlisensi dan server perantara |
 | Uji sambungan langsung | Harga langsung di Riset kripto dipastikan pemilik dari browsernya pada 24 Des 2026: tersambung ke Binance. Sembilan langkah untuk Kripto langsung dan keadaan "Binance diblokir" belum dilaporkan | Pemilik mengikuti `docs/UJI-SAMBUNGAN.md` |
 | Jadwal 04.37 WIB | Belum pernah berjalan; pertama kali 25 Des 2026 | Cek sesudahnya apakah AS dan Kanada maju tanpa dorongan tangan |

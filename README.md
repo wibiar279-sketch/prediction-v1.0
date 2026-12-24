@@ -340,7 +340,7 @@ sumbernya, rumor, tiga skenario 12 bulan, dan peluang mengalahkan patokan dalam 
 
 **Agen menilai dirinya sendiri.** Tiap peluang yang ditulis agen dicatat di `data/agent/log.json`. Setelah 13 dan 52
 minggu, kode (bukan agen) membandingkannya dengan harga yang terjadi dan menghitung skor Brier, lalu membandingkannya
-dengan menebak 50% terus (0,25). Bagian "Agen" di halaman menampilkan rekam jejak itu apa adanya, dan menulis "belum
+dengan dua patokan: menebak 50% terus (0,25), dan menebak angka dasarnya terus. Bagian "Agen" di halaman menampilkan rekam jejak itu apa adanya, dan menulis "belum
 bisa dinilai" sampai ada sedikitnya 20 ramalan yang jatuh tempo.
 
 ### Menyalakan agen
@@ -394,10 +394,10 @@ pencarian yang dikirim API, jadi alamat karangan tidak bisa masuk (salah membaca
 sebelum langkah kedua, jadi yang sudah dibayar tidak hilang bila langkah itu gagal. Perintah, bentuk hasil, dan saringan isinya
 satu kode dengan agen (`src/js/ai/laporan.js`, `src/js/domain/pagar.js`).
 
-Ramalan AI klik dicatat di browser dan dinilai kode dari harga 13 dan 52 minggu kemudian, terpisah dari rapor agen. Hasil AI tidak
-pernah mengubah zona, skor, saringan, atau grafik.
+Ramalan AI klik dicatat di browser dan dinilai kode dari harga 13 dan 52 minggu kemudian, terpisah dari rapor agen; tidak dicatat bila data
+harganya lebih tua dari 11 hari (kripto 3 hari). Hasil AI tidak pernah mengubah zona, skor, saringan, atau grafik.
 
-**Yang belum terbukti:** alurnya diuji penuh di Chromium dengan API tiruan. Terhadap API sungguhan belum, karena tidak ada kunci di
+**Yang belum terbukti:** alur utamanya diuji di Chromium dengan API tiruan. Terhadap API sungguhan belum, karena tidak ada kunci di
 lingkungan pengembangan. Klik pertama Anda adalah ujian sebenarnya; langkahnya ada di `docs/UJI-SAMBUNGAN.md`.
 
 ## Struktur repo
@@ -483,7 +483,7 @@ npm run smoke
 | `npm run market:fund -- idx` | ambil ulang laporan keuangan satu pasar ke `data/fund/`; `FUND_FORCE=1` untuk mengabaikan batas umur 6 hari |
 
 Sambungan langsung dari browser ke sumber data tidak tercakup uji di atas (uji asap memakai jaringan tiruan). Untuk memeriksanya dari
-jaringan sendiri, ikuti `docs/UJI-SAMBUNGAN.md` (5 menit, tanpa biaya).
+jaringan sendiri, ikuti `docs/UJI-SAMBUNGAN.md` (5 menit; tanpa biaya, kecuali langkah tambahan AI klik, ±US$0,07).
 
 CI (`.github/workflows/ci.yml`) menjalankan semuanya dan menolak bila isi `dist/` tidak sama dengan hasil build dari `src/` dan `data/`.
 
@@ -502,10 +502,12 @@ open.er-api.com (kurs), GitHub (aktivitas pengembang, atas klik).
 - **CSP ketat** ditanam saat build: skrip hanya yang hash-nya cocok, sambungan hanya ke alamat di daftar `CONNECT`
   (`build.mjs`). Menambah sumber data berarti menambah satu baris di sana.
 - **Kunci API tidak pernah ada di kode atau repo.** Kunci Claude ditempel pengguna dan disimpan di `sessionStorage`
-  (atau `localStorage` bila dipilih), lalu dikirim hanya ke `api.anthropic.com`.
+  (atau `localStorage` bila dipilih), lalu dikirim hanya ke `api.anthropic.com`. Yang tidak berbentuk kunci API Claude (`sk-ant-…`) ditolak, tidak
+  disimpan, dan tidak dikirim.
 - Semua teks dari jaringan dan dari AI di-escape sebelum masuk DOM. Jawaban AI melewati penjaga: sumber diambil kode dari
   hasil pencarian (bukan dari tulisan AI), angka yang tidak ada di lembar data ditandai, fakta tanpa sumber dipisah.
-- Dana investasi, keranjang, dan catatan hanya disimpan di browser; tidak dikirim ke mana pun, termasuk ke AI.
+- Dana investasi dan keranjang hanya disimpan di browser; tidak dikirim ke mana pun, termasuk ke AI. **Catatan tesis** yang Anda tulis di Kripto
+  langsung ikut dikirim ke Anthropic saat Anda menekan tombol AI untuk koin itu, sebagai bahan jawabannya.
 - **Agen riset** memakai kunci terpisah yang hanya ada sebagai secret GitHub Actions (`ANTHROPIC_API_KEY`); kunci itu
   tidak pernah masuk ke halaman.
 - **Halaman saham tidak menghubungi siapa pun saat dibuka.** Satu-satunya alamat yang diizinkan (`KLIK` di `build.mjs`) adalah
@@ -514,7 +516,9 @@ open.er-api.com (kurs), GitHub (aktivitas pengembang, atas klik).
   hanya daftar koin, sama untuk semua orang.
 - **Kunci yang disimpan bisa dibaca halaman lain di alamat yang sama.** Browser memisahkan simpanan menurut alamat situs, dan semua
   situs GitHub Pages satu akun berada di `<akun>.github.io`. Ekstensi browser juga bisa membacanya. Karena itu bawaannya kunci
-  hanya bertahan selama tab terbuka, dan sebaiknya dipakai kunci khusus dengan batas belanja sendiri.
+  tidak disimpan, dan sebaiknya dipakai kunci khusus dengan batas belanja sendiri. Dua hal yang mudah terlewat: membuka kembali tab yang baru
+  ditutup bisa mengembalikan kuncinya (tekan "Hapus kunci" di komputer bersama), dan bila halaman dibuka sebagai berkas unduhan di Chrome,
+  kunci yang disimpan bisa dibaca berkas HTML lain yang Anda buka dari komputer itu.
 
 Catatan jujur: memanggil API dari browser berarti kunci terlihat oleh siapa pun yang memegang perangkat itu. Ini wajar
 untuk alat pribadi satu-pengguna; untuk dibagikan ke orang lain, taruh kunci di server perantara.

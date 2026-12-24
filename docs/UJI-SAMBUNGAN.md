@@ -4,7 +4,7 @@ Semua hitungan dan tampilan sudah diuji dengan data nyata di lingkungan pengemba
 adalah sambungan langsung dari browser ke Binance, CoinGecko, CoinPaprika, kurs, NY Fed, harga emas, GitHub, dan
 Anthropic, karena jaringannya dibatasi. Daftar ini menutup celah itu dari jaringan Anda sendiri.
 
-Tidak ada langkah yang memakan biaya. Langkah 9 butuh kunci Claude API dan boleh dilewati.
+Langkah 1–9 tidak memakan biaya; hanya langkah tambahan AI klik yang berbayar (±US$0,07). Langkah 9 butuh kunci Claude API dan boleh dilewati.
 
 ## Sebelum mulai
 
@@ -23,7 +23,7 @@ Tidak ada langkah yang memakan biaya. Langkah 9 butuh kunci Claude API dan boleh
 | 6 | Menu **Korelasi**, tabel "Tiap koin terhadap Bitcoin dan emas", baris **TON** dan **RENDER** | TON: kolom "vs BTC 1 th" berisi angka. RENDER: kolom "3 th" dan "5 th" berisi angka | Berisi "–" berarti Binance tidak lagi melayani pasangan lama. Bukan cacat, tetapi kabari saya |
 | 7 | Tekan **IDR** di kanan atas | Semua harga berubah ke rupiah | Judul tombol IDR dan Pengaturan menulis "cadangan di berkas ini" atau "dari simpanan" beserta tanggalnya: kurs langsungnya tidak terjangkau |
 | 8 | Menu **Makro & dana** | Kartu The Fed bercip "otomatis • NY Fed"; kartu emas berisi harga; "Bitcoin di kas perusahaan" berisi angka | Cip "catatan 17 Des 2026" berarti NY Fed tidak terjangkau dan halaman memakai catatan cadangan |
-| 9 | (Opsional) Cip **AI** di kanan atas → tempel kunci → **Tes sambungan (gratis)** | Kotak hijau bertanda ✓ | Baca tiga bagian pesannya: apa yang terjadi, biaya, yang bisa dilakukan |
+| 9 | (Opsional) Tombol **Pasang kunci AI** di kanan atas → tempel kunci → **Tes sambungan (gratis)** | Kotak hijau bertanda ✓ | Baca tiga bagian pesannya: apa yang terjadi, biaya, yang bisa dilakukan |
 
 Langkah tambahan untuk AI klik (v3.5; berbayar, ±US$0,07): di **Saham dunia** tekan **Pasang kunci AI**, tempel kunci khusus yang sudah
 diberi batas belanja, pilih mode **Hemat**, **Simpan**, lalu **Tes sambungan (gratis)**. Buka satu saham, tekan **✦ Riset AI**, lalu
