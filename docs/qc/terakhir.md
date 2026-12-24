@@ -1,6 +1,6 @@
 # Hasil robot QC data
 
-Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting. Data terbaru di sini diambil 2026-12-24 11:52 UTC.
+Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting. Data terbaru di sini diambil 2026-12-24 13:54 UTC.
 
 **11 lulus, 3 catatan, 0 awas, 0 gagal.** “Catatan” = wajar, tetapi hanya manusia yang bisa memastikan. “Awas” = tidak wajar, halaman tetap terbit. “Gagal” = alur ditandai gagal.
 
@@ -26,15 +26,15 @@ Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting.
 | Pasar | Penutupan terakhir | Seri | Gagal diambil | Bertanda mutu | Diambil (UTC) |
 |---|---|---|---|---|---|
 | IDX | 2026-12-23 | 61 | – | 8 | 2026-12-24 10:55 |
-| Australia | 2026-12-24 | 68 | – | 1 | 2026-12-24 11:47 |
-| Hong Kong | 2026-12-24 | 68 | – | 1 | 2026-12-24 11:50 |
+| Australia | 2026-12-24 | 68 | – | 1 | 2026-12-24 13:48 |
+| Hong Kong | 2026-12-24 | 68 | – | 1 | 2026-12-24 13:51 |
 | India | 2026-12-24 | 69 | – | 4 | 2026-12-24 11:51 |
-| Inggris | 2026-12-23 | 77 | – | 1 | 2026-12-24 11:49 |
-| Jepang | 2026-12-24 | 72 | – | – | 2026-12-24 11:52 |
-| Jerman | 2026-12-23 | 67 | – | – | 2026-12-24 11:48 |
-| Kanada | 2026-12-23 | 72 | – | – | 2026-12-24 11:47 |
+| Inggris | 2026-12-24 | 77 | – | 1 | 2026-12-24 13:50 |
+| Jepang | 2026-12-24 | 72 | – | – | 2026-12-24 13:53 |
+| Jerman | 2026-12-23 | 67 | – | – | 2026-12-24 13:49 |
+| Kanada | 2026-12-23 | 72 | – | – | 2026-12-24 13:49 |
 | Kripto | 2026-12-23 | 28 | – | 2 | 2026-12-24 10:57 |
-| Singapura | 2026-12-24 | 41 | – | – | 2026-12-24 11:52 |
+| Singapura | 2026-12-24 | 41 | – | – | 2026-12-24 13:54 |
 | USA | 2026-12-23 | 103 | – | 2 | 2026-12-24 10:58 |
 
 ## Dividen yang belum tercatat atau melompat
