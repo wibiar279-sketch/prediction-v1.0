@@ -1,4 +1,4 @@
-// Membaca blok data yang tertanam lalu menghidupkan halaman. Dipakai dua titik masuk: saham.js (tanpa jaringan) dan kripto.js (dengan harga langsung).
+// Membaca blok data yang tertanam lalu menghidupkan halaman. Dipakai dua titik masuk: saham.js (tanpa harga langsung) dan kripto.js (dengan harga langsung).
 //  Data tiap pasar tertanam sebagai blok JSON tersendiri (bukan skrip) dan baru diurai saat pasarnya dipilih.
 import { $, esc } from '../core/dom.js';
 import { init } from './equity.js';

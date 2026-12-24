@@ -1,7 +1,7 @@
 # Catatan keputusan
 
 Apa yang sudah diputuskan, kenapa, dan apa yang dikorbankan. Dibuat supaya percakapan baru tidak mengulang perdebatan yang
-sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.4.0).
+sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.5.0).
 
 "Pemilik" = keputusan pemilik repo. "Rancangan" = pilihan saat membangun, boleh ditinjau ulang bila alasannya berubah.
 
@@ -12,7 +12,7 @@ sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.4.0).
 | Tiap halaman satu berkas HTML mandiri, kodenya terstruktur di `src/` lalu dibangun (v2.0) | Pemilik | Bisa dibuka tanpa server, tetapi tetap bisa diuji dan dirawat | Berkas saham besar (±7,6 MB; ±2,7 MB terkompresi) |
 | Semua pasar saham dalam **satu** `saham.html` (v3.0) | Pemilik | Sempat satu berkas per pasar atas permintaan awal; berpindah-pindah berkas merepotkan | Membuka IDX ikut mengunduh sembilan pasar lain |
 | Riset kripto berkas terpisah dari Kripto langsung (v3.0) | Pemilik | Mesin yang sama dengan saham: harga terhadap sejarah, teknikal, arus, catatan agen | Dua halaman kripto dengan umur data yang berbeda |
-| Halaman saham tidak membuka koneksi apa pun (v2.5) | Rancangan | Tidak ada sumber harga saham gratis yang mengizinkan panggilan langsung dari halaman web tanpa kunci | Tidak real time |
+| Halaman saham tidak menghubungi siapa pun saat dibuka (v2.5); sejak v3.5 boleh menghubungi `api.anthropic.com`, hanya sesudah tombol AI klik ditekan | Rancangan, lalu Pemilik (minta AI yang dipanggil lewat klik) | Tidak ada sumber harga saham gratis yang mengizinkan panggilan langsung dari halaman web tanpa kunci | Tidak real time. `connect-src 'none'`, jaminan paling keras yang dimiliki halaman itu, hilang |
 | Riset kripto memakai harga langsung di atas data harian; zona dan skor tidak ikut bergerak (v3.3) | Pemilik (harga langsung), Rancangan (zona tetap harian) | Harga yang bergerak tiap detik membuat golongan berkedip di batasnya, dan uji mundurnya memakai penutupan | Halaman itu kini menghubungi Binance dan CoinGecko: keduanya melihat alamat IP pembuka. Dua angka harga di satu layar |
 | Tampilan terang berwarna, empat tema, bawaan Anggur; IDR kembali ada (v3.1) | Pemilik | Versi gelap dan padat (v3.0) melelahkan mata dan terasa mundur | – |
 | Terbit lewat GitHub Pages (v2.4.2) | Pemilik | Gratis, alamat tetap, terbit sendiri | Repo dan situsnya publik |
@@ -78,11 +78,23 @@ sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.4.0).
 | Gosip dan orang penting hanya yang menyangkut usaha dan bersumber | Rancangan | Risiko fitnah dan privasi; halamannya publik | Dijaga di perintah **dan** di kode. Penjaga di kode adalah saringan pola dan bisa meleset: pada uji buta 24 Des 2026, 20 dari 30 anjuran lolos; polanya lalu ditambah dan belum diuji buta lagi |
 | Transaksi yang hanya diberitakan media ditampilkan dengan label "menurut media", bukan dibuang (v3.4) | Rancangan | Situs resmi bursa sering tidak terbaca mesin pencari; membuangnya berarti hampir selalu kosong | Label itu harus dibaca |
 
+## AI klik
+
+| Keputusan | Oleh | Alasan | Yang perlu diingat |
+|---|---|---|---|
+| Riset setara agen bisa dipanggil lewat klik di Saham dunia dan Riset kripto (v3.5) | Pemilik | Agen memilih sendiri sasarannya dan menunggu jadwal; pemilik ingin memilih sendiri. Kripto langsung sudah punya sejak awal | Hasilnya hanya ada di browser itu dan tidak muncul di situs. Belum pernah dijalankan terhadap API sungguhan |
+| Kuncinya dipasang di halaman, terpisah dari kunci agen (v3.5) | Pemilik | Dua dompet, dua batas belanja; yang satu bisa dicabut tanpa mematikan yang lain | Kunci yang disimpan terbaca oleh ekstensi browser dan situs lain di `<akun>.github.io`. Bawaannya tidak disimpan |
+| Satu kunci, satu mode, dan satu hitungan belanja untuk ketiga halaman (v3.5) | Rancangan | Alamatnya sama; memasangnya tiga kali hanya merepotkan | Bila dibuka sebagai berkas unduhan, sebagian browser memisahkan tiap berkas |
+| Perintah, bentuk hasil, dan saringan isi satu kode dengan agen (v3.5) | Rancangan | Dua salinan akan berbeda pelan-pelan, dan yang longgar yang akan lolos | Mengubah saringannya mengubah dua AI sekaligus |
+| Alamat sumber diambil kode dari hasil pencarian; model hanya menunjuk nomor (v3.5) | Rancangan | Alamat karangan tidak bisa masuk | Salah membaca isi halamannya tetap mungkin |
+| Bawaannya mode Teliti (Sonnet 5.5) dengan batas US$3 sebulan | Rancangan, sama dengan Kripto langsung | Dipanggil jarang dan dibaca langsung, jadi mutu lebih berharga daripada hemat | ±US$0,31 per riset, lima kali mode Hemat; batasnya hitungan halaman, bukan rem dari Anthropic |
+
 ## Masih terbuka
 
 | Hal | Keadaan per 24 Des 2026 | Pilihan |
 |---|---|---|
 | Kunci API agen | Belum dipasang; agen belum pernah berjalan terhadap API sungguhan | Pemilik memasang secret `ANTHROPIC_API_KEY` setelah menetapkan batas belanja |
+| AI klik terhadap API sungguhan | Baru diuji dengan API tiruan di Chromium | Pemilik memasang kunci khusus, menekan Tes sambungan, lalu satu riset mode Hemat (±US$0,07) |
 | Harga real time di Saham dunia | Belum ada | Butuh langganan data berlisensi dan server perantara |
 | Uji sambungan langsung | Harga langsung di Riset kripto dipastikan pemilik dari browsernya pada 24 Des 2026: tersambung ke Binance. Sembilan langkah untuk Kripto langsung dan keadaan "Binance diblokir" belum dilaporkan | Pemilik mengikuti `docs/UJI-SAMBUNGAN.md` |
 | Jadwal 04.37 WIB | Belum pernah berjalan; pertama kali 25 Des 2026 | Cek sesudahnya apakah AS dan Kanada maju tanpa dorongan tangan |

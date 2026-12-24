@@ -29,7 +29,7 @@
 {{NAV}}
         <div class="row wrapf alat">
             <span id="stat" class="chip wait" role="status">Memuat data…</span>
-            <button type="button" id="ai-chip" class="chip-btn" aria-haspopup="dialog" title="Buka pengaturan AI: kunci, mode, batas belanja, tes sambungan">AI belum diatur</button>
+            <button type="button" id="ai-chip" class="chip-btn" aria-haspopup="dialog" title="Kunci API untuk AI klik (bukan untuk agen): pasang, tes, mode, batas belanja">Pasang kunci AI</button>
             <div class="seg" id="cur" role="group" aria-label="Mata uang tampilan">
                 <button type="button" data-cur="usd" title="Tampilkan harga dalam dolar AS">USD</button>
                 <button type="button" data-cur="idr" title="Tampilkan harga dalam rupiah">IDR</button>
@@ -233,22 +233,7 @@
     <!-- PENGATURAN: laci di kanan, dibuka dari tombol AI atau tombol roda gigi di kepala halaman -->
     <dialog id="set" class="drawer" aria-labelledby="set-h">
         <div class="row between"><h2 id="set-h">Pengaturan</h2><button type="button" id="set-close" class="icon-btn" aria-label="Tutup pengaturan">✕</button></div>
-        <div class="pn mt12" style="border-left:4px solid var(--ai)">
-            <h3><span class="ai">✦</span> AI (opsional, kunci Claude API milik Anda)</h3>
-            <p class="small mute mt4">Semua saringan, skor, grafik, korelasi, dan data makro tetap jalan tanpa AI. AI hanya dipanggil saat Anda menekan tombolnya; biayanya ditagih Anthropic langsung ke akun Anda.</p>
-            <p id="ai-note" class="small ink2 mt8"></p>
-            <div id="ai-bud" class="mt4"></div>
-            <label class="mt12">Kunci API<input id="ai-key" type="password" autocomplete="new-password" spellcheck="false" placeholder="tempel kunci di sini (sk-ant-…)"></label>
-            <label class="chk mt8"><input id="ai-keep" type="checkbox"><span>Simpan kunci di browser ini. Tersimpan tanpa sandi; jangan dicentang di komputer yang dipakai bersama. Bila tidak dicentang, kunci hilang saat tab ditutup.</span></label>
-            <p class="small b ink2 mt12" id="ai-mode-lbl">Mode</p>
-            <div class="seg mt4" id="ai-mode" role="group" aria-labelledby="ai-mode-lbl"></div>
-            <p id="ai-mode-note" class="small mute mt4"></p>
-            <details class="mt8"><summary class="small">Nama model lain</summary><label class="mt4">Model<input id="ai-model" type="text" spellcheck="false" autocomplete="off"></label></details>
-            <label class="mt8">Batas belanja AI per bulan (US$, menurut hitungan halaman ini)<input id="ai-cap" type="number" min="0" max="500" step="0.5"></label>
-            <div class="row wrapf mt12"><button type="button" id="ai-save" class="btn main">Simpan</button><button type="button" id="ai-test" class="btn">Tes sambungan (gratis)</button><button type="button" id="ai-forget" class="btn">Hapus kunci</button></div>
-            <div id="ai-test-res" class="mt8" aria-live="polite"></div>
-            <div id="ai-costs" class="mt12"></div>
-        </div>
+{{AISET}}
         <div class="pn mt12">
             <h3>Data</h3>
             <label class="mt8">Kunci demo CoinGecko (boleh kosong; gratis di coingecko.com, membuat data pasar dan kas perusahaan lebih jarang ditolak). Tersimpan di browser ini tanpa sandi<input id="cg-key" type="password" autocomplete="new-password" spellcheck="false"></label>

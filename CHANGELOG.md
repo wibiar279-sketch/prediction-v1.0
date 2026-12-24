@@ -1,5 +1,24 @@
 # Riwayat perubahan
 
+## 3.5.0 — 24 Des 2026
+
+AI yang dipanggil lewat klik kini ada di ketiga halaman, dengan tempat kuncinya sendiri. Agen terjadwal tidak berubah.
+
+### Ditambah
+- **✦ AI klik di Saham dunia dan Riset kripto.** Buka satu saham atau koin, tekan "Riset AI": berita, orang, transaksi orang dalam
+  yang sudah dilaporkan, pemilik, arus dana, rumor, skenario, dan peluang, sama cakupannya dengan catatan agen, untuk kode mana
+  pun. Ada juga kotak tanya bebas. Taksiran biaya tertulis di tombolnya, dan ada tombol Hentikan.
+- **Tempat kunci API khusus AI klik**, di tombol "Pasang kunci AI" di kepala tiap halaman dan di bagian "AI klik". Terpisah dari
+  kunci agen, yang tetap secret di GitHub. Bawaannya kunci hilang saat tab ditutup. Kunci layanan lain dan kunci admin ditolak.
+- Catatan AI klik tersimpan di browser (paling banyak 40), bisa diunduh, dan dihapus satu per satu atau semuanya.
+- Peluang yang ditulis AI klik dicatat dan dinilai kode dari harga 13 dan 52 minggu kemudian, terpisah dari rapor agen.
+
+### Berubah
+- **Saringan isi agen kini berlaku untuk semua AI**, termasuk yang sudah ada di Kripto langsung: anjuran, target harga, hal pribadi,
+  dan tuduhan tanpa sumber resmi dibuang, dan jumlah yang dibuang ditulis. Saringannya pencocokan pola, jadi masih bisa meleset.
+- Halaman saham tidak lagi `connect-src 'none'`: `api.anthropic.com` diizinkan, dan hanya dihubungi sesudah tombol AI ditekan.
+- Batas dan hitungan belanja AI berlaku bersama untuk ketiga halaman dan semua tab yang terbuka.
+
 ## 3.4.0 — 24 Des 2026
 
 Hasil pemeriksaan besar oleh sepuluh robot pemeriksa dan sepuluh robot pembantah: 74 temuan, 73 terbukti, tidak ada yang

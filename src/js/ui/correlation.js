@@ -9,7 +9,7 @@ import { fin } from '../core/util.js';
 import { TRE } from '../data/fundamentals.js';
 import { corrOf, corrWord, fedRegimes, histKs, lagTest, refKs, relOf, rollCorr, vsBtc } from '../domain/relative.js';
 import { bhPass, median } from '../domain/stats.js';
-import { errBox, keyBox, link, noteHtml, waitBox } from './components.js';
+import { errBox, keyBox, link, noteHtml, waitBox } from './aibox.js';
 import { treLine } from './detail.js';
 import { btcGold, fedNow, vbChip } from './market.js';
 import { hexA } from './plot.js';

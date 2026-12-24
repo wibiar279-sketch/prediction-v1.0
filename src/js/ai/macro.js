@@ -1,6 +1,6 @@
-import { aiCall, jsonOf } from './client.js';
-import { AI_RULES, FMT_RULES, srcList, srcPick } from './prompts.js';
-import { aiFormat } from './research.js';
+import { aiCall, aiFormat, jsonOf } from './client.js';
+import { AI_RULES } from './prompts.js';
+import { FMT_RULES, srcList, srcPick } from './sumber.js';
 import { aiBusy, aiErr, aiErrLine, aiFail, aiPaint, aiWaitStart, aiWaitStep, aiWaitStop } from './status.js';
 import { CFG, DAY } from '../config.js';
 import { emit } from '../core/bus.js';
@@ -9,6 +9,7 @@ import { nf, tglUtc, usd } from '../core/format.js';
 import { S } from '../core/state.js';
 import { LS, lsSet } from '../core/storage.js';
 import { fin, isObj, str } from '../core/util.js';
+import { lolos, saring } from '../domain/pagar.js';
 
 // ====================================================================
 // FAKTA MAKRO LEWAT AI (i2) — untuk hal yang TIDAK punya sumber gratis yang bisa dibaca browser: keputusan dan jadwal rapat The Fed,
@@ -58,6 +59,7 @@ export function aiCheckMakro(o, sources, nCited, now) {
         if (now - t > CFG.MAKRO_MAX_DAYS * DAY) return no('sudah lebih dari ' + CFG.MAKRO_MAX_DAYS + ' hari (' + b.per_tanggal + ')');
         if (num && (!fin(val) || val < def[3] || val > def[4])) return no('angkanya di luar rentang wajar (' + nf(val, 2) + ')');
         if (!num && teks.length < 8) return no('keterangannya kosong');
+        if (teks && !lolos(teks)) return no('kalimatnya ditolak saringan isi');
         const it = { k: def[0], label: def[1], unit: def[2], val: num ? val : null, teks, t, src: ss.map((s) => s.u), cek: ss.some((s) => src.indexOf(s) < nCited), prim: ss.some((s) => MAKRO_PRIMER.some((d) => { const h = hostOf(s.u); return h === d || h.endsWith('.' + d); })), beda: '' };
         // dibandingkan dengan data otomatis bila ada
         const sp = S.ref.spot || {}, gold = sp.XAU ? sp.XAU.px : S.ref.gold ? S.ref.gold.px : null, fed = S.ref.fed;
@@ -79,7 +81,7 @@ export async function aiMakro() {
         const now = Date.now(), r1 = await aiCall(AI_MAKRO_SYSTEM, 'Tanggal hari ini: ' + new Date(now).toISOString().slice(0, 10) + '. Cari butir-butir itu sekarang.', { search: true, uses: 4, max: CFG.AI_TOK.makro, effort: CFG.AI_EFFORT, kind: 'makro' });
         if (r1.refused) throw aiFail('refused');
         if (!str(r1.text, 20)) throw aiFail(r1.cut ? 'cut' : 'empty');
-        S.makro = { ts: now, model: r1.model, searched: r1.searched, note: r1.noted.slice(0, 8000), sources: r1.sources.slice(0, 30), nCited: Math.min(30, r1.nCited), usd: r1.usd, v: prev && prev.v ? prev.v : null, vTs: prev && prev.v ? prev.vTs || prev.ts : null, err: null };
+        S.makro = { ts: now, model: r1.model, searched: r1.searched, note: saring(r1.noted, r1.sources).teks.slice(0, 8000), sources: r1.sources.slice(0, 30), nCited: Math.min(30, r1.nCited), usd: r1.usd, v: prev && prev.v ? prev.v : null, vTs: prev && prev.v ? prev.vTs || prev.ts : null, err: null };
         lsSet(LS.makro, S.makro);
         aiWaitStep('Langkah 2 dari 2: merapikan dan memeriksa');
         const r2 = await aiFormat(AI_MAKRO_FMT, 'CATATAN fakta makro:\n' + S.makro.note + '\n\nDAFTAR SUMBER:\n' + (srcList(S.makro.sources) || '(tidak ada)'), MAKRO_SCHEMA);

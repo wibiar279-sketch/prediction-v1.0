@@ -117,9 +117,15 @@ export async function aiTest() {
         S.aiSt = 'siap'; S.aiTestRes = { ok: true, t: 'Kunci diterima dan model "' + str((j && j.display_name) || model, 60) + '" dikenal. Tes ini tidak memakai token.', ts: Date.now() };
     } catch (e) {
         if (e.status === 401) S.aiSt = 'tolak';
-        S.aiTestRes = { ok: false, x: e.status ? aiErr(e, 0) : { a: e.name === 'AbortError' ? 'Tes terlalu lama dan dihentikan.' : 'Tes tidak bisa dijalankan dari browser ini (alamat daftar model tidak terjangkau).', u: 'Tidak ada biaya.', l: 'Ini belum berarti kuncinya salah. Cara lain mengetes: minta "Komentar AI" pada satu koin (' + aiEstTxt('komentar') + ').' } };
+        S.aiTestRes = { ok: false, x: e.status ? aiErr(e, 0) : { a: e.name === 'AbortError' ? 'Tes terlalu lama dan dihentikan.' : 'Tes tidak bisa dijalankan dari browser ini (alamat daftar model tidak terjangkau).', u: 'Tidak ada biaya.', l: 'Ini belum berarti kuncinya salah. Cara lain mengetes: ajukan satu pertanyaan lewat tombol ✦ Tanya (' + aiEstTxt('tanya') + ').' } };
     }
     clearTimeout(t); S.busy.test = false; emit('render');
+}
+// Langkah 2 riset (menyalin catatan menjadi isian berskema). Bila model perapi tidak dikenal kunci ini (404, tidak ditagih), dipakai model pilihan pengguna.
+export async function aiFormat(system, user, schema, max = CFG.AI_TOK.rapi) {
+    const o = { max, schema, kind: 'rapi', effort: CFG.AI_EFFORT_FMT };
+    if (!S.noFmt) { try { return await aiCall(system, user, Object.assign({ model: CFG.AI_FMT_MODEL }, o)); } catch (e) { if (e.status !== 404) throw e; S.noFmt = true; } }
+    return aiCall(system, user, o);
 }
 export const jsonOf = (text) => { const m = String(text == null ? '' : text).match(/\{[\s\S]*\}/); if (!m) return null; try { const o = JSON.parse(m[0]); return isObj(o) ? o : null; } catch (e) { return null; } };
 export const strList = (a, n, len) => (Array.isArray(a) ? a : []).map((x) => str(x, len)).filter(Boolean).slice(0, n);

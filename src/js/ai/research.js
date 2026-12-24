@@ -1,5 +1,6 @@
-import { aiCall, jsonOf, strList } from './client.js';
-import { AI_CAND_FMT, AI_CAND_SYSTEM, AI_FMT_SYSTEM, AI_FREE_SYSTEM, AI_NOTE_SYSTEM, CAND_SCHEMA, RISET_SCHEMA, coinSheet, marketSheet, srcList, srcPick } from './prompts.js';
+import { aiCall, aiFormat, jsonOf, strList } from './client.js';
+import { AI_CAND_FMT, AI_CAND_SYSTEM, AI_FMT_SYSTEM, AI_FREE_SYSTEM, AI_NOTE_SYSTEM, CAND_SCHEMA, RISET_SCHEMA, coinSheet, marketSheet } from './prompts.js';
+import { NOTE_HEADS, bagianCatatan, srcList, srcPick } from './sumber.js';
 import { aiBusy, aiErr, aiErrLine, aiFail, aiPaint, aiWaitStart, aiWaitStep, aiWaitStop } from './status.js';
 import { CFG } from '../config.js';
 import { BASE, THESIS0 } from '../content/coins.js';
@@ -10,15 +11,9 @@ import { S, coinOf, dataOf } from '../core/state.js';
 import { LS, lsSet } from '../core/storage.js';
 import { fin, isObj, low, str } from '../core/util.js';
 import { numsInSheet, numsMissing } from '../domain/numcheck.js';
+import { lolos, saring } from '../domain/pagar.js';
 import { pathExists, readCoin } from '../domain/reading.js';
 import { assess } from '../domain/scoring.js';
-
-// Langkah 2 untuk riset dan kandidat. Bila model perapi tidak dikenal kunci ini (404, tidak ditagih), dipakai model pilihan pengguna.
-export async function aiFormat(system, user, schema) {
-    const o = { max: CFG.AI_TOK.rapi, schema, kind: 'rapi', effort: CFG.AI_EFFORT_FMT };
-    if (!S.noFmt) { try { return await aiCall(system, user, Object.assign({ model: CFG.AI_FMT_MODEL }, o)); } catch (e) { if (e.status !== 404) throw e; S.noFmt = true; } }
-    return aiCall(system, user, o);
-}
 
 // ---------- KOMENTAR AI (tanpa pencarian web): AI membaca data dan bacaan aturan halaman ini, lalu mengomentarinya ----------
 //  Penjaga:
@@ -26,6 +21,9 @@ export async function aiFormat(system, user, schema) {
 //   • Tiap poin wajib menyebut "rujukan": jalur kunci di JSON yang dikirim. Poin tanpa satu pun rujukan yang benar-benar ada → dibuang oleh kode.
 //   • Tidak ada pencarian web, jadi AI tidak bisa membawa "berita": semua harus berasal dari data yang dikirim.
 //   • Skor dan saringan saat komentar dibuat ikut disimpan; bila kemudian berubah, komentar ditandai sudah basi.
+// Saringan isi yang sama dengan agen dan AI klik di halaman lain (domain/pagar.js): anjuran, target harga, kehidupan pribadi, dan tuduhan tanpa sumber resmi
+//  dibuang kode, dan jumlah yang dibuang ditulis di halaman.
+const pilah = (list, teks = (x) => x) => { const ok = list.filter((x) => lolos(teks(x))); return { ok, n: list.length - ok.length }; };
 const snapOf = (A) => ({ st: A.status, s: A.surv.got, u: A.up.got });
 export const snapMoved = (at, A) => !!at && (at.st !== A.status || Math.abs(at.s - A.surv.got) >= 3 || Math.abs(at.u - A.up.got) >= 3);
 function komSheet(sym, now) {
@@ -63,9 +61,10 @@ function aiParseKom(text, sheet) {
         const ref = strList(p.rujukan, 8, 120).filter((r) => pathExists(sheet, r));
         if (ref.length) poin.push({ judul, isi, ref, asing: numsMissing(isi, set) }); else buang.push(judul);
     });
-    if (poin.length < 2) return null;                                   // kurang dari dua poin yang merujuk data = komentar tidak bisa dipercaya
-    poin.sort((a, b) => KOM_JUDUL.indexOf(a.judul) - KOM_JUDUL.indexOf(b.judul));
-    return { sikap, why: str(o.alasanSikap, 260), poin, buang, lawan: strList(o.bertentangan, 4, 260), cek: strList(o.cekDulu, 5, 200) };
+    const p = pilah(poin, (x) => x.isi), lw = pilah(strList(o.bertentangan, 4, 260)), ck = pilah(strList(o.cekDulu, 5, 200)), why = saring(str(o.alasanSikap, 260));
+    if (p.ok.length < 2) return null;                                   // kurang dari dua poin yang merujuk data = komentar tidak bisa dipercaya
+    p.ok.sort((a, b) => KOM_JUDUL.indexOf(a.judul) - KOM_JUDUL.indexOf(b.judul));
+    return { sikap, why: why.teks, poin: p.ok, buang, lawan: lw.ok, cek: ck.ok, saring: p.n + lw.n + ck.n + why.n };
 }
 export const okKom = (k) => isObj(k) && fin(k.ts) && isObj(k.v) && (k.v.sikap === 'SETUJU' || k.v.sikap === 'LEBIH_HATI_HATI') && Array.isArray(k.v.poin) && k.v.poin.every((p) => isObj(p) && typeof p.judul === 'string' && typeof p.isi === 'string' && Array.isArray(p.ref)) && Array.isArray(k.v.buang) && Array.isArray(k.v.lawan) && Array.isArray(k.v.cek);
 export async function aiComment(sym) {
@@ -87,43 +86,47 @@ export async function aiComment(sym) {
 // Memeriksa isian riset (hasil langkah 2) terhadap daftar sumber langkah 1. Mengembalikan null bila tidak bisa dipakai.
 export function aiCheckCoin(o, sources, nCited, ref) {
     if (!isObj(o) || !str(o.ringkasan, 10)) return null;
-    const src = Array.isArray(sources) ? sources : [], tak = strList(o.tidak_terverifikasi, 8, 300), fakta = [], bare = (t, n) => str(String(t == null ? '' : t).replace(/\s*\[S\d+\]/g, ''), n);
+    let buang = 0; const sah = (t, u = []) => { const x = lolos(t + u.map((_, i) => ' [S' + (i + 1) + ']').join(''), u); if (!x) buang++; return x; };
+    const src = Array.isArray(sources) ? sources : [], tak = strList(o.tidak_terverifikasi, 8, 300).filter((x) => sah(x)), fakta = [], bare = (t, n) => str(String(t == null ? '' : t).replace(/\s*\[S\d+\]/g, ''), n);
     (Array.isArray(o.fakta) ? o.fakta : []).slice(0, 12).forEach((f) => {
         const isi = bare(f && f.isi, 320), ss = srcPick(f && f.sumber, src);
-        if (!isi || /^tidak ada\.?$/i.test(isi)) return;
+        if (!isi || /^tidak ada\.?$/i.test(isi) || !sah(isi, ss)) return;
         if (!ss.length) tak.push(isi + ' (AI tidak menunjuk sumber untuk kalimat ini)');
         else fakta.push({ isi, u: ss[0].u, us: ss.map((s) => s.u), tgl: str(f.tanggal, 30), cek: ss.some((s) => src.indexOf(s) < nCited) });
     });
     const sk = isObj(o.skenario) ? o.skenario : {}, P = ['buruk', 'dasar', 'baik'].map((k) => ({ k, p: Number(sk[k] && sk[k].peluang), t: bare(sk[k] && sk[k].uraian, 240) }));
     const sum = P.reduce((a, x) => a + (fin(x.p) && x.p >= 0 ? x.p : NaN), 0), okSk = sum >= 90 && sum <= 110;      // peluang yang tidak berjumlah ±100 tidak ditampilkan
-    if (okSk) P.forEach((x) => { x.p = Math.round(x.p / sum * 100); });
+    if (okSk) P.forEach((x) => { x.p = Math.round(x.p / sum * 100); if (x.t && !sah(x.t)) x.t = 'uraiannya dibuang saringan isi'; });
     const rm = isObj(o.ramalan) ? o.ramalan : {}, fc = [rm.naik12Bulan, rm.kalahkanBitcoin12Bulan, rm.masih100Besar3Tahun].map(Number);
     const us = isObj(o.usulan) ? o.usulan : {}, an = isObj(o.angka) ? o.angka : {}, cek = [], etf = low(us.etfSpotAS);
     const dev = (a, b) => fin(a) && a > 0 && fin(b) && b > 0 ? Math.abs(a / b - 1) : null;
     const d1 = dev(Number(an.hargaUsd), ref && ref.price), d2 = dev(Number(an.nilaiPasarUsd), ref && ref.cap);
     if (d1 != null && d1 > 0.10) cek.push('Harga yang dipakai AI (' + usd(Number(an.hargaUsd)) + ') berbeda ' + nf(d1 * 100, 0) + '% dari data pasar (' + usd(ref.price) + ').');
     if (d2 != null && d2 > 0.10) cek.push('Nilai pasar yang dipakai AI (' + big(Number(an.nilaiPasarUsd)) + ') berbeda ' + nf(d2 * 100, 0) + '% dari data pasar (' + big(ref.cap) + ').');
-    return {
-        ring: bare(o.ringkasan, 600), fakta, analisis: (Array.isArray(o.analisis) ? o.analisis : []).map((x) => bare(x, 320)).filter(Boolean).slice(0, 6),
-        rumor: (Array.isArray(o.rumor) ? o.rumor : []).map((x) => ({ isi: bare(x && x.isi, 320), asal: str(x && x.asal, 120) })).filter((x) => x.isi && !/^tidak ada\.?$/i.test(x.isi)).slice(0, 6),
+    const ring = saring(bare(o.ringkasan, 600)), gagal = saring(bare(o.andai_gagal, 500)); buang += ring.n + gagal.n;
+    const out = {
+        ring: ring.teks || 'Ringkasannya dibuang saringan isi.', fakta, analisis: (Array.isArray(o.analisis) ? o.analisis : []).map((x) => bare(x, 320)).filter((x) => x && sah(x)).slice(0, 6),
+        rumor: (Array.isArray(o.rumor) ? o.rumor : []).map((x) => ({ isi: bare(x && x.isi, 320), asal: str(x && x.asal, 120) })).filter((x) => x.isi && !/^tidak ada\.?$/i.test(x.isi) && sah(x.isi)).slice(0, 6),
         tak: tak.slice(0, 12), sk: okSk ? P : null, fc: fc.every((x) => fin(x) && x >= 1 && x <= 99) ? fc.map((x) => Math.round(x)) : null,      // 0 = tidak ada di catatan
-        kill: (Array.isArray(o.syarat_gugur) ? o.syarat_gugur : []).map((x) => bare(x, 240)).filter(Boolean).slice(0, 6), gagal: bare(o.andai_gagal, 500),
+        kill: (Array.isArray(o.syarat_gugur) ? o.syarat_gugur : []).map((x) => bare(x, 240)).filter((x) => x && sah(x)).slice(0, 6), gagal: gagal.teks,
         usul: { etf: us.etfSpotAS === true || etf === 'ya' ? true : us.etfSpotAS === false || etf === 'tidak' ? false : null, unlock: fin(us.unlock12BulanPersen) && us.unlock12BulanPersen >= 0 && us.unlock12BulanPersen <= 100 ? +Number(us.unlock12BulanPersen).toFixed(1) : null,
             accr: [0, 1, 2, 3].indexOf(us.nilaiKeToken) >= 0 ? us.nilaiKeToken : null, src: srcPick(us.sumber, src).map((s) => s.u) },
-        cek
+        cek, buang: 0
     };
+    out.buang = buang; return out;
 }
 export function aiCheckCand(o, sources, nCited) {
     if (!isObj(o) || !Array.isArray(o.kandidat)) return null;
-    const src = Array.isArray(sources) ? sources : [], out = [];
+    const src = Array.isArray(sources) ? sources : [], out = []; let buang = 0;
     o.kandidat.forEach((k) => {
         const sym = String((k && k.simbol) || '').toUpperCase().trim();
         if (!/^[A-Z0-9]{2,12}$/.test(sym) || coinOf(sym) || out.some((x) => x.sym === sym)) return;
-        const ss = srcPick(k.sumber, src);
+        const ss = srcPick(k.sumber, src); if (!lolos(str(k.alasan, 600)) || !lolos(str(k.risiko, 600))) { buang++; return; }
         out.push({ sym, name: str(k.nama, 30) || sym, cg: /^[a-z0-9-]{1,60}$/.test(String(k.idCoinGecko || '')) ? k.idCoinGecko : '', type: ['rantai', 'aplikasi', 'uang'].indexOf(k.jenis) >= 0 ? k.jenis : 'aplikasi',
             why: str(String(k.alasan || '').replace(/\s*\[S\d+\]/g, ''), 320), risk: str(String(k.risiko || '').replace(/\s*\[S\d+\]/g, ''), 240), src: ss.map((s) => s.u), cek: ss.length > 0 && ss.some((s) => src.indexOf(s) < nCited) });
     });
-    return { list: out.slice(0, 5), note: str(String(o.catatan || '').replace(/\s*\[S\d+\]/g, ''), 320) };
+    const note = saring(str(String(o.catatan || '').replace(/\s*\[S\d+\]/g, ''), 320));
+    return { list: out.slice(0, 5), note: note.teks, buang: buang + note.n };
 }
 // ---------- tindakan ----------
 // Langkah 2 riset: memakai catatan yang SUDAH tersimpan. Dipanggil otomatis setelah langkah 1, atau lewat tombol "Rapikan lagi".
@@ -148,8 +151,10 @@ export async function aiResearch(sym) {
         const r1 = await aiCall(AI_NOTE_SYSTEM, 'Data koin (JSON):\n' + JSON.stringify(coinSheet(sym, now)), { search: true, max: CFG.AI_TOK.riset, effort: CFG.AI_EFFORT, kind: 'riset' });
         if (r1.refused) throw aiFail('refused');
         if (!str(r1.text, 60)) throw aiFail(r1.cut ? 'cut' : 'empty');
-        // Catatan yang sudah dibayar disimpan DULU, sebelum langkah 2: apa pun yang terjadi sesudahnya, catatannya tidak hilang.
-        S.ai[sym] = { ts: Date.now(), model: r1.model, searched: r1.searched, sources: r1.sources.slice(0, 30), nCited: Math.min(30, r1.nCited), note: r1.noted.slice(0, 20000), cut: r1.cut, usd: r1.usd, v: null, err: null, free: prev.free, kom: prev.kom, at: snapOf(assess(coinOf(sym), d)), px, btc };
+        // Catatan yang sudah dibayar disimpan DULU, sebelum langkah 2: apa pun yang terjadi sesudahnya, catatannya tidak hilang. Kalimat yang melanggar
+        //  saringan isi sudah dibuang di sini, jadi tidak tampil dan tidak ikut disalin ke langkah 2.
+        const c = saring(r1.noted, r1.sources, bagianCatatan(NOTE_HEADS));
+        S.ai[sym] = { ts: Date.now(), model: r1.model, searched: r1.searched, sources: r1.sources.slice(0, 30), nCited: Math.min(30, r1.nCited), note: c.teks.slice(0, 20000), buangCatatan: c.n, cut: r1.cut, usd: r1.usd, v: null, err: null, free: prev.free, kom: prev.kom, at: snapOf(assess(coinOf(sym), d)), px, btc };
         lsSet(LS.ai, S.ai);
         if (r1.cut) throw aiFail('cut1');
         await aiTidyRun(sym);
@@ -172,7 +177,8 @@ export async function aiFree(sym, q) {
         const res = await aiCall(AI_FREE_SYSTEM, 'Pertanyaan: ' + q + '\n\nData koin (JSON):\n' + JSON.stringify(coinSheet(sym, Date.now())), { search: true, uses: 2, max: CFG.AI_TOK.tanya, effort: CFG.AI_EFFORT, kind: 'tanya' });
         if (res.refused) throw aiFail('refused');
         if (!str(res.text, 5)) throw aiFail(res.cut ? 'cut' : 'empty');
-        S.ai[sym] = Object.assign({}, S.ai[sym], { free: { q, raw: res.noted.replace(/\n{3,}/g, '\n\n').slice(0, 6000), ts: Date.now(), model: res.model, sources: res.sources.slice(0, 20), searched: res.searched, usd: res.usd, cut: res.cut }, qErr: null });
+        const c = saring(res.noted, res.sources);
+        S.ai[sym] = Object.assign({}, S.ai[sym], { free: { q, raw: c.teks.replace(/\n{3,}/g, '\n\n').slice(0, 6000), dibuang: c.n, ts: Date.now(), model: res.model, sources: res.sources.slice(0, 20), searched: res.searched, usd: res.usd, cut: res.cut }, qErr: null });
         lsSet(LS.ai, S.ai);
     } catch (e) { S.ai[sym] = Object.assign({}, S.ai[sym], { qErr: aiErr(e, S.aiRun.usd) }); }
     S.busy.ai = ''; S.busy.q = false; aiWaitStop(); emit('render', true);
@@ -184,13 +190,14 @@ export async function aiCandidates() {
         const now = Date.now(), r1 = await aiCall(AI_CAND_SYSTEM, JSON.stringify({ sudahAdaDiDaftar: S.coins.map((c) => c.sym), keadaanPasar: marketSheet(now), angkaDasar: BASE }), { search: true, max: CFG.AI_TOK.kandidat, effort: CFG.AI_EFFORT, kind: 'kandidat' });
         if (r1.refused) throw aiFail('refused');
         if (!str(r1.text, 20)) throw aiFail(r1.cut ? 'cut' : 'empty');
-        S.cand = { ts: Date.now(), model: r1.model, searched: r1.searched, note1: r1.noted.slice(0, 8000), sources: r1.sources.slice(0, 30), usd: r1.usd, err: null };
+        const c1 = saring(r1.noted, r1.sources);
+        S.cand = { ts: Date.now(), model: r1.model, searched: r1.searched, note1: c1.teks.slice(0, 8000), buang: c1.n, sources: r1.sources.slice(0, 30), usd: r1.usd, err: null };
         aiWaitStep('Langkah 2 dari 2: merapikan usulan');
         const r2 = await aiFormat(AI_CAND_FMT, 'CATATAN usulan koin:\n' + S.cand.note1 + '\n\nDAFTAR SUMBER:\n' + (srcList(S.cand.sources) || '(tidak ada)'), CAND_SCHEMA);
         S.cand.usd += r2.usd;
         const v = aiCheckCand(jsonOf(r2.text), S.cand.sources, Math.min(30, r1.nCited));
         if (!v) throw aiFail(r2.cut ? 'cut' : 'shape');
-        S.cand.list = v.list; S.cand.note = v.note;
+        S.cand.list = v.list; S.cand.note = v.note; S.cand.buang += v.buang;
     } catch (e) { S.cand = Object.assign({}, S.cand, { err: aiErr(e, S.aiRun.usd) }); }
     S.busy.cand = false; aiWaitStop(); emit('render');
 }

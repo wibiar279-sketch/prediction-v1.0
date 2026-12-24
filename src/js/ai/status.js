@@ -7,7 +7,7 @@ import { isObj, str } from '../core/util.js';
 
 // Keadaan AI untuk chip di kepala halaman: belum ada kunci / kunci terpasang (belum pernah dicoba) / siap (pernah berhasil) / ditolak
 export const aiState = () => (!S.key ? 'belum' : S.aiSt === 'tolak' ? 'tolak' : S.aiSt === 'siap' ? 'siap' : 'ada');
-export const aiBusy = () => !!(S.busy.ai || S.busy.kom || S.busy.cand || S.busy.tidy || S.busy.makro);
+export const aiBusy = () => !!(S.busy.ai || S.busy.kom || S.busy.cand || S.busy.tidy || S.busy.makro || S.busy.klik);
 
 // ---------- kegagalan: selalu tiga hal — apa yang terjadi, apakah ada biaya, apa yang bisa dilakukan ----------
 export function aiFail(kind, info) { const e = new Error(kind); e.kind = kind; if (info) Object.assign(e, info); return e; }
@@ -20,10 +20,11 @@ export function aiErr(e, spent) {
     if (e.kind === 'cap') return R('Batas belanja AI bulan ini (US$' + nf(S.cfg.cap, 2) + ') sudah tercapai menurut hitungan halaman ini.', 'Tidak ada biaya: permintaan tidak dikirim.', 'Naikkan batasnya lewat tombol AI di kanan atas, atau tunggu bulan depan.');
     if (e.kind === 'cut1') return R('Catatan riset terpotong: AI mencapai batas panjang jawaban (' + nf(CFG.AI_TOK.riset) + ' token) sebelum selesai menulis.', billed, 'Bagian yang sempat ditulis tersimpan di bawah. Anda bisa merapikannya (murah), atau meriset ulang dengan mode Hemat.');
     if (e.kind === 'cut') return R('Jawaban AI terpotong karena batas panjang jawaban tercapai.', billed, 'Coba sekali lagi. Bila terulang, ganti ke mode lain lewat tombol AI di kanan atas.');
-    if (e.kind === 'refused') return R('AI menolak menjawab permintaan ini.', billed, 'Coba lagi nanti. Bila terulang untuk koin yang sama, lewati riset AI untuk koin ini.');
+    if (e.kind === 'refused') return R('AI menolak menjawab permintaan ini.', billed, 'Coba lagi nanti. Bila terulang untuk kode yang sama, lewati riset AI untuk kode itu.');
     if (e.kind === 'stream') return R((e.overloaded ? 'Layanan Claude kewalahan di tengah jawaban' : 'Sambungan ke AI terputus di tengah jawaban') + (e.detail ? ' (' + e.detail + ')' : '') + '.', (spent > 0 ? billed + ' ' : '') + 'Bagian yang sudah dibuat sebelum putus bisa tetap ditagih Anthropic; hitungan halaman ini untuk panggilan itu mungkin kurang.', 'Coba sekali lagi. Bila terulang, tunggu beberapa menit atau pakai mode Hemat.');
     if (e.kind === 'empty') return R('AI tidak mengirim jawaban yang bisa dibaca.', billed, 'Coba sekali lagi.');
     if (e.kind === 'shape') return R('Jawaban AI tidak lolos pemeriksaan bentuk (isian wajib kosong atau tidak sesuai).', billed, 'Tekan "Rapikan lagi" bila ada, atau ulangi permintaannya.');
+    if (e.kind === 'kosong') return R('Tidak ada butir yang lolos pemeriksaan: semuanya tanpa sumber, tanpa tanggal, atau melanggar batas isi.', billed, 'Catatan mentahnya ada di bawah. Meriset ulang dengan mode Teliti biasanya memberi sumber yang lebih lengkap.');
     if (e.kind === 'guard') return R('Jawaban AI ditolak penjaga: poin-poinnya tidak merujuk data yang dikirim, atau sikapnya di luar pilihan yang diizinkan.', billed, 'Coba sekali lagi. Putusan aturan di atas tetap berlaku tanpa komentar AI.');
     if (e.name === 'AbortError') {
         const batal = e.why === 'batal';
@@ -33,7 +34,7 @@ export function aiErr(e, spent) {
     if (st === 401) return /CORS/i.test(m) ? R('Organisasi pemilik kunci ini tidak mengizinkan panggilan langsung dari browser.', free, 'Pakai kunci dari akun pribadi, atau minta pengelola organisasi mengizinkannya.') : R('Kunci API ditolak Anthropic.', free, 'Salin ulang kuncinya dari Claude Console (API Keys) lalu pasang lagi lewat tombol AI di kanan atas.');
     if (st === 403) return R('Kunci ini tidak diizinkan memakai model atau fitur yang diminta.', free, 'Coba mode lain lewat tombol AI di kanan atas, atau periksa izin kunci di Claude Console.');
     if (st === 404) return R('Model "' + model + '" tidak dikenal oleh kunci ini.', free, 'Pilih mode lain (Teliti atau Hemat) lewat tombol AI di kanan atas.');
-    if (st === 413) return R('Permintaan terlalu besar untuk diterima API.', free, 'Ini kesalahan halaman, bukan kesalahan Anda. Coba koin lain dan laporkan pesan ini.');
+    if (st === 413) return R('Permintaan terlalu besar untuk diterima API.', free, 'Ini kesalahan halaman, bukan kesalahan Anda. Coba kode lain dan laporkan pesan ini.');
     if (st === 429) return R('Batas kecepatan atau kuota kunci Anda tercapai.', free, 'Tunggu 1–2 menit lalu coba lagi. Bila terus terjadi, lihat batas pemakaian (rate limits) di Claude Console.');
     if (st === 529 || st >= 500) return R('Layanan Claude sedang sibuk atau terganggu (status ' + st + ').', free, 'Coba lagi beberapa menit lagi. Tidak ada yang perlu diubah.');
     if (st === 400) return R('Permintaan ditolak API: ' + str(m, 160), free, 'Ini kemungkinan kesalahan halaman, bukan kesalahan Anda. Coba mode lain, dan catat pesan di atas.');

@@ -6,13 +6,14 @@ import { ACCR_TXT, ETF_ASOF, THESIS0 } from '../content/coins.js';
 import { $, esc, setHtml } from '../core/dom.js';
 import { blnTh, curIdr, kali, mny, mnyBig, nf, pct, rp, tgl, usd } from '../core/format.js';
 import { S, coinOf, dataOf, fxRate } from '../core/state.js';
-import { cap1, clamp, fin } from '../core/util.js';
+import { cap1, clamp, fin, str } from '../core/util.js';
 import { readCoin } from '../domain/reading.js';
 import { relOf, vsBtc } from '../domain/relative.js';
 import { assess, ddOf, floatOf, growthMath, histStale } from '../domain/scoring.js';
 import { VC_ST, valueCase } from '../domain/valuecase.js';
 import { chartGeo, chartHoverReset, chartMove, drawChart } from './chart.js';
-import { EV, chipOf, errBox, keyBox, link, meter, noteHtml, ratio, srcLinks, waitBox } from './components.js';
+import { dibuang, errBox, keyBox, link, meter, modeName, noteHtml, segBtn, srcLinks, waitBox } from './aibox.js';
+import { EV, chipOf, ratio } from './components.js';
 import { btcBlock, danaBlock } from './correlation.js';
 import { vbChip } from './market.js';
 import { BACKTEST } from '../content/backtest.js';
@@ -24,7 +25,6 @@ function vcBtNote() {
 }
 
 const sel = (id, opts, cur) => '<select id="' + id + '">' + opts.map((o) => '<option value="' + esc(o[0]) + '"' + (String(o[0]) === String(cur) ? ' selected' : '') + '>' + esc(o[1]) + '</option>').join('') + '</select>';
-export const segBtn = (attr, val, label, on) => '<button type="button" ' + attr + '="' + val + '"' + (on ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + '>' + label + '</button>';
 function scoreBlock(title, sub, t, colorVar, cls) {
     return '<div class="mt16"><div class="row" style="gap:12px"><div class="scorebig ' + colorVar + '">' + (t.max ? nf(t.got) : '–') + '<small>dari ' + nf(t.max) + '</small></div><div class="grow"><h3>' + title + '</h3>' + meter(ratio(t), cls) + '<p class="small mute mt4">' + sub + (t.max < t.full ? ' Dinilai dari ' + nf(t.max) + ' poin yang datanya tersedia (penuh: ' + nf(t.full) + ').' : '') + '</p></div></div>'
         + '<div class="mt4">' + t.items.map((x) => '<div class="crit"><div><span class="b">' + esc(x.label) + '</span> ' + (x.info ? '<span class="chip no"><span aria-hidden="true">✕</span> terbantah uji mundur</span>' : '<span class="chip wait" title="Seberapa kuat bukti bahwa ukuran ini berguna">' + EV[x.ev] + '</span>') + '<div class="small ink2">' + esc(x.val) + '</div>' + (x.why ? '<div class="small mute">' + esc(x.why) + '</div>' : '') + '</div>'
@@ -66,13 +66,12 @@ function aiBlock(sym) {
         if (parts.length) h += '<div class="soft mt12"><p class="b">Usulan isian dari AI</p><p class="mt4">' + esc(parts.join('; ')) + '.</p>' + (u.src.length ? '<p class="small mt4">Sumber: ' + u.src.map((x) => link(x)).join(', ') + '</p>' : '<p class="small warn mt4">AI tidak menunjuk sumber untuk usulan ini.</p>') + '<button type="button" id="ai-apply" class="btn mt8">Pakai usulan ini</button> <span class="small mute">Skor baru berubah setelah tombol ini ditekan.</span></div>';
         if (a.note) h += '<details class="mt12"><summary>Catatan riset asli (tulisan AI sebelum dirapikan)</summary><div class="mt8">' + noteHtml(a.note, a.sources) + '</div></details>';
     }
-    if (a.ts && (v || a.note)) h += '<p class="small mute mt8">' + esc(a.model || '') + ' • ' + tgl(a.ts) + ' • ' + nf(a.searched || 0) + ' pencarian web' + (fin(a.usd) && a.usd > 0 ? ' • biaya riset ini ±' + usdS(a.usd) + ' (dihitung dari pemakaian yang dilaporkan API)' : '') + '. Jawaban AI bisa keliru; buka sumbernya sebelum percaya.' + (a.sources && a.sources.length ? '<br>Sumber: ' + srcLinks(a.sources, a.nCited > 0 ? Math.min(a.nCited, 10) : 8) : '') + '</p>';
+    if (a.ts && (v || a.note)) h += '<p class="small mute mt8">' + esc(a.model || '') + ' • ' + tgl(a.ts) + ' • ' + nf(a.searched || 0) + ' pencarian web' + (fin(a.usd) && a.usd > 0 ? ' • biaya riset ini ±' + usdS(a.usd) + ' (dihitung dari pemakaian yang dilaporkan API)' : '') + '. Jawaban AI bisa keliru; buka sumbernya sebelum percaya.' + dibuang((a.buangCatatan || 0) + ((v && v.buang) || 0)) + (a.sources && a.sources.length ? '<br>Sumber: ' + srcLinks(a.sources, a.nCited > 0 ? Math.min(a.nCited, 10) : 8) : '') + '</p>';
     h += '<hr class="hr"><label>Tanya bebas tentang ' + esc(sym) + ' <span class="chip ai">✦ AI + web</span><input id="ai-q" type="text" maxlength="500" placeholder="mis. Apa saingan terberatnya dan kenapa?"></label>'
         + (S.busy.q && S.busy.ai === sym ? waitBox() : '<button type="button" id="ai-ask" class="btn ai-main mt8"' + dis + ' title="' + esc(aiEstTxt('tanya')) + '">✦ Tanya <span class="cost">• ' + esc(aiEstShort('tanya')) + '</span></button>') + errBox(a.qErr);
-    if (a.free) h += '<div class="mt8"><p class="small mute">Pertanyaan: ' + esc(a.free.q) + '</p><div class="mt4">' + noteHtml(a.free.raw || a.free.a || '', a.free.sources) + '</div><p class="small mute mt8">' + esc(a.free.model || '') + ' • ' + tgl(a.free.ts) + (fin(a.free.usd) && a.free.usd > 0 ? ' • ±' + usdS(a.free.usd) : '') + (a.free.cut ? ' • jawaban terpotong' : '') + '. Bisa keliru.' + (a.free.sources && a.free.sources.length ? '<br>Sumber: ' + srcLinks(a.free.sources, 8) : '') + '</p></div>';
+    if (a.free) h += '<div class="mt8"><p class="small mute">Pertanyaan: ' + esc(a.free.q) + '</p><div class="mt4">' + (a.free.dibuang && !str(a.free.raw, 5) ? '<p>Seluruh jawabannya dibuang saringan isi. Pertanyaan tentang harus beli, jual, atau tahan memang tidak dijawab halaman ini.</p>' : noteHtml(a.free.raw || a.free.a || '', a.free.sources)) + '</div><p class="small mute mt8">' + esc(a.free.model || '') + ' • ' + tgl(a.free.ts) + (fin(a.free.usd) && a.free.usd > 0 ? ' • ±' + usdS(a.free.usd) : '') + (a.free.cut ? ' • jawaban terpotong' : '') + '. Bisa keliru.' + dibuang(a.free.dibuang) + (a.free.sources && a.free.sources.length ? '<br>Sumber: ' + srcLinks(a.free.sources, 8) : '') + '</p></div>';
     return h;
 }
-export const modeName = () => { const m = S.cfg.model || CFG.AI_MODEL, x = CFG.AI_MODES.filter((q) => q[0] === m)[0]; return x ? x[1] : m; };
 // ---------- tab Analisa: putusan dan komentar dari aturan tetap, lalu (bila diminta) komentar AI atas data yang sama ----------
 const V_ICON = { cari: '✓', tahan: '◆', spek: '!', lemah: '–', gugur: '✕', data: '?' };
 const moved = (a, A, apa) => (snapMoved(a && a.at, A) ? '<div class="flag a">Skor atau hasil saringan sudah berubah sejak ' + apa + ' ini dibuat (waktu itu daya tahan ' + nf(a.at.s) + ', ruang naik ' + nf(a.at.u) + '). Ulangi bila perlu.</div>' : '');
@@ -90,7 +89,7 @@ function komBlock(sym, A) {
             + (v.buang.length ? '<div class="flag a">' + v.buang.length + ' poin dibuang penjaga karena tidak merujuk data yang dikirim: ' + esc(v.buang.join(', ')) + '.</div>' : '')
             + (v.lawan.length ? '<p class="b mt12">Data yang saling bertentangan</p><ul class="plain">' + v.lawan.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '')
             + (v.cek.length ? '<p class="b mt12">Periksa sendiri sebelum membeli</p><ul class="plain">' + v.cek.map((t) => '<li>' + esc(t) + '</li>').join('') + '</ul>' : '')
-            + '<p class="small mute mt8">' + esc(k.model || '') + ' • ' + tgl(k.ts) + (fin(k.usd) && k.usd > 0 ? ' • ±' + usdS(k.usd) : '') + '. Komentar AI bisa keliru dan terdengar lebih yakin daripada buktinya. Angka di kalimatnya dicocokkan secara kasar dengan data yang dikirim; yang tidak cocok ditandai. Putusan tetap di aturan.</p>';
+            + '<p class="small mute mt8">' + esc(k.model || '') + ' • ' + tgl(k.ts) + (fin(k.usd) && k.usd > 0 ? ' • ±' + usdS(k.usd) : '') + '. Komentar AI bisa keliru dan terdengar lebih yakin daripada buktinya. Angka di kalimatnya dicocokkan secara kasar dengan data yang dikirim; yang tidak cocok ditandai. Putusan tetap di aturan.' + dibuang(v.saring) + '</p>';
     }
     return h;
 }

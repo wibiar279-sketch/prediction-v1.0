@@ -15,7 +15,9 @@ berkas HTML mandiri**: tanpa server, tanpa skrip dari luar, bisa dibuka langsung
 ## Cara pakai
 
 Buka `dist/index.html` di browser. Selesai. Semua saringan, skor, grafik, meja risiko, korelasi, dan lab kuantum berjalan
-tanpa AI dan tanpa kunci apa pun. AI bersifat opsional: tempel kunci Claude API milik Anda di Pengaturan (ikon roda gigi).
+tanpa AI dan tanpa kunci apa pun. AI bersifat opsional: tekan **Pasang kunci AI** di kepala halaman mana pun, tempel kunci
+Claude API milik Anda, lalu tekan tombol bertanda ✦. Kunci itu hanya untuk tombol ✦; kunci agen terjadwal dipasang terpisah
+di GitHub (lihat "AI klik dan agen terjadwal" di bawah).
 
 ### Dua cara membuka
 
@@ -85,8 +87,8 @@ permintaan langsung dari halaman web tanpa kunci. Jadi pengambilan data dipindah
 
 ```
 markets/idx.json ──► tools/market/fetch.mjs ──► data/idx.json ──► build.mjs ──► dist/saham.html
- (daftar saham,       (GitHub Actions,            (penutupan         (data ditanam     (tidak membuka koneksi
-  indeks pembanding)   dua kali sehari)            mingguan 20 th)    ke dalam HTML)    ke mana pun)
+ (daftar saham,       (GitHub Actions,            (penutupan         (data ditanam     (tidak menghubungi
+  indeks pembanding)   dua kali sehari)            mingguan 20 th)    ke dalam HTML)    siapa pun saat dibuka)
 ```
 
 Alur `.github/workflows/market-data.yml` dijadwalkan di cabang `main`:
@@ -329,10 +331,10 @@ sumbernya, rumor, tiga skenario 12 bulan, dan peluang mengalahkan patokan dalam 
 - Tentang orang: hanya hal yang berhubungan dengan bisnis. Kehidupan pribadi, keluarga, kesehatan, dan gosip pribadi
   dilarang di prompt dan disaring lagi oleh kode.
 - Isi halaman web diperlakukan sebagai data, bukan perintah. Teks agen ditampilkan sebagai teks (di-escape), tautan
-  hanya `https`, dan halaman tidak pernah menghubungi agen atau penyedia AI.
+  hanya `https`, dan halaman tidak pernah menghubungi agen.
 - Saran beli, jual, tahan, dan target harga dilarang di prompt dan disaring kode. Tuduhan perdagangan orang dalam atau manipulasi hanya
   diterima bila sumbernya bursa atau regulator. Jumlah butir yang dibuang ditulis di catatannya.
-- **Batasnya:** saringan anjuran dan hal pribadi (`tools/agent/pagar.mjs`) mencocokkan pola kalimat, jadi susunan kalimat baru bisa
+- **Batasnya:** saringan anjuran dan hal pribadi (`src/js/domain/pagar.js`, dipakai agen dan AI klik) mencocokkan pola kalimat, jadi susunan kalimat baru bisa
   lolos. Pada uji buta 24 Des 2026, 20 dari 30 anjuran karangan lolos; polanya sudah ditambah, tetapi belum diuji buta lagi. Bacalah
   catatannya dengan kemungkinan itu di kepala.
 
@@ -374,6 +376,30 @@ untuk hasil yang sama. Claude Managed Agents dengan jadwal juga bisa, dengan bia
 Actions dipilih karena repositori ini sudah memakainya untuk data pasar, gratis untuk repo publik, dan hasilnya
 tersimpan sebagai berkas yang bisa diperiksa di riwayat git.
 
+## AI klik dan agen terjadwal
+
+Ada dua AI. Isinya setara, jalurnya terpisah, dan kuncinya tidak pernah bercampur.
+
+| | ✦ AI klik (v3.5) | Agen terjadwal |
+|---|---|---|
+| Yang memanggil | Anda, dengan menekan tombol | Jadwal di GitHub Actions |
+| Tempat kuncinya | Laci **Pasang kunci AI** di kepala tiap halaman; tinggal di browser Anda | Secret `ANTHROPIC_API_KEY` di GitHub |
+| Untuk kode mana | Semua saham dan koin, satu per klik, dan pertanyaan bebas | 4 sekali jalan, dipilih kode |
+| Hasilnya terlihat oleh | Anda saja, di browser itu | Semua pembuka situs |
+| Saat halaman ditutup | Berhenti | Tetap jalan |
+| Taksiran biaya | ±US$0,31 per riset (Teliti, Sonnet 5.5) atau ±US$0,07 (Hemat, Haiku 5.5); pertanyaan ±US$0,12 atau ±US$0,03 | ±US$0,06 per target (Haiku 5.5) |
+
+Yang lebih ketat pada AI klik: alamat sumber tidak ditulis model. Ia hanya menunjuk nomor, dan kode mengambil alamatnya dari hasil
+pencarian yang dikirim API, jadi alamat karangan tidak bisa masuk (salah membaca isi halamannya tetap mungkin). Catatan disimpan
+sebelum langkah kedua, jadi yang sudah dibayar tidak hilang bila langkah itu gagal. Perintah, bentuk hasil, dan saringan isinya
+satu kode dengan agen (`src/js/ai/laporan.js`, `src/js/domain/pagar.js`).
+
+Ramalan AI klik dicatat di browser dan dinilai kode dari harga 13 dan 52 minggu kemudian, terpisah dari rapor agen. Hasil AI tidak
+pernah mengubah zona, skor, saringan, atau grafik.
+
+**Yang belum terbukti:** alurnya diuji penuh di Chromium dengan API tiruan. Terhadap API sungguhan belum, karena tidak ada kunci di
+lingkungan pengembangan. Klik pertama Anda adalah ujian sebenarnya; langkahnya ada di `docs/UJI-SAMBUNGAN.md`.
+
 ## Struktur repo
 
 ```
@@ -390,13 +416,14 @@ src/
     risk/             hitungan portofolio: sumbangan risiko, VaR/CVaR, uji tekanan, kipas
     quantum/          QAE, QAOA, lab uji maju, VaR kuantum
     data/             pemuat: pasar, riwayat mingguan, candle multi-rentang + WebSocket, harga langsung (quotes.js), fundamental, makro
-    ai/               klien Claude (streaming SSE), anggaran, prompt, riset dua langkah, fakta makro
+    ai/               klien Claude (streaming SSE), anggaran, prompt, riset dua langkah, fakta makro; klik.js (AI klik di halaman
+                      saham dan riset kripto) dan laporan.js (perintah dan bentuk hasil, dipakai juga oleh agen)
     ui/               tiap bagian halaman + grafik kanvas
     main.js           penyambung peristiwa dan titik mulai halaman kripto
-    saham.js          titik mulai halaman saham, tanpa kode jaringan
+    saham.js          titik mulai halaman saham; satu-satunya kode jaringannya pemanggil API Claude (ai/client.js)
     kripto.js         titik mulai halaman riset kripto = mesin yang sama + harga langsung (ui/live.js)
                       (hitungan keduanya: domain/equity.js, dividend.js, fundamental.js, technical.js,
-                      agentlog.js; tampilan: ui/equity.js, ui/research.js)
+                      agentlog.js, pagar.js; tampilan: ui/equity.js, ui/research.js, ui/klik.js, ui/aiset.js)
     selftest.js       61 uji hitungan yang bisa dijalankan dari halaman ("Uji diri")
 markets/              satu berkas per pasar (sepuluh bursa saham dan kripto): pembanding, akhiran simbol, daftar
 agent/config.json     setelan agen riset: model, jumlah target per jalan, daftar pantau
@@ -481,8 +508,13 @@ open.er-api.com (kurs), GitHub (aktivitas pengembang, atas klik).
 - Dana investasi, keranjang, dan catatan hanya disimpan di browser; tidak dikirim ke mana pun, termasuk ke AI.
 - **Agen riset** memakai kunci terpisah yang hanya ada sebagai secret GitHub Actions (`ANTHROPIC_API_KEY`); kunci itu
   tidak pernah masuk ke halaman.
-- **Halaman saham tidak membuka koneksi apa pun** (`connect-src 'none'`). Riset kripto hanya boleh menghubungi tiga alamat
-  harga langsung (daftar `LIVE` di `build.mjs`); yang terkirim hanya daftar koin, sama untuk semua orang.
+- **Halaman saham tidak menghubungi siapa pun saat dibuka.** Satu-satunya alamat yang diizinkan (`KLIK` di `build.mjs`) adalah
+  `api.anthropic.com`, dan hanya dihubungi sesudah tombol AI klik ditekan. Sampai v3.4 halaman ini `connect-src 'none'`; itu
+  yang dikorbankan untuk AI klik. Riset kripto juga boleh menghubungi tiga alamat harga langsung (`LIVE`); yang terkirim ke sana
+  hanya daftar koin, sama untuk semua orang.
+- **Kunci yang disimpan bisa dibaca halaman lain di alamat yang sama.** Browser memisahkan simpanan menurut alamat situs, dan semua
+  situs GitHub Pages satu akun berada di `<akun>.github.io`. Ekstensi browser juga bisa membacanya. Karena itu bawaannya kunci
+  hanya bertahan selama tab terbuka, dan sebaiknya dipakai kunci khusus dengan batas belanja sendiri.
 
 Catatan jujur: memanggil API dari browser berarti kunci terlihat oleh siapa pun yang memegang perangkat itu. Ini wajar
 untuk alat pribadi satu-pengguna; untuk dibagikan ke orang lain, taruh kunci di server perantara.

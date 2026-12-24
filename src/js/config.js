@@ -11,7 +11,7 @@
 //  Semua ambang dan bobot adalah pilihan rancangan dari riset, BUKAN hasil penyetelan. Yang bisa diuji dari harga diuji mundur terpisah (tools/backtest → content/backtest.js) dan hasilnya hanya dilaporkan, tidak dipakai menyetel.
 //  Riwayat perubahan: lihat CHANGELOG.md.
 // ====================================================================
-export const APP_VER = 'i2 v3.4.0';
+export const APP_VER = 'i2 v3.5.0';
 // Jadwal alur GitHub Actions seperti yang ditulis di halaman. tests/workflows.test.mjs menggagalkan uji bila cron-nya berubah tanpa kalimat ini.
 //  late: dua malam pertama (22 dan 23 Des 2026) alurnya baru mulai 6,5–7 jam sesudah jadwalnya.
 //  kripto: selain dua jadwal di atas, tiap hari sekali khusus kripto; sumbernya baru mengisi penutupan kemarin beberapa jam sesudah 07.00 WIB.
@@ -38,9 +38,11 @@ export const CFG = {
     AI_SEARCH: ['web_search_20260318', 'web_search_20250305'],     // yang terbaru dulu (menyaring hasil sebelum dibaca model); yang lama hanya bila API menolak
     AI_FALLBACK_BETA: 'server-side-fallback-2026-07-01',           // model cadangan di sisi server bila permintaan ditolak pengaman (bukan untuk Haiku)
     AI_SEARCH_USES: 3,
+    // AI klik di halaman saham dan riset kripto: isinya selengkap catatan agen, jadi jatah pencariannya sama dengan agen (agent/config.json).
+    KLIK: { USES: 5, ASK: 2, MAX: 40, LOG: 600, STALE: 30 },                    // pencarian per riset dan per pertanyaan; catatan dan ramalan yang disimpan; umur catatan (hari) sebelum ditandai
     // Batas panjang jawaban. v2.3 memakai 4.000 dan riset selalu terpotong: model sekarang "berpikir" dulu, dan token berpikir ikut dihitung
     // ke batas ini (dokumentasi Claude Sonnet 5.5). Batas hanyalah plafon: yang ditagih tetap token yang benar-benar dipakai.
-    AI_TOK: { riset: 16000, rapi: 6000, komentar: 8000, tanya: 8000, kandidat: 16000, makro: 12000 },
+    AI_TOK: { riset: 16000, rapi: 6000, komentar: 8000, tanya: 8000, kandidat: 16000, makro: 12000, klik: 16000, rapiklik: 12000 },
     AI_EFFORT_FMT: 'low',                                                       // merapikan catatan menjadi isian: pekerjaan menyalin, tidak perlu berpikir panjang
     AI_EFFORT: 'medium',                                                        // untuk panggilan dengan pencarian web; bila API menolak isian ini, diulang tanpa isian (tidak ditagih)
     AI_TIMEOUT: 300000, AI_IDLE: 90000,                                          // batas total, dan batas diam (aliran tanpa data sama sekali)
@@ -48,8 +50,8 @@ export const CFG = {
     PRICE_BIG: { haiku: [1e5, 0.5, 2.5] },                                      // [batas token masuk, tarif masuk, tarif keluar] bila satu permintaan melewati batas itu (sama dengan EXTRA di tools/agent/lib.mjs)
     SEARCH_USD: 0.01, BUDGET_USD: 3,
     // Taksiran biaya per tombol sebelum ada riwayat sendiri. Riset Teliti: dua panggilan nyata pengguna di v2.3 ±US$0,25 masing-masing (5 pencarian);
-    // sekarang 3 pencarian. Sisanya dihitung dari tarif di atas. Begitu ada panggilan nyata, rata-rata milik pengguna yang ditampilkan.
-    AI_EST: { riset: { sonnet: 0.2, haiku: 0.04 }, rapi: { sonnet: 0.03, haiku: 0.01 }, komentar: { sonnet: 0.04, haiku: 0.01 }, tanya: { sonnet: 0.12, haiku: 0.03 }, kandidat: { sonnet: 0.25, haiku: 0.05 }, makro: { sonnet: 0.25, haiku: 0.05 } },
+    // sekarang 3 pencarian, dan AI klik 5. Sisanya dihitung dari tarif di atas. Begitu ada panggilan nyata, rata-rata milik pengguna yang ditampilkan.
+    AI_EST: { riset: { sonnet: 0.2, haiku: 0.04 }, klik: { sonnet: 0.3, haiku: 0.06 }, rapi: { sonnet: 0.03, haiku: 0.01 }, komentar: { sonnet: 0.04, haiku: 0.01 }, tanya: { sonnet: 0.12, haiku: 0.03 }, kandidat: { sonnet: 0.25, haiku: 0.05 }, makro: { sonnet: 0.25, haiku: 0.05 } },
     MAKRO_MAX_DAYS: 45,                                                          // fakta dari AI yang tanggalnya lebih tua dari ini ditolak
     CACHE_MS: 30 * 60000,              // data pasar dan fee dipakai ulang 30 menit: ini alat jangka panjang, tidak perlu segar tiap detik
     STALE_MS: 7 * 86400000,            // v1.1: simpanan sampai 7 hari ditampilkan dulu (dengan keterangan umurnya) sambil diperbarui di belakang

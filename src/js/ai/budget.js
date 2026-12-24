@@ -47,8 +47,16 @@ export function aiCostOf(model, usage) {
     // Token simpanan (cache): menulis 1,25× tarif masuk, membaca 0,1×. Halaman ini tidak memakai cache, tetapi hitungannya tetap benar bila API melaporkannya.
     return (n(usage.input_tokens) + 1.25 * n(usage.cache_creation_input_tokens) + 0.1 * n(usage.cache_read_input_tokens)) * p[0] / 1e6 + n(usage.output_tokens) * p[1] / 1e6 + n(st && st.web_search_requests) * CFG.SEARCH_USD;
 }
+// Ketiga halaman, dan beberapa tab sekaligus, memakai satu hitungan belanja. Sebelum memeriksa batas dan sebelum menambah, angka tab lain ikut dibaca;
+//  yang lebih besar menang, jadi penyimpanan yang kosong atau diblokir tidak pernah mengembalikan hitungannya ke nol.
+function aiBudSync() {
+    const b = lsGet(LS.bud, null);
+    if (!isObj(b) || b.month !== aiBud.month) return;
+    aiBud.usd = Math.max(aiBud.usd, Number(b.usd) || 0); aiBud.calls = Math.max(aiBud.calls, Number(b.calls) || 0);
+}
 export function aiBudAdd(model, usage) {
     if (aiBud.month !== monthKey(Date.now())) { aiBud.month = monthKey(Date.now()); aiBud.usd = 0; aiBud.calls = 0; }
+    aiBudSync();
     const c = aiCostOf(model, usage);
     aiBud.calls++; if (c != null) aiBud.usd += c;
     lsSet(LS.bud, aiBud);
@@ -65,12 +73,12 @@ function aiEst(kind, model) {
     return a && a.n ? { usd: a.usd, n: a.n } : { usd: e && fin(e[f]) ? e[f] : null, n: 0 };
 }
 // Teks taksiran untuk tombol. Riset = langkah 1 (model pilihan) + langkah 2 (model perapi).
-function aiEstOf(kind) {
-    const fmt = S.noFmt ? null : CFG.AI_FMT_MODEL, a = aiEst(kind, kind === 'rapi' ? fmt : null), b = kind === 'riset' || kind === 'kandidat' || kind === 'makro' ? aiEst('rapi', fmt) : { usd: 0, n: 1 };
+export function aiEstOf(kind) {
+    const fmt = S.noFmt ? null : CFG.AI_FMT_MODEL, a = aiEst(kind, kind === 'rapi' ? fmt : null), b = ['riset', 'klik', 'kandidat', 'makro'].includes(kind) ? aiEst('rapi', fmt) : { usd: 0, n: 1 };
     return { usd: a.usd == null || b.usd == null ? null : a.usd + b.usd, n: a.n };
 }
 export const aiEstShort = (kind) => { const e = aiEstOf(kind); return e.usd == null ? 'biaya belum bisa ditaksir' : '±' + usdS(e.usd); };              // untuk tombol
 export const aiEstNote = (kind) => { const e = aiEstOf(kind); return e.usd == null ? 'tarif model ini tidak dikenal halaman' : e.n ? 'rata-rata ' + e.n + ' panggilan Anda' : 'taksiran'; };
 export const aiEstTxt = (kind) => { const e = aiEstOf(kind); return e.usd == null ? 'biaya belum bisa ditaksir untuk model ini' : aiEstShort(kind) + ' (' + aiEstNote(kind) + ')'; };
-export const aiBudOk = () => aiBud.month !== monthKey(Date.now()) || aiBud.usd < (S.cfg.cap >= 0 ? S.cfg.cap : CFG.BUDGET_USD);
+export function aiBudOk() { aiBudSync(); return aiBud.month !== monthKey(Date.now()) || aiBud.usd < (S.cfg.cap >= 0 ? S.cfg.cap : CFG.BUDGET_USD); }
 export const aiLeft = () => Math.max(0, (S.cfg.cap >= 0 ? S.cfg.cap : CFG.BUDGET_USD) - (aiBud.month === monthKey(Date.now()) ? aiBud.usd : 0));

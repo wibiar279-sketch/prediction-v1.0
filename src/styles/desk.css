@@ -68,3 +68,12 @@
 .posc { min-width: 104px; } .lapm { display: none; } @media (max-width: 439px) { .kerja[data-mode="ringkas"]:not([data-sort="dividen"]) .lapc { display: none; } .kerja[data-mode="ringkas"] .lapm { display: block; margin-top: 4px; } .kerja[data-mode="ringkas"] .posc { min-width: 84px; } .kerja[data-mode="ringkas"] #daftar table :is(th, td) { padding-left: 5px; padding-right: 5px; } }
 @media (max-width: 379px) { .kerja[data-mode="ringkas"] #daftar table :is(th, td) { padding-left: 3px; padding-right: 3px; } .kerja[data-mode="ringkas"] .posc { min-width: 78px; } }
 .lapq { display: none; } @media (max-width: 639px) { .lapq { display: revert; } }
+
+/* ---------- AI klik ---------- */
+.kanan { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; } .kanan .btn { white-space: nowrap; }
+.taut { border: 0; background: transparent; padding: 0; min-height: 24px; font: inherit; font-weight: 600; color: var(--accent-ink); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.tabs > button[data-tab="klik"] { color: var(--ai-ink); } .tabs > button[data-tab="klik"][aria-selected="true"] { background: var(--ai-solid); color: #fff; }
+.chip-btn.ajak { background: var(--ai-solid); border-color: var(--ai-solid); color: #fff; } .chip-btn.ajak:hover { filter: brightness(1.1); }
+.aiset { border-left: 4px solid var(--ai); } .aiset ol.plain { padding-left: 20px; } .aiset ol.plain li { margin-top: 4px; }
+#aiklik .plain-table th[scope="row"] { font-weight: 600; text-align: left; color: var(--ink2); } #aiklik ul.plain { list-style: none; padding-left: 0; } #aiklik ul.plain li { padding: 6px 0; border-top: 1px solid var(--line); }
+@media (max-width: 560px) { .kanan .btn { padding-inline: 10px; } }

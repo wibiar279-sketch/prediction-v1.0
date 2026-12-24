@@ -8,6 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { buildEquityHtml, buildMarketHtml } from '../build.mjs';
+import { klikRoute } from './mock-network.mjs';
 import { fixtureAgent, fixtureFund, fixtureKripto, fixtureMarket, fixtureWithDaily } from '../tests/fixtures/market.mjs';
 
 const { chromium } = createRequire(import.meta.url)('playwright');
@@ -237,7 +238,7 @@ parts.push(async () => {
     const name = { PAT: 'BTC', KOA: 'ETH', KOB: 'XMR' }, base = fixtureKripto(), kr = { ...base, idr: { rate: 16000, day: data.lastDay }, stocks: base.stocks.map((s) => ({ ...s, code: name[s.code] })) }, file6 = path.join(dir, 'kripto-langsung.html');
     const html6 = (await buildEquityHtml([kr], { page: 'kripto', pages: ['saham', 'kripto'] })).html, last = Object.fromEntries(kr.stocks.map((s) => [s.code, s.last]));
     fs.writeFileSync(file6, html6);
-    check(/connect-src wss:\/\/data-stream\.binance\.vision wss:\/\/stream\.binance\.com:9443 https:\/\/api\.coingecko\.com;/.test(html6) && /connect-src 'none'/.test(html) && !/WebSocket|fetch\(/.test(html.slice(html.lastIndexOf('<script>'))), 'langsung: halaman saham memuat kode jaringan, atau izin koneksi kripto salah');
+    check(/connect-src wss:\/\/data-stream\.binance\.vision wss:\/\/stream\.binance\.com:9443 https:\/\/api\.coingecko\.com https:\/\/api\.anthropic\.com;/.test(html6) && /connect-src https:\/\/api\.anthropic\.com;/.test(html) && !/new WebSocket/.test(html.slice(html.lastIndexOf('<script>'))), 'langsung: halaman saham memuat kode jaringan, atau izin koneksi kripto salah');
     await Promise.all([['langsung, layar lebar', { width: 1366, height: 900 }], ['langsung, ponsel', { width: 390, height: 844 }]].map(async ([label, viewport]) => {
         const ctx = await browser.newContext({ viewport }), page = await ctx.newPage(), errs = [], reqs = [], open = new Set();
         page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
@@ -259,13 +260,13 @@ parts.push(async () => {
         check(near(await px('BTC'), last.BTC * 1.05 * 16000) && near(await px('ETH'), last.ETH * 1.2 * 16000) && near(await px('XMR'), last.XMR * 0.9 * 16000), `${label}: harga langsung dalam rupiah salah`);
         check(/\+5,0% 24 jam/.test(await t('#tbl tr[data-code="BTC"]')) && /−4,0% 24 jam/.test(await t('#tbl tr[data-code="XMR"]')), `${label}: perubahan 24 jam tidak tampil`);
         await page.locator('#tbl [data-code="BTC"] .symb').click();
-        const zone = await t('#det .chip'), det = await t('#det');
+        const zone = await t('#det .kanan .chip'), det = await t('#det');
         check(near(num(await t('#det .harga')), last.BTC * 1.05 * 16000) && near(num(await t('#det [data-asli]')), last.BTC * 1.05) && near(num(await t('#tab-harga .tile .v >> nth=0')), last.BTC * 16000) && /Penutupan \d+ \w+ \d{4}/.test(det) && /dari Binance \(1 USDT dianggap 1 dolar\)/.test(await t('#live-line')), `${label}: rincian mencampur harga langsung dan penutupan`);
         await page.locator('#cur-asli').click(); await page.locator('#sort [data-sort="abjad"]').click();
         check(near(await px('BTC'), last.BTC * 1.05) && near(num(await t('#ring [data-live]')), last.BTC * 1.05), `${label}: harga langsung hilang sesudah ganti mata uang atau urutan`);
         check(zone === 'Mahal' && !/kira-kira/.test(await t('#live-line')), `${label}: data tiruan tidak lagi di zona mahal`);
         mult = 0.5; await page.waitForFunction(() => /kira-kira sudah di zona murah/.test(document.getElementById('live-line').innerText), null, { timeout: 5000 }).catch(() => fails.push(`${label}: harga yang melewati batas zona tidak dijelaskan`));
-        check((await t('#det .chip')) === zone, `${label}: zona ikut berubah oleh harga langsung`);
+        check((await t('#det .kanan .chip')) === zone, `${label}: zona ikut berubah oleh harga langsung`);
         check((await page.locator('[data-live]:not([aria-live="off"])').count()) === 0, `${label}: pembaca layar akan mengucapkan harga tiap detik`);
         check(!/Perhatian|harga lama|penutupan harian/.test(await t('#live-st')), `${label}: status memperingatkan tanpa sebab (${await t('#live-st')})`);
         usdc = 1.06; await page.waitForFunction(() => /1 USDT kini 0,943 USDC/.test(document.getElementById('live-st').innerText), null, { timeout: 5000 }).catch(() => fails.push(`${label}: USDT yang lepas dari USDC tidak diperingatkan`)); usdc = 1;
@@ -321,8 +322,42 @@ parts.push(async () => {
     const a = await baca('dua'), b = await baca('uji'); check(/wait/.test(a[0]) && /10 hari lalu/.test(a[1]) && /10 hari lalu: bursanya libur, atau pengambilan pasar ini saja yang gagal/.test(a[2]) && a[3] !== 'on', `pasar yang macet tidak menyebut umurnya (${a.join(' | ')})`);
     check(/ok/.test(b[0]) && b[3] === 'on', `pasar yang jalan ikut ditandai (${b.join(' | ')})`); await ctx.close();
 });
+// AI klik di kedua halaman, dengan API Claude tiruan: tidak ada permintaan sebelum tombol ditekan, kunci dipasang di laci, hasilnya disaring dan tersimpan.
+for (const [label, page_, list, kode, viewport] of [['AI klik saham, layar lebar', 'saham', [fixtureAgent(fixtureWithDaily(fixtureFund(data)))], 'CCCC', { width: 1366, height: 900 }], ['AI klik saham, ponsel', 'saham', [data], 'CCCC', { width: 360, height: 780 }], ['AI klik kripto, ponsel', 'kripto', [fixtureKripto()], 'KOA', { width: 390, height: 844 }]]) parts.push(async () => {
+    const web = (await buildEquityHtml(list, { page: page_, pages: ['saham', 'kripto'] })).html, KUNCI = 'sk-ant-kunci-tiruan-untuk-uji-asap-0000', ctx = await browser.newContext({ viewport }), ai = [], lain = [], errs = [], sibuk = [];
+    await ctx.route('https://web.uji/**', (r) => r.fulfill({ contentType: 'text/html', body: web })); await ctx.route(/coingecko/, (r) => r.abort()); await ctx.route('https://api.anthropic.com/**', (r) => (sibuk.length ? new Promise(() => {}) : klikRoute(ai)(r)));
+    const buka = async () => { const p = await ctx.newPage(); p.on('pageerror', (e) => errs.push(String(e && e.message))); p.on('request', (r) => { if (!/web\.uji|^data:|^blob:/.test(r.url())) lain.push(r.url()); }); await p.routeWebSocket(/binance/, (ws) => ws.close()); await p.goto(`https://web.uji/${page_}.html`); return p; };
+    const page = await buka(), t = (sel) => page.locator(sel).innerText(), pasang = (k) => page.locator('#ai-key').fill(k).then(() => page.locator('#ai-save').click()), lebar = () => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+    const tunggu = (re, what) => page.waitForFunction((s) => new RegExp(s).test(document.getElementById('klik').innerText), re.source, { timeout: 8000 }).catch(async () => fails.push(`${label}: ${what} (${(await t('#klik')).slice(0, 300)})`));
+    check(/Pasang kunci AI/.test(await t('#ai-chip')) && /AI klik/.test(await t('#auto')) && /Kunci API/.test(await t('#aiklik')) && /Agen terjadwal/i.test(await t('#aiklik')), `${label}: tempat kunci AI tidak tampil`);
+    await page.locator(`#tbl [data-code="${kode}"] .symb`).click(); const zona = await t('#det .kanan .chip'); await page.locator('#det [data-go-klik]').first().click();
+    check((await page.locator('#tab-klik').isVisible()) && (await page.locator('#ai-key6').isVisible()), `${label}: tombol Riset AI tidak membuka tab dan isian kuncinya`);
+    await page.locator('#ai-chip').click(); check(/Bukan untuk agen terjadwal/.test(await t('#set')) && /api\.anthropic\.com/.test(await page.locator('#set').textContent()), `${label}: laci tidak membedakan kunci klik dan kunci agen`);
+    await pasang('sk-proj-kunci-layanan-lain-000000000000'); check(/layanan lain/.test(await t('#ai-note')), `${label}: kunci layanan lain diterima`); await pasang('sk-ant-admin01-kunci-admin-0000000000'); check(/admin/.test(await t('#ai-note')), `${label}: kunci admin diterima`);
+    check(!ai.length, `${label}: ada panggilan AI sebelum diminta`);
+    await pasang(KUNCI); check(/Kunci terpasang untuk tab ini saja/.test(await t('#ai-note')) && !(await page.evaluate(() => JSON.stringify(localStorage))).includes('sk-ant'), `${label}: kunci tersimpan padahal tidak dicentang`);
+    check(!ai.length, `${label}: memasang kunci memanggil API`); await page.locator('#ai-test').click(); await page.waitForFunction(() => /Kunci diterima/.test(document.getElementById('ai-test-res').innerText), null, { timeout: 5000 }).catch(() => fails.push(`${label}: tes kunci gagal`));
+    check(ai.length === 1 && ai[0].method === 'GET' && (await lebar()) <= 0, `${label}: tes sambungan mengirim lebih dari satu permintaan, atau laci melebar`); await page.locator('#set-close').click();
+    await page.locator('#klik-go').click(); await tunggu(/Ringkasan AI/i, 'hasil riset tidak tampil'); const r = await t('#klik');
+    check(ai.length === 3 && ai.slice(1).every((x) => x.headers['x-api-key'] === KUNCI && x.url === 'https://api.anthropic.com/v1/messages'), `${label}: jumlah atau tujuan panggilan salah (${ai.length})`);
+    check(!/Sebaiknya beli|bercerai|karangan/.test(r) && /Dibuang saringan isi: \d/.test(r) && /Kontrak baru menambah pendapatan/.test(r) && /dilaporkan resmi/i.test(r) && /belum terkonfirmasi/i.test(r) && /±US\$/.test(r), `${label}: isi hasil salah`);
+    check((await page.locator('#klik a[href^="https://www.idx.co.id/"]').count()) > 0 && (await page.locator('#klik a[target="_blank"]:not([rel*="noopener"])').count()) === 0 && (await t('#det .kanan .chip')) === zona, `${label}: tautan sumber salah, atau zona ikut berubah`);
+    await page.locator('#klik-q').fill('Siapa pesaing terberatnya?'); await page.locator('#klik-q').press('Enter'); await tunggu(/perusahaan Contoh/, 'jawaban tidak tampil'); check(!/Sebaiknya beli/.test(await t('#klik')), `${label}: anjuran di jawaban lolos`);
+    check(/Catatan AI klik di browser ini \(1\)/.test(await t('#aiklik')) && /Rapor ramalan AI klik/.test(await t('#aiklik')) && (await lebar()) <= 0, `${label}: catatan tidak tercatat di bagian AI klik, atau halaman melebar`);
+    if (page_ === 'kripto') { const w = (await t('#klik') + await t('#aiklik') + await t('#auto')).replace(/pemegang saham/g, ''); check(!/\b(saham|emiten|indeks)\b/i.test(w), `${label}: kata khas bursa saham tampil (${(w.match(/.{0,40}\b(saham|emiten|indeks)\b.{0,30}/i) || [''])[0]})`); }
+    // Dihentikan di tengah jalan: catatan lama tetap ada. Lalu dimuat ulang: catatan dan kuncinya (di tab ini) masih ada.
+    sibuk.push(1); await page.locator('#klik-go').click(); await page.locator('#klik [data-ai-stop]').click(); await tunggu(/Dihentikan oleh Anda/, 'tombol Hentikan tidak bekerja'); check(/Ringkasan AI/i.test(await t('#klik')), `${label}: catatan lama hilang sesudah dihentikan`); sibuk.length = 0;
+    const n = ai.length; await page.reload(); check(/Ringkasan AI/i.test(await t('#klik')) && !/Dihentikan/.test(await t('#klik')) && ai.length === n, `${label}: catatan hilang sesudah dimuat ulang, atau AI terpanggil sendiri`);
+    // Kunci disimpan → tab kedua ikut punya; dihapus di satu tab → hilang di dua-duanya.
+    await page.locator('#ai-chip').click(); await page.locator('#ai-keep').check(); await page.locator('#ai-save').click(); const dua = await buka(); check(!/Pasang kunci/.test(await dua.locator('#ai-chip').innerText()), `${label}: kunci tersimpan tidak terbaca di tab kedua`);
+    await page.locator('#ai-forget').click(); await dua.waitForFunction(() => /Pasang kunci/.test(document.getElementById('ai-chip').innerText), null, { timeout: 5000 }).catch(() => fails.push(`${label}: menghapus kunci tidak berlaku di tab lain`)); await dua.close();
+    check(!(await page.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(sessionStorage))).includes('sk-ant'), `${label}: kunci tertinggal sesudah dihapus`); await page.locator('#set-close').click();
+    await page.locator('#klik-hapus').click(); check(/Tekan lagi/.test(await t('#klik-hapus')), `${label}: menghapus tanpa kepastian`); await page.locator('#klik-hapus').click(); check(!/Ringkasan AI/i.test(await t('#klik')) && (await page.locator('#ai-key6').isVisible()), `${label}: catatan tidak terhapus`);
+    check(lain.every((u) => u.startsWith('https://api.anthropic.com/') || (page_ === 'kripto' && /coingecko/.test(u))), `${label}: permintaan di luar rencana (${lain[0]})`); check(!errs.length, `${label}: galat (${errs[0]})`);
+    await ctx.close();
+});
 await Promise.all(parts.map((run) => run()));
 await browser.close();
 fs.rmSync(dir, { recursive: true, force: true });
 if (fails.length) { console.error('UJI ASAP SAHAM GAGAL:\n  ' + fails.join('\n  ')); process.exit(1); }
-console.log('Uji asap halaman saham dan kripto lulus (layar lebar dan ponsel; satu dan dua pasar; laporan keuangan; data harian dan catatan agen; mode kripto dan harga langsungnya).');
+console.log('Uji asap halaman saham dan kripto lulus (layar lebar dan ponsel; satu dan dua pasar; laporan keuangan; data harian dan catatan agen; mode kripto dan harga langsungnya; AI klik dengan API tiruan).');

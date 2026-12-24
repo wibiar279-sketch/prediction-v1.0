@@ -25,6 +25,11 @@ Tidak ada langkah yang memakan biaya. Langkah 9 butuh kunci Claude API dan boleh
 | 8 | Menu **Makro & dana** | Kartu The Fed bercip "otomatis • NY Fed"; kartu emas berisi harga; "Bitcoin di kas perusahaan" berisi angka | Cip "catatan 17 Des 2026" berarti NY Fed tidak terjangkau dan halaman memakai catatan cadangan |
 | 9 | (Opsional) Cip **AI** di kanan atas → tempel kunci → **Tes sambungan (gratis)** | Kotak hijau bertanda ✓ | Baca tiga bagian pesannya: apa yang terjadi, biaya, yang bisa dilakukan |
 
+Langkah tambahan untuk AI klik (v3.5; berbayar, ±US$0,07): di **Saham dunia** tekan **Pasang kunci AI**, tempel kunci khusus yang sudah
+diberi batas belanja, pilih mode **Hemat**, **Simpan**, lalu **Tes sambungan (gratis)**. Buka satu saham, tekan **✦ Riset AI**, lalu
+**Riset … sekarang**. Lulus bila dalam 1–4 menit muncul "Ringkasan AI" dengan butir yang tautannya bisa dibuka, dan "Terpakai bulan ini"
+di laci mendekati angka di Claude Console. Catat pesan galatnya bila gagal: isinya tiga bagian (apa yang terjadi, biaya, apa yang bisa dilakukan).
+
 Langkah tambahan bila sempat (mode banding, v2.4): di **Grafik** dengan SOL terpilih, tekan **BTC** lalu **ETH** di baris
 "Bandingkan dengan". Lulus bila grafik berubah menjadi tiga garis persen dan panel kanan menulis "SOL diukur dalam BTC".
 Kotak bertulis "gagal dimuat" berarti candle pembanding tidak terambil dari Binance: kabari saya.

@@ -9,7 +9,7 @@ import { TF } from '../data/klines.js';
 import { loadAll } from '../data/load.js';
 import { renderDetail } from './detail.js';
 import { pcSync } from './prochart.js';
-import { renderAll, renderLists, renderSettings } from './sections.js';
+import { renderAll, renderLists } from './sections.js';
 
 // ====================================================================
 // KEADAAN TERSIMPAN DAN INTERAKSI
@@ -47,8 +47,6 @@ export function loadState() {
     S.fc = (Array.isArray(fc) ? fc : []).filter((f) => isObj(f) && typeof f.sym === 'string' && fin(f.ts) && fin(f.px) && Array.isArray(f.p) && f.p.length === 3 && f.p.every(fin) && Array.isArray(f.res) && f.res.length === 3).slice(-400);
     const cfg = lsGet(LS.cfg, {});
     if (isObj(cfg)) {
-        if (/^[a-z0-9][a-z0-9.-]{2,60}$/.test(String(cfg.model || ''))) S.cfg.model = cfg.model;
-        if (fin(cfg.cap) && cfg.cap >= 0 && cfg.cap <= 500) S.cfg.cap = cfg.cap;
         if (fin(cfg.fx) && cfg.fx > 5000 && cfg.fx < 100000) S.cfg.fx = cfg.fx;
         if (cfg.cur === 'usd' || cfg.cur === 'idr') S.cfg.cur = cfg.cur;
         if (THEMES.indexOf(cfg.theme) >= 0) S.cfg.theme = cfg.theme;
@@ -61,30 +59,9 @@ export function loadState() {
     }
     const bkt = lsGet(LS.bkt, []);
     S.bkt = (Array.isArray(bkt) ? bkt : []).filter((s) => typeof s === 'string' && coinOf(s) && s !== 'BTC' && s !== 'ETH').slice(0, 15);
-    let k = ''; try { k = sessionStorage.getItem(LS.key) || ''; } catch (e) { k = ''; }
-    S.key = k || String(lsGet(LS.key, '') || '');
     S.cgKey = String(lsGet(LS.cgk, '') || '');
 }
 export const saveCfg = () => lsSet(LS.cfg, S.cfg);
-// Memasang kunci AI (dipakai laci Pengaturan dan isian kunci di tempat AI dipakai). Mengembalikan pesan bila ditolak, '' bila berhasil.
-export function saveKey(k, keep) {
-    k = String(k || '').trim();
-    if (!k) return 'Tempel kuncinya dulu.';
-    if (!/^[\x21-\x7e]{20,300}$/.test(k)) return 'Kunci tidak berbentuk kunci API (20–300 huruf dan angka tanpa spasi).';
-    S.key = k; S.aiSt = ''; S.aiTestRes = null;
-    try { sessionStorage.setItem(LS.key, k); } catch (e) { /* tetap di memori */ }
-    if (keep) lsSet(LS.key, k); else { try { localStorage.removeItem(LS.key); } catch (e) { /* tidak tersimpan */ } }
-    if ($('ai-keep')) $('ai-keep').checked = !!keep;
-    return '';
-}
-// Laci Pengaturan: <dialog> bawaan browser (fokus terkurung, Esc menutup, fokus kembali ke tombol pembukanya).
-export function openSet() {
-    const d = $('set'); if (!d) return;
-    renderSettings();
-    try { if (typeof d.showModal === 'function') { if (!d.open) d.showModal(); } else d.setAttribute('open', ''); } catch (e) { d.setAttribute('open', ''); }
-    const f = $(S.key ? 'set-close' : 'ai-key'); if (f) { try { f.focus(); } catch (e) { /* tidak apa-apa */ } }
-}
-export function closeSet() { const d = $('set'); if (!d) return; try { if (typeof d.close === 'function' && d.open) d.close(); else d.removeAttribute('open'); } catch (e) { d.removeAttribute('open'); } }
 let thT = 0;
 export function saveThSoon() { clearTimeout(thT); thT = setTimeout(() => lsSet(LS.th, S.th), 500); }
 const calm = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
