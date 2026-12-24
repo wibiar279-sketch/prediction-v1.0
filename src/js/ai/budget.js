@@ -39,23 +39,35 @@ export function aiBudLoad() {
     if (b.month === now) { aiBud.usd = Number(b.usd) || 0; aiBud.calls = Number(b.calls) || 0; }
     if (isObj(b.avg)) Object.keys(b.avg).slice(0, 40).forEach((k) => { const a = b.avg[k]; if (/^[a-z]+:[a-z]+$/.test(k) && isObj(a) && fin(a.n) && a.n > 0 && fin(a.usd) && a.usd > 0 && a.usd < 50) aiBud.avg[k] = { n: Math.min(50, Math.round(a.n)), usd: a.usd }; });
 }
+// Tarif sebuah model: { p: [masuk, keluar], big } atau null bila keluarganya tidak dikenal. Nama bertanggal ("claude-haiku-4-5-20251001") ikut dikenali.
+export function tarifOf(model) {
+    const id = String(model || '').replace(/^claude-/, ''), fam = famOf(model), lama = Object.keys(CFG.PRICE_LAMA).filter((k) => id === k || id.startsWith(k + '-')).sort((a, b) => b.length - a.length)[0];
+    if (lama && CFG.PRICE_LAMA[lama]) return { p: CFG.PRICE_LAMA[lama], big: null };
+    return CFG.PRICE[fam] ? { p: CFG.PRICE[fam], big: CFG.PRICE_BIG[fam] } : null;
+}
 export function aiCostOf(model, usage) {
-    const fam = famOf(model), dasar = CFG.PRICE[fam], big = CFG.PRICE_BIG[fam];
+    const t = tarifOf(model), dasar = t && t.p, big = t && t.big;
     if (!dasar || !isObj(usage)) return null;
     const n = (x) => Number(x) || 0, st = usage.server_tool_use, masuk = n(usage.input_tokens) + n(usage.cache_creation_input_tokens) + n(usage.cache_read_input_tokens);
     const p = big && masuk > big[0] ? [big[1], big[2]] : dasar;                    // jenjang dihitung dari SELURUH token masuk, termasuk simpanan
     // Token simpanan (cache): menulis 1,25× tarif masuk, membaca 0,1×. Halaman ini tidak memakai cache, tetapi hitungannya tetap benar bila API melaporkannya.
-    return (n(usage.input_tokens) + 1.25 * n(usage.cache_creation_input_tokens) + 0.1 * n(usage.cache_read_input_tokens)) * p[0] / 1e6 + n(usage.output_tokens) * p[1] / 1e6 + n(st && st.web_search_requests) * CFG.SEARCH_USD;
+    const c = (n(usage.input_tokens) + 1.25 * n(usage.cache_creation_input_tokens) + 0.1 * n(usage.cache_read_input_tokens)) * p[0] / 1e6 + n(usage.output_tokens) * p[1] / 1e6 + n(st && st.web_search_requests) * CFG.SEARCH_USD;
+    // Model cadangan mengambil alih: angka teratas hanya milik model yang akhirnya menjawab. Percobaan sebelumnya yang sempat menghasilkan keluaran
+    //  ditambahkan menurut tarif modelnya sendiri; pencarian sudah terhitung di atas.
+    const it = Array.isArray(usage.iterations) ? usage.iterations.filter(isObj) : [];
+    if (!it.some((x) => x.type === 'fallback_message')) return c;
+    return c + it.filter((x) => x.type !== 'fallback_message' && n(x.output_tokens) > 0).reduce((a, x) => a + (aiCostOf(x.model || model, { input_tokens: x.input_tokens, output_tokens: x.output_tokens, cache_creation_input_tokens: x.cache_creation_input_tokens, cache_read_input_tokens: x.cache_read_input_tokens }) || 0), 0);
 }
 // Ketiga halaman, dan beberapa tab sekaligus, memakai satu hitungan belanja. Sebelum memeriksa batas dan sebelum menambah, angka tab lain ikut dibaca;
-//  yang lebih besar menang, jadi penyimpanan yang kosong atau diblokir tidak pernah mengembalikan hitungannya ke nol.
-function aiBudSync() {
+//  yang lebih besar menang, jadi penyimpanan yang kosong atau diblokir tidak pernah mengembalikan hitungannya ke nol. Pergantian bulan juga ditangani di
+//  sini, supaya tab yang dibiarkan terbuka melewati tanggal 1 tidak menampilkan belanja bulan lalu.
+export function aiBudSync() {
+    if (aiBud.month !== monthKey(Date.now())) { aiBud.month = monthKey(Date.now()); aiBud.usd = 0; aiBud.calls = 0; }
     const b = lsGet(LS.bud, null);
     if (!isObj(b) || b.month !== aiBud.month) return;
     aiBud.usd = Math.max(aiBud.usd, Number(b.usd) || 0); aiBud.calls = Math.max(aiBud.calls, Number(b.calls) || 0);
 }
 export function aiBudAdd(model, usage) {
-    if (aiBud.month !== monthKey(Date.now())) { aiBud.month = monthKey(Date.now()); aiBud.usd = 0; aiBud.calls = 0; }
     aiBudSync();
     const c = aiCostOf(model, usage);
     aiBud.calls++; if (c != null) aiBud.usd += c;
@@ -78,7 +90,8 @@ export function aiEstOf(kind) {
     return { usd: a.usd == null || b.usd == null ? null : a.usd + b.usd, n: a.n };
 }
 export const aiEstShort = (kind) => { const e = aiEstOf(kind); return e.usd == null ? 'biaya belum bisa ditaksir' : '±' + usdS(e.usd); };              // untuk tombol
-export const aiEstNote = (kind) => { const e = aiEstOf(kind); return e.usd == null ? 'tarif model ini tidak dikenal halaman' : e.n ? 'rata-rata ' + e.n + ' panggilan Anda' : 'taksiran'; };
+export const aiEstNote = (kind) => { const e = aiEstOf(kind); return e.usd == null ? (tarifOf(S.cfg.model || CFG.AI_MODEL) ? 'belum ada taksiran untuk model ini; biayanya tetap dihitung sesudah dipakai' : 'tarif model ini tidak dikenal halaman, jadi biayanya tidak dihitung') : e.n ? 'rata-rata ' + e.n + ' panggilan Anda' : 'taksiran'; };
 export const aiEstTxt = (kind) => { const e = aiEstOf(kind); return e.usd == null ? 'biaya belum bisa ditaksir untuk model ini' : aiEstShort(kind) + ' (' + aiEstNote(kind) + ')'; };
-export function aiBudOk() { aiBudSync(); return aiBud.month !== monthKey(Date.now()) || aiBud.usd < (S.cfg.cap >= 0 ? S.cfg.cap : CFG.BUDGET_USD); }
-export const aiLeft = () => Math.max(0, (S.cfg.cap >= 0 ? S.cfg.cap : CFG.BUDGET_USD) - (aiBud.month === monthKey(Date.now()) ? aiBud.usd : 0));
+export const aiCap = () => (S.cfg.cap >= 0 ? S.cfg.cap : CFG.BUDGET_USD);
+export function aiBudOk() { aiBudSync(); return aiBud.usd < aiCap(); }
+export const aiLeft = () => { aiBudSync(); return Math.max(0, aiCap() - aiBud.usd); };

@@ -47,6 +47,8 @@ export const CFG = {
     AI_EFFORT: 'medium',                                                        // untuk panggilan dengan pencarian web; bila API menolak isian ini, diulang tanpa isian (tidak ditagih)
     AI_TIMEOUT: 300000, AI_IDLE: 90000,                                          // batas total, dan batas diam (aliran tanpa data sama sekali)
     PRICE: { fable: [8, 40], opus: [4, 20], sonnet: [2, 10], haiku: [0.1, 0.5] },     // US$ per juta token masuk/keluar (halaman harga Anthropic, 3 Des 2026)
+    // Model lama yang tarifnya lain dari generasi sekarang. Awalan terpanjang yang menang; null = tarif keluarganya di PRICE.
+    PRICE_LAMA: { 'haiku-4': [1, 5], 'sonnet-4': [3, 15], 'opus-4': [15, 75], 'opus-4-5': [5, 25], 'opus-4-6': [5, 25], 'opus-4-7': [5, 25], 'opus-4-8': [5, 25], 'opus-5': [5, 25], 'opus-5-5': null, 'opus-5-6': null, 'fable-5': [10, 50], 'fable-5-2': null },
     PRICE_BIG: { haiku: [1e5, 0.5, 2.5] },                                      // [batas token masuk, tarif masuk, tarif keluar] bila satu permintaan melewati batas itu (sama dengan EXTRA di tools/agent/lib.mjs)
     SEARCH_USD: 0.01, BUDGET_USD: 3,
     // Taksiran biaya per tombol sebelum ada riwayat sendiri. Riset Teliti: dua panggilan nyata pengguna di v2.3 ±US$0,25 masing-masing (5 pencarian);
