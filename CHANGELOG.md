@@ -18,9 +18,9 @@
   sekitar 7 jam. Sebelumnya tertulis "sekitar pukul 18.23 WIB", padahal nyatanya mulai sekitar 01.00 WIB.
 - Satu saham tidak bisa lagi mundur sendirian ketika sumber mengosongkan penutupan kemarin hanya untuk sebagian kode.
 
-### Belum diuji
-- Sambungan sungguhan dari browser ke Binance dan CoinGecko di halaman ini. Ujinya memakai sumber tiruan; langkah
-  pemeriksaannya ada di `docs/UJI-SAMBUNGAN.md`.
+### Sudah dan belum diuji
+- Sambungan sungguhan ke Binance dipastikan pemilik dari browsernya pada 24 Des 2026, sesudah versi ini terbit.
+- Cadangannya (semua harga dari CoinGecko saat Binance diblokir) baru diuji dengan sumber tiruan.
 
 ## 3.2.2 — 23 Des 2026
 

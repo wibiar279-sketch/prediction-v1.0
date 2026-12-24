@@ -62,7 +62,7 @@ sudah selesai. Diperbarui terakhir: 24 Des 2026 (v3.3.0).
 | Hal | Keadaan per 24 Des 2026 | Pilihan |
 |---|---|---|
 | Kunci API agen | Belum dipasang; agen belum pernah berjalan terhadap API sungguhan | Pemilik memasang secret `ANTHROPIC_API_KEY` setelah menetapkan batas belanja |
-| Harga langsung di Riset kripto | Terpasang (v3.3), diuji dengan sumber tiruan saja | Pemilik membuka halamannya sekali dan mencocokkan status di kepala halaman |
 | Harga real time di Saham dunia | Belum ada | Butuh langganan data berlisensi dan server perantara |
-| Uji sambungan langsung | Belum diuji dari lingkungan pengembangan | Pemilik mengikuti `docs/UJI-SAMBUNGAN.md` |
+| Uji sambungan langsung | Harga langsung di Riset kripto dipastikan pemilik dari browsernya pada 24 Des 2026: tersambung ke Binance. Sembilan langkah untuk Kripto langsung dan keadaan "Binance diblokir" belum dilaporkan | Pemilik mengikuti `docs/UJI-SAMBUNGAN.md` |
+| Jadwal 04.37 WIB | Belum pernah berjalan; pertama kali 25 Des 2026 | Cek sesudahnya apakah AS dan Kanada maju tanpa dorongan tangan |
 | Angka dividen | Belum dicocokkan dengan pengumuman resmi emiten | Cocokkan 2–3 saham |
