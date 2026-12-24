@@ -57,7 +57,12 @@ const file = path.join(ROOT, 'data', 'fund', id + '.json'), codes = profile.tick
 let old = null; try { old = JSON.parse(await readFile(file, 'utf8')); } catch { /* belum ada */ }
 const ageDays = old && old.fetchedAt ? (Date.now() - new Date(old.fetchedAt).getTime()) / 864e5 : Infinity;
 const covers = old && old.v === V && codes.every((c) => (old.stocks && old.stocks[c]) || (old.failed || []).some((f) => f.code === c));
-if (covers && ageDays < MAX_AGE && !process.env.FUND_FORCE) { console.log(`Laporan keuangan ${profile.short}: berkas berumur ${ageDays.toFixed(1)} hari, dilewati.`); process.exit(0); }
+if (covers && ageDays < MAX_AGE && !process.env.FUND_FORCE) {
+    // Keterangan dari profil pasar (shOk, eqWhy, unitsPerShare) tidak perlu menunggu laporannya diambil ulang. fetchedAt tidak berubah.
+    const next = { ...old, stocks: Object.fromEntries(Object.entries(old.stocks).map(([c, f]) => { const t = profile.tickers.find((x) => x.code === c); return [c, t ? known(f, t) : f]; })) };
+    if (JSON.stringify(next) !== JSON.stringify(old)) { await writeFile(file, JSON.stringify(next) + '\n'); console.log(`Laporan keuangan ${profile.short}: keterangan dari profil pasar diperbarui.`); }
+    console.log(`Laporan keuangan ${profile.short}: berkas berumur ${ageDays.toFixed(1)} hari, dilewati.`); process.exit(0);
+}
 
 const now = Math.floor(Date.now() / 1000), p1 = now - Math.round(YEARS * 365.25 * DAY);
 const stocks = {}, failed = [];

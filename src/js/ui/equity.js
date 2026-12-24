@@ -17,7 +17,7 @@ import { dividends, regularYield } from '../domain/dividend.js';
 import { FN, SIEVES, fundamentals, isoDay, lookBack, readingOf, sieve, sieveNeedsFund } from '../domain/fundamental.js';
 import { flowOf, technicalOf } from '../domain/technical.js';
 import { bindBars, divCell, dividendBlock } from './dividend.js';
-import { TONE, VTONE, axisMoney, chip, cls, dayStr, freshness, monStr, p0, setWeek, share, wibDay, wibTime, wkStr } from './eqfmt.js';
+import { FRESH, TONE, VTONE, axisMoney, chip, cls, dayStr, freshness, monStr, p0, setWeek, share, wibDay, wibTime, wkStr } from './eqfmt.js';
 import { plotXY } from './plot.js';
 import { agentBlock, agentSection, drawDaily, flowBlock, outlookBlock, techBlock, techCell } from './research.js';
 
@@ -80,13 +80,14 @@ const sieveBtn = (key) => `<div class="mt4"><button type="button" class="btn" da
 
 // ---------- kepala halaman ----------
 const sched = () => (K ? SCHED.kripto : SCHED.data);
-const fresh = () => freshness({ today: Math.floor(Date.now() / 864e5), lastDay: D.lastDay, fetched: LIST.map((m) => m.fetched).filter(Boolean).sort().pop() || D.fetchedAt, kripto: K });
+const hariIni = () => Math.floor(Date.now() / 864e5), DIBUKA = hariIni();
+const fresh = () => freshness({ today: hariIni(), lastDay: D.lastDay, fetched: LIST.map((m) => m.fetched).filter(Boolean).sort().pop() || D.fetchedAt, kripto: K, newest: Math.max(D.lastDay, ...LIST.map((m) => m.last || 0)), opened: location.protocol === 'file:' ? null : DIBUKA });
 // Tanggal penutupan, umur datanya, dan status pembaruan. Dipanggil juga tanpa menggambar ulang halaman (lihat init): tab yang dibiarkan terbuka
 //  berhari-hari tidak boleh tetap hijau.
 function renderFresh() {
     const F = fresh(), st = $('stat'), local = location.protocol === 'file:';
-    st.className = 'chip ' + (F.key === 'segar' ? 'ok' : F.key === 'libur' ? 'wait' : 'wrn');
-    st.textContent = `Penutupan ${dayStr(D.lastDay)}` + (F.key === 'basi' ? ` • sudah ${F.age} hari` : F.key === 'libur' ? ' • belum ada yang baru' : K ? ` (${dayStr(D.lastDay + 1).replace(/ \d{4}$/, '')} 07.00 WIB)` : '');
+    st.className = 'chip ' + (F.key === 'segar' ? 'ok' : F.key === 'basi' ? 'wrn' : 'wait');
+    st.textContent = `Penutupan ${dayStr(D.lastDay)}` + (F.key === 'basi' ? ` • sudah ${F.age} hari` : F.key === 'libur' ? ` • ${F.age} hari lalu` : F.key === 'tab' ? ' • muat ulang halaman' : K ? ` (${dayStr(D.lastDay + 1).replace(/ \d{4}$/, '')} 07.00 WIB)` : '');
     st.title = F.key === 'basi' ? 'Data di berkas ini sudah lama.' + (local ? ' Buka versi web atau unduh ulang untuk data terbaru.' : '') : 'Hari penutupan harga terakhir di halaman ini, bukan tanggal pengambilannya.';
     put('auto', autoLine());
 }
@@ -96,11 +97,12 @@ function autoLine() {
     const n = D.agent ? Object.keys(D.agent.stocks || {}).length : 0, ta = D.agent && D.agent.updatedAt ? wibDay(D.agent.updatedAt) : null, unit = K ? 'koin' : 'saham';
     const data = local ? `<b>Berkas ini potret</b>: ${LIVE ? 'data hariannya' : 'isinya'} tidak berubah sendiri. Terakhir diperbarui ${at}` : `<b>Data otomatis</b>, jadwalnya ${sched()} (${SCHED.late}) • terakhir diperbarui ${at} • muat ulang halaman untuk melihat yang baru`;
     // Pertanyaan yang paling sering: "kenapa tanggalnya bukan hari ini?". Dijawab di tempat, sebelum ditanyakan.
-    const why = F.key === 'basi' ? `Penutupan terakhir ${dayStr(D.lastDay)}, sudah ${nf(F.age)} hari: pembaruannya mungkin berhenti. ${local ? 'Unduh ulang berkasnya atau buka versi web.' : 'Harga di bawah bisa sudah jauh berubah.'}`
-        : F.key === 'libur' ? `Belum ada penutupan baru sejak ${dayStr(D.lastDay)}: bursanya libur, atau pengambilan pasar ini saja yang gagal.`
+    const why = F.key === 'basi' ? `Penutupan terakhir ${dayStr(D.lastDay)}, sudah ${nf(F.age)} hari: pembaruannya mungkin berhenti. ${local ? 'Unduh ulang berkasnya atau buka versi web.' : K ? 'Zona dan hitungan lain di bawah bisa sudah berubah; harga langsungnya tidak ikut berhenti.' : 'Harga di bawah bisa sudah jauh berubah.'}`
+        : F.key === 'tab' ? `Halaman ini dibuka ${dayStr(DIBUKA)} dan masih memuat penutupan ${dayStr(D.lastDay)}. Muat ulang untuk melihat data yang lebih baru.`
+            : F.key === 'libur' ? `Belum ada penutupan baru sejak ${dayStr(D.lastDay)}, ${nf(F.age)} hari lalu: bursanya libur, atau pengambilan pasar ini saja yang gagal.${local ? ' Berkas ini tidak berubah sendiri: unduh ulang atau buka versi web untuk memastikannya.' : ''}`
             : K ? `Harga harian memakai penutupan ${dayStr(D.lastDay)}. Kripto tidak pernah tutup: satu “hari” selesai pukul 07.00 WIB besoknya, dan sumbernya baru mengisi angkanya siang hari.`
                 : `Harga penutupan ${dayStr(D.lastDay)}, hari bursa terakhir yang datanya sudah lengkap. Akhir pekan, hari libur bursa, dan sesi yang belum selesai tidak punya penutupan.`;
-    return `${LIVE ? LIVE.status : ''}<span id="auto-tgl"><i class="${F.key === 'segar' ? 'on' : F.key === 'libur' ? 'off' : ''}" aria-hidden="true"></i><span>${why}</span></span><span><i class="${!local && F.key !== 'basi' ? 'on' : ''}" aria-hidden="true"></i><span>${data}</span></span><span><i class="${n ? 'on' : ''}" aria-hidden="true"></i><span><b>Agen AI</b> ${n ? `sudah menulis ${nf(n)} ${unit}${fin(ta) ? ', terakhir ' + dayStr(ta) : ''}` : `belum menyala untuk ${esc(D.short)}`} • <a href="#sec-agen">${n ? 'rekam jejaknya' : 'cara menyalakan'}</a></span></span>`;
+    return `${LIVE ? LIVE.status : ''}<span id="auto-tgl"><i class="${F.key === 'segar' ? 'on' : F.key === 'basi' ? '' : 'off'}" aria-hidden="true"></i><span>${why}</span></span><span><i class="${!local && F.key !== 'basi' && hariIni() - Math.floor(Date.parse(D.fetchedAt) / 864e5) <= FRESH.AGE ? 'on' : ''}" aria-hidden="true"></i><span>${data}</span></span><span><i class="${n ? 'on' : ''}" aria-hidden="true"></i><span><b>Agen AI</b> ${n ? `sudah menulis ${nf(n)} ${unit}${fin(ta) ? ', terakhir ' + dayStr(ta) : ''}` : `belum menyala untuk ${esc(D.short)}`} • <a href="#sec-agen">${n ? 'rekam jejaknya' : 'cara menyalakan'}</a></span></span>`;
 }
 function renderHead() {
     txt('hd-sub', `${K ? `Riset dari data harian${LIVE ? ' + harga langsung' : ''} • ` : D.name + ' • '}patokannya ${D.bench.name}`);
@@ -202,7 +204,7 @@ function sorted() {
 }
 function renderTable() {
     const bn = esc(D.bench.name), rows = sorted(), kit = divKit(); $('kerja').setAttribute('data-sort', V.sort);
-    const head = `<thead><tr><th>Saham</th><th class="r">Harga</th><th class="posc">Harga terhadap sejarahnya</th><th class="r hm x">Zona murah di bawah</th><th class="r x">vs ${bn} 5 th</th><th class="hm x">Menang vs ${bn}</th><th class="r hm x">Dari puncak</th>${K ? '' : '<th class="r hm x dvc" title="Persen dari harga, lalu nominal per saham dan jumlah pembagiannya">Dividen 12 bln</th>'}${HAS ? '<th class="r hm x" title="Harga dibagi laba per saham 12 bulan terakhir">PER</th><th class="lapc" title="Berapa dari pemeriksaan laporan keuangan yang lolos">Laporan</th>' : ''}<th class="hm x" title="Tren dari harga harian; arus dari harga dan volume harian, bukan data broker">Tren dan arus</th><th class="hm x">Keadaan</th></tr></thead>`;
+    const head = `<thead><tr><th>Saham</th><th class="r">Harga</th><th class="posc">Harga terhadap sejarahnya</th><th class="r hm x">Zona murah di bawah</th><th class="r x">vs ${bn} 5 th</th><th class="hm x">Menang vs ${bn}</th><th class="r hm x">Dari puncak</th>${K ? '' : '<th class="r hm x dvc" title="Persen dari harga, lalu nominal per saham dan jumlah pembagiannya dalam 12 bulan terakhir, atau satu putaran terakhir bila ex-date-nya bergeser">Dividen setahun</th>'}${HAS ? '<th class="r hm x" title="Harga dibagi laba per saham 12 bulan terakhir">PER</th><th class="lapc" title="Berapa dari pemeriksaan laporan keuangan yang lolos">Laporan</th>' : ''}<th class="hm x" title="Tren dari harga harian; arus dari harga dan volume harian, bukan data broker">Tren dan arus</th><th class="hm x">Keadaan</th></tr></thead>`;
     const body = rows.map((a) => {
         const lb = labelOf(a, D.bench.name), sus = a.suspect ? ' <span class="chip wrn" title="Data saham ini punya tanda mutu; lihat rincian">data ?</span>' : '';
         const pos = a.ch ? `<div class="row" style="gap:6px"><span class="num" style="min-width:36px">${share(a.ch.pctl)}</span>${zoneChip(a.zone)}</div><div class="meter" title="0% = belum pernah semurah ini; 100% = belum pernah semahal ini"><i style="width:${Math.max(2, a.ch.pctl * 100).toFixed(1)}%;background:${ZCOL[a.zone]}"></i></div>${HAS ? `<div class="lapm small mute">laporan ${gradeChip(a.fn)}</div>` : ''}` : `<span class="mute small">riwayat terlalu pendek</span>${HAS ? `<div class="lapm small mute">laporan ${gradeChip(a.fn)}</div>` : ''}`;
@@ -216,7 +218,7 @@ function renderTable() {
     const full = G.mode === 'lengkap', mb = $('mode'); $('kerja').setAttribute('data-mode', full ? 'lengkap' : 'ringkas'); mb.textContent = full ? 'Tampilan ringkas' : 'Tabel lengkap'; mb.setAttribute('aria-pressed', full ? 'true' : 'false');
     document.querySelectorAll('#picks [data-code]').forEach((x) => x.classList.toggle('sel', x.getAttribute('data-code') === V.sel));
     txt('tbl-sub', `${V.sieve || V.sector ? `${rows.length} dari ${A.length} saham cocok dengan saringan` : `${rows.length} saham`}. Klik satu baris untuk rinciannya.`);
-    txt('tbl-note', `Daftar saham: ${D.universe} Kolom “Keadaan” (di tabel lengkap) menggabungkan harga dan rekam jejak; itu keterangan, bukan anjuran.${HAS ? ' Kolom “Laporan” = berapa pemeriksaan laporan keuangan yang lolos.' : ''} “vs ${D.bench.name} 5 th” = hasil harga saham dibagi hasil ${D.bench.name} pada rentang yang sama; +10% berarti uang di saham ini menjadi 1,10× uang di indeks. ${K ? '' : '“Dividen 12 bln” = persen dari harga, nominal per saham, dan jumlah pembagiannya. '}“Dari puncak” = jarak dari penutupan ${A.some((a) => a.peakDay != null) ? 'harian' : 'mingguan'} tertinggi dalam data. “Tren dan arus” dihitung dari harga dan volume harian; arus bukan data broker.`);
+    txt('tbl-note', `Daftar saham: ${D.universe} Kolom “Keadaan” (di tabel lengkap) menggabungkan harga dan rekam jejak; itu keterangan, bukan anjuran.${HAS ? ' Kolom “Laporan” = berapa pemeriksaan laporan keuangan yang lolos.' : ''} “vs ${D.bench.name} 5 th” = hasil harga saham dibagi hasil ${D.bench.name} pada rentang yang sama; +10% berarti uang di saham ini menjadi 1,10× uang di indeks. ${K ? '' : '“Dividen setahun” = persen dari harga, nominal per saham, dan jumlah pembagiannya dalam 12 bulan terakhir, atau dalam satu putaran terakhir bila ex-date-nya bergeser; rinciannya menyebut yang mana. '}“Dari puncak” = jarak dari penutupan ${A.some((a) => a.peakDay != null) ? 'harian' : 'mingguan'} tertinggi dalam data. “Tren dan arus” dihitung dari harga dan volume harian; arus bukan data broker.`);
     document.querySelectorAll('#sort [data-sort]').forEach((b) => b.classList.toggle('on', b.getAttribute('data-sort') === V.sort));
 }
 
@@ -242,7 +244,7 @@ function renderSieveNote() {
 export const JUMP = { saham: [2.5, 0.4], kripto: [6, 0.15] };
 const FLAG = {
     lompat: (n) => { const [up, dn] = JUMP[K ? 'kripto' : 'saham']; return `Ada ${n} lompatan harga mingguan lebih dari ${nf(up, up % 1 ? 1 : 0)}× (atau jatuh lebih dari ${nf((1 - dn) * 100)}%) yang tidak bisa dipastikan asli atau galat data. Angka sejarah saham ini perlu dibaca hati-hati, dan saham ini tidak ikut uji mundur.`; },
-    potong: (n, w) => `Harga sebelum ${monStr(weekMonday(Number(w)))} dibuang: sumbernya menulis angka yang sama persis selama ${n} minggu berturut-turut, jadi itu bukan harga perdagangan. Riwayat saham ini dihitung sejak sesudahnya.`,
+    potong: (n, w) => `Harga sebelum ${monStr(weekMonday(Number(w)))} dibuang: sumbernya menulis angka yang sama persis selama ${n} minggu berturut-turut, lalu melompat. Besar kemungkinan itu bukan harga perdagangan, dan harga sebelumnya bisa memakai skala yang berbeda, jadi keduanya tidak dipakai. Riwayat saham ini dihitung sejak sesudahnya.`,
     datar: (n) => `Harganya tertulis sama persis selama ${n} minggu berturut-turut: mungkin perdagangannya dihentikan, mungkin galat sumber. Angka sejarahnya perlu dibaca hati-hati, dan saham ini tidak ikut uji mundur.`,
     tambal: (n) => `${n} titik harga harian yang jelas salah skala (melompat lalu langsung kembali) sudah diganti dengan penutupan sebelumnya.`,
     basi: (n) => `Harga terakhirnya ${n} hari lebih tua daripada indeks: mungkin perdagangannya sedang dihentikan.`,
@@ -291,13 +293,13 @@ function renderDetail() {
             ${[['3 tahun', tr.x3], ['5 tahun', tr.x5], ['10 tahun', tr.x10]].map(([k, x]) => tile(`vs ${esc(bn)} ${k}`, `<span class="${cls(x)}">${p0(x)}</span>`, !fin(x) ? 'riwayat belum sepanjang itu' : x > 0 ? 'mengalahkan indeks' : 'kalah dari indeks')).join('')}
             ${tile('Gejolak setahun', fin(a.vol) ? nf(a.vol * 100, 0) + '%' : '–', 'simpangan baku hasil mingguan 2 tahun terakhir, disetahunkan')}
         </div>`}
-        <details class="mt12"><summary class="small">Angka di balik grafik (${st.ye && st.ye.c ? 'penutupan terakhir tiap tahun' : 'penutupan minggu pergantian tahun; bisa memuat awal Januari'})</summary><div style="overflow-x:auto"><table class="plain-table mt8"><thead><tr><th>Tahun</th><th class="r">${esc(a.code)}</th><th class="r">Perubahan</th><th class="r">${esc(bn)}</th><th class="r">Perubahan</th></tr></thead><tbody>${yearRows(st)}</tbody></table></div></details>`)}
+        <details class="mt12"><summary class="small">Angka di balik grafik (${st.ye && st.ye.c ? 'penutupan terakhir tiap tahun' : 'penutupan minggu pergantian tahun; bisa memuat awal Januari'})</summary><div style="overflow-x:auto"><table class="plain-table mt8"><thead><tr><th>Tahun</th><th class="r">${esc(a.code)}</th><th class="r">Perubahan</th><th class="r thb">${esc(bn)}</th><th class="r">Perubahan ${esc(bn)}</th></tr></thead><tbody>${yearRows(st)}</tbody></table></div></details>`)}
         ${panel('div', K ? '' : dividendBlock(a, st, divKit()))}
         ${panel('lap', HAS ? fundBlock(a) : '')}
         ${panel('tek', techBlock(a, st, money) + flowBlock(a, st))}
         ${panel('depan', outlookBlock(a, ch ? [outlook(st, 52), outlook(st, 156)] : null, a.zone ? ZONE[a.zone].t.toLowerCase() : '', K) + `${eps.length ? `<h3 class="mt16">Kapan ${esc(a.code)} pernah masuk zona murah</h3><p class="sub">Dihitung dari minggu pertama masuk zona, bukan dari titik terendahnya. ${EPNOTE}</p>
             <div style="overflow-x:auto"><table class="plain-table mt8"><thead><tr><th>Masuk zona murah</th><th class="r">Harga saat masuk</th><th class="r hm">Lama di zona</th><th class="r">Masih turun sampai</th><th class="r">1 tahun kemudian</th><th class="r hm">3 tahun kemudian</th></tr></thead><tbody>${eps.map(epRow).join('')}</tbody></table></div>` : ''}`)}
-        ${panel('agen', agentBlock(a.code, ag && ag.stocks ? ag.stocks[a.code] : null, ag ? (ag.log || []).filter((e) => e.code === a.code) : [], bn, D.lastDay, a.self))}`);
+        ${panel('agen', agentBlock(a.code, ag && ag.stocks ? ag.stocks[a.code] : null, ag ? (ag.log || []).filter((e) => e.code === a.code) : [], bn, D.lastDay, a.self, K))}`);
     // Di layar sempit deret tab bisa digeser: tab yang aktif dibawa ke dalam pandangan tanpa menggeser halamannya.
     const bar = $('det').querySelector('.tabs'), on = bar && bar.querySelector('[aria-selected="true"]'); if (on && bar.scrollWidth > bar.clientWidth) bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
     drawCharts();
@@ -348,7 +350,7 @@ function yearRows(st) {
     const own = yearEnd(st), bench = yearEnd(D.bench), now = new Date(D.lastDay * 864e5).getUTCFullYear(), out = [], chg = (m, y) => (fin(m.get(y)) && m.get(y - 1) > 0 ? m.get(y) / m.get(y - 1) - 1 : null);
     for (const y of own.keys()) {
         const c = own.get(y), b = bench.get(y), d = chg(own, y), db = chg(bench, y);
-        out.push(`<tr><td>${y}${y === now ? ' <span class="small mute">berjalan</span>' : ''}</td><td class="num r">${fin(c) ? money(c) : '–'}</td><td class="num r ${cls(d)}">${p0(d)}</td><td class="num r">${fin(b) ? level(b) : '–'}</td><td class="num r ${cls(db)}">${p0(db)}</td></tr>`);
+        out.push(`<tr><td>${y}${y === now ? ' <span class="small mute brj">berjalan</span>' : ''}</td><td class="num r">${fin(c) ? money(c) : '–'}</td><td class="num r ${cls(d)}">${p0(d)}</td><td class="num r thb">${fin(b) ? level(b) : '–'}</td><td class="num r ${cls(db)}">${p0(db)}</td></tr>`);
     }
     return out.reverse().join('');
 }
@@ -434,7 +436,7 @@ function renderAbout() {
             <div><h3>Dari mana datanya</h3><ul class="plain ink2">
                 <li>Sumber: ${esc(D.source)}. Ini bukan data resmi bursa: bisa salah, terlambat, atau berhenti tersedia kapan saja.</li>
                 <li>Diambil ${when} oleh GitHub Actions, lalu ditanam ke berkas ini. ${LIVE ? 'Semua hitungan halaman dibuat dari data tertanam itu.</li><li><b>Harga langsung</b> diminta browser Anda sendiri saat halaman terbuka: dari Binance (pasangan USDT, pembaruan tiap detik), dan tiap menit dari CoinGecko untuk koin yang tidak ada di sana. Yang terkirim hanya daftar koin. Harga langsung tidak mengubah zona, skor, atau grafik; tanpa internet, halaman menampilkan penutupan harian.</li><li>Harga dari Binance adalah harga dalam USDT, dan 1 USDT dianggap 1 dolar. Bila USDT dan USDC berpisah lebih dari 1%, halaman memperingatkan tanpa mengoreksi harganya. Harga Binance yang berbeda lebih dari 3× dari penutupan terakhir tidak dipakai; koin itu ditanyakan ke CoinGecko.</li><li>“Harga lama” berarti Binance belum mengirim harga koin itu di sambungan ini, atau jawaban terakhir CoinGecko lebih dari 3 menit lalu.' : 'Halaman tidak mengambil apa pun saat dibuka.'}</li>
-                ${D.idr ? `<li>Tombol IDR memakai satu kurs untuk semua tanggal (kurs ${dayStr(D.idr.day)}, sumber yang sama${D.idr.silang ? '; dihitung lewat dolar AS, karena kurs langsungnya di sumber tidak cocok dengan kurs dolarnya' : ''}).${K ? '' : ' Laporan keuangan tetap dalam mata uang aslinya.'}</li>` : ''}
+                ${D.idr ? `<li>Tombol IDR memakai satu kurs untuk semua tanggal (kurs ${dayStr(D.idr.day)}, sumber yang sama${D.idr.silang ? '; dihitung lewat dolar AS, karena kurs langsungnya di sumber ' + ({ kosong: 'tidak terbaca', tertinggal: 'lebih tua', beda: 'tidak cocok dengan kurs dolarnya' }[D.idr.silang] || 'tidak bisa dipakai') : ''}).${K ? '' : ' Laporan keuangan tetap dalam mata uang aslinya.'}</li>` : ''}
                 ${K ? '<li>Harga dalam dolar AS menurut sumbernya, gabungan beberapa bursa kripto. Kripto diperdagangkan tanpa henti: “penutupan harian” adalah harga pada tengah malam UTC, dan hari yang belum penuh tidak dipakai. Sumbernya baru mengisi penutupan itu sekitar siang hari WIB, jadi sampai pengambilan berikutnya hitungan halaman ini tertinggal satu hari.</li><li>Titik harga yang jelas salah ditambal dan sisanya ditandai “data ?”. Volume yang dilaporkan bursa kripto bisa digelembungkan.</li>'
         : '<li>Harga sudah disesuaikan untuk stock split oleh sumbernya, belum untuk dividen. Penyesuaian itu kadang keliru; titik yang jelas salah ditambal dan sisanya ditandai “data ?”.</li><li>Hanya penutupan sesi yang sudah selesai yang dipakai. Pengambilan sore memuat penutupan Asia hari itu; pengambilan dini hari memuat penutupan Eropa dan Amerika.</li>'}
                 ${failed.length ? `<li>Gagal diambil kali ini: ${esc(failed.join(', '))}.</li>` : ''}

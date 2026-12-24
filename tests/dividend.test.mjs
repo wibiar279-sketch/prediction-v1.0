@@ -121,3 +121,33 @@ test('pembagian yang ditambahkan dari pengumuman membawa tautannya', () => {
     const s = stock([['2025-05-10', 5]]); s.div.push([day('2026-05-11'), 6, 'https://contoh.test/a']); const d = dividends(s, LAST);
     assert.equal(d.ev[1].url, 'https://contoh.test/a'); assert.equal('url' in d.ev[0], false);
 });
+
+// ---------- dividen khusus yang sudah dicocokkan dengan pengumuman emiten (markets/<pasar>.json: khusus) ----------
+const resmi = (div, khusus, o) => dividends({ ...stock(div, o), khusus: khusus.map(([d, k]) => [day(d), k, 'https://contoh.test/umum']) }, LAST);
+test('bagian khusus menurut pengumuman dipisahkan dari yang rutin, juga bila hanya sebagian dari satu pembagian', () => {
+    // Pola BlueScope 2026: satu pembagian seluruhnya khusus (Januari), satu lagi 0,70 dari 1,35 (September).
+    const div = [['2024-02-27', 25], ['2024-09-10', 30], ['2025-02-24', 30], ['2025-09-09', 30], ['2026-01-20', 100], ['2026-02-24', 65], ['2026-09-08', 135]], d = resmi(div, [['2026-01-21', 1], ['2026-09-08', 70 / 135]]);
+    near(d.round.reg, 65 + 65); near(d.round.sum, 300); assert.deepEqual(d.round.odd.map((e) => [e.why, e.sp]), [['resmi', 100]]); assert.equal(d.round.part.length, 1); near(d.round.part[0].sp, 70); near(d.round.part[0].reg, 65);
+    assert.equal(d.round.odd[0].url, 'https://contoh.test/umum'); near(regularYield({ ...stock(div), khusus: [[day('2026-01-20'), 1, 'u'], [day('2026-09-08'), 70 / 135, 'u']] }, LAST), 0.13);
+    assert.equal(d.years.at(-1).list.reduce((a, e) => a + e.reg, 0), 130); assert.equal(d.years.at(-1).odd, true);
+});
+test('pengumuman hanya berlaku untuk ex-date yang sama (paling jauh tiga hari)', () => {
+    const div = [['2024-03-10', 40], ['2025-03-10', 42], ['2026-03-10', 44]]; assert.equal(resmi(div, [['2026-03-20', 1]]).round.odd.length, 0); assert.equal(resmi(div, [['2026-03-12', 1]]).round.odd.length, 1);
+});
+test('ulangan yang belum tercatat: yang tahun lalu tidak ikut dijumlahkan seolah pasti dibagikan lagi', () => {
+    // Pola DCC: interim Desember tidak diumumkan tahun ini.
+    const d = run([['2023-07-13', 128], ['2023-12-01', 63], ['2024-07-11', 133], ['2024-11-14', 66], ['2025-07-10', 140], ['2025-11-13', 69], ['2026-07-09', 147]]);
+    assert.equal(d.miss.day, day('2025-11-13')); assert.equal(d.round.sum, 147); assert.equal(d.round.plain, true);
+    // Ex-date yang hanya bergeser, dan jumlah pembagiannya tetap lengkap: tidak ada yang hilang.
+    const g = run([['2023-08-20', 9], ['2024-08-19', 10], ['2025-08-14', 5.5], ['2026-06-05', 6]]); assert.equal(g.miss, null);
+});
+test('jumlah 12 bulan yang melompat lewat pembagian lebih banyak disebut; kenaikan nominal biasa tidak', () => {
+    const d = run([['2023-06-20', 30], ['2024-06-20', 30], ['2025-06-20', 30], ['2026-01-15', 40], ['2026-06-19', 45]]); near(d.jump.x, 85 / 30); assert.deepEqual([d.jump.was, d.jump.n], [30, 1]);
+    assert.equal(run([['2024-06-20', 10], ['2025-06-20', 10], ['2026-06-19', 30]]).jump, null, 'jumlah pembagiannya sama');
+    const k = resmi([['2023-06-20', 30], ['2024-06-20', 30], ['2025-06-20', 30], ['2026-01-15', 40], ['2026-06-19', 45]], [['2026-01-15', 1]]); assert.equal(k.jump, null, 'yang sudah diketahui khusus tidak dihitung');
+});
+test('empat pembagian dalam setahun yang tanggalnya berdekatan bukan tambahan', () => {
+    // StarHub 2015: April dan Mei berdekatan, tetapi setahun tetap empat kali.
+    const d = run([['2023-04-20', 5], ['2023-05-25', 5], ['2023-08-15', 5], ['2023-11-14', 5], ['2024-04-19', 5], ['2024-05-24', 5], ['2024-08-14', 5], ['2024-11-13', 5], ['2025-04-21', 5], ['2025-05-26', 5], ['2025-08-13', 5], ['2025-11-12', 5], ['2026-04-20', 5], ['2026-05-25', 5], ['2026-08-13', 5], ['2026-11-12', 5]]);
+    assert.equal(d.round.odd.length, 0); assert.equal(d.round.sum, 20); assert.equal(d.f.per, 4);
+});

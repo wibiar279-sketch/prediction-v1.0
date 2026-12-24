@@ -8,6 +8,7 @@
 #
 # Bawaannya berkas dari alur ini menimpa berkas bernama sama di cabang. Bila perlu memilih per berkas, isi GABUNG dengan perintah yang dipanggil sebagai
 #   $GABUNG <folder sisihan> <folder tujuan>       untuk tiap folder, sesudah cabangnya dipindah.
+# PERIKSA (boleh kosong) = perintah yang dijalankan sesudah dist/ dibangun ulang karena cabangnya maju; kode 3 = jangan didorong.
 # Menulis changed=true atau changed=false ke GITHUB_OUTPUT.
 set -euo pipefail
 
@@ -34,6 +35,11 @@ main() {
             done
             if ! git diff --quiet "$asal" HEAD -- package-lock.json; then npm ci; fi
             npm run build
+            # Laporan QC menerangkan isi repo SEKARANG, dan sekarang isinya gabungan dua alur: diperiksa lagi, bukan dipakai laporan yang tadi.
+            if [ -n "${PERIKSA:-}" ]; then
+                local kode=0; $PERIKSA || kode=$?
+                if [ "$kode" = 3 ]; then echo "::error title=Hasil ditahan::Sesudah digabung dengan cabang, pemeriksaan menahan hasilnya."; return 1; fi
+            fi
             tambah "$@"
             if git diff --cached --quiet; then selesai false; return; fi
         fi

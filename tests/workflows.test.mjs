@@ -62,6 +62,14 @@ test('main maju selagi alur berjalan: hasilnya tetap masuk, dan dist/ cocok deng
     assert.equal(d.read['data/idx.json'], '{"lastDay":2,"fetchedAt":"c"}'); assert.equal(d.read['data/usa.json'], '{"lastDay":3,"fetchedAt":"b"}'); assert.equal(d.read['data/agent/idx.json'], '{"catatan":2}'); assert.equal(d.read['docs/qc/terakhir.md'], 'laporan');
 });
 
+// Dua alur yang bertumpuk: laporan QC harus menerangkan isi gabungannya, bukan data yang sempat dilihat salah satunya, dan bisa menahan hasilnya.
+test('main maju selagi data diambil: robot QC dijalankan lagi atas isi gabungannya', () => {
+    const qc = (kode) => `import fs from 'node:fs'; const n = (f) => JSON.parse(fs.readFileSync('data/' + f + '.json')).lastDay; fs.mkdirSync('docs/qc', { recursive: true }); fs.writeFileSync('docs/qc/terakhir.md', 'idx ' + n('idx') + ', usa ' + n('usa')); if (${kode} === 3) { fs.appendFileSync(process.env.GITHUB_OUTPUT, 'gagal=ditahan\\n'); process.exit(3); }`;
+    const lari = (kode) => save(wf('market-data.yml'), (put) => { put('data/usa.json', '{"lastDay":3,"fetchedAt":"b"}'); put('docs/qc/terakhir.md', 'idx 1, usa 3'); }, (put) => { put('data/idx.json', '{"lastDay":5,"fetchedAt":"c"}'); put('docs/qc/terakhir.md', 'idx 5, usa 1'); put('tools/qc/data.mjs', qc(kode)); });
+    const a = lari(0); assert.equal(a.code, 0, a.err); assert.equal(a.read['docs/qc/terakhir.md'], 'idx 5, usa 3'); assert.ok(a.sama);
+    const b = lari(3); assert.equal(b.code, 1); assert.match(b.err, /Hasil ditahan/); assert.match(b.out, /gagal=ditahan/); assert.equal(b.read['data/usa.json'], '{"lastDay":1,"fetchedAt":"a"}', 'tidak ada yang didorong');
+});
+
 // Situs dan perintah gh tiruan: skripnya harus menunggu sampai yang tayang sama dengan main, dan gagal terang-terangan bila tidak pernah sama.
 test('penerbitan dipastikan dari isi situsnya, bukan dari alurnya', () => {
     const dir = mkdtempSync(path.join(tmpdir(), 'i2-terbit-')), repo = path.join(dir, 'repo'), situs = path.join(dir, 'situs'), bin = path.join(dir, 'bin'), env = { ...process.env, GIT_CONFIG_GLOBAL: '/dev/null', GIT_CONFIG_NOSYSTEM: '1', PATH: bin + ':' + process.env.PATH, SITUS: 'https://situs.contoh', PUTARAN: '3', JEDA: '0', FOLDER: situs, CATAT: path.join(dir, 'gh.txt') };

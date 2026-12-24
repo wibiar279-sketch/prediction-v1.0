@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { klineFeed, mergeRows, tfOf } from '../src/js/data/klines.js';
+import { klineFeed, klineStream, mergeRows, tfOf } from '../src/js/data/klines.js';
 import { pcLegend, pcLook } from '../src/js/ui/prochart.js';
 
 const MIN = 60000, JAM = 60 * MIN;
@@ -63,6 +63,33 @@ test('lubang yang muncul di tengah aliran, dan jam perangkat yang terlambat, jug
 test('jeda yang lebih panjang dari 1.000 candle: bagian lama dibuang, bukan disambung dengan lubang', async () => {
     const { B, rows, ubah, buka, ms } = await siap('1s', 300), f = buka(); B.now += 40 * MIN; B.ke('langsung'); await tunggu();
     utuh(rows, ms); assert.equal(rows.length, 1000); assert.equal(ubah[0].ganti, true); f.close();
+});
+test('candle yang sudah tutup dan datang belakangan menimpa angka yang beku, tanpa menambah candle', async () => {
+    const { B, rows, ubah, buka, ms } = await siap('1s', 60), kirim = []; const dep = { load: B.load, stream: (s, tf, k, st) => { kirim.push(k); B.ke = st; return { close() {} }; }, now: () => B.now, jeda: 20 };
+    void buka; const f = klineFeed('BTC', '1s', rows, 1500, (r) => ubah.push(r), () => {}, dep); B.ke('berkala'); await tunggu();
+    rows[rows.length - 2].v = 1; const n = rows.length, tutup = B.candle(B.idx() - 1); kirim[0](tutup); assert.equal(rows[n - 2].v, 1000); assert.equal(rows.length, n);
+    kirim[0]({ ...tutup, t: rows[0].t - ms }); assert.equal(rows.length, n, 'candle sebelum awal deret diabaikan'); utuh(rows, ms); f.close();
+});
+
+// Jaringan tiruan untuk klineStream: WebSocket dan fetch dipasang di globalThis, jamnya jam palsu node:test.
+test('jalur berkala mencoba WebSocket lagi: tiap 15 detik bila pernah tersambung, dan segera saat jaringan kembali', async (t) => {
+    t.mock.timers.enable({ apis: ['setTimeout', 'setInterval', 'Date'], now: T0 });
+    const socks = [], asal = { WebSocket: globalThis.WebSocket, fetch: globalThis.fetch, add: globalThis.addEventListener, rem: globalThis.removeEventListener }, dengar = {}, status = [], candle = [], limit = [];
+    globalThis.WebSocket = class { constructor(u) { this.url = u; socks.push(this); } close() { this.closed = true; } };
+    globalThis.fetch = async (u) => { const n = +new URL(u).searchParams.get('limit'); limit.push(n); const now = Date.now(), rows = Array.from({ length: n }, (_, i) => { const o = (Math.floor(now / 1000) - n + 1 + i) * 1000; return [o, '1', '2', '1', '1.5', '9']; }); return new Response(JSON.stringify(rows)); };
+    globalThis.addEventListener = (k, f) => { dengar[k] = f; }; globalThis.removeEventListener = (k) => { delete dengar[k]; };
+    const reda = async () => { for (let i = 0; i < 30; i++) await Promise.resolve(); await new Promise((r) => { setImmediate(r); }); }, maju = async (ms) => { for (let x = 0; x < ms; x += 1000) { t.mock.timers.tick(1000); await reda(); } };
+    try {
+        const s = klineStream('BTC', '1s', (k) => candle.push(k), (x) => status.push(x)), akhir = () => socks[socks.length - 1];
+        akhir().onopen(); assert.equal(status.at(-1), 'langsung');
+        // Putus, dan semua alamat menolak: pindah ke jalur berkala.
+        for (let i = 0; i < 40 && status.at(-1) !== 'berkala'; i++) { if (!akhir().closed && akhir().onclose) akhir().onclose(); await maju(1000); }
+        assert.equal(status.at(-1), 'berkala'); assert.ok(limit[0] >= 4, 'tiap 2 detik pada candle 1 detik: minta lebih dari dua candle'); assert.ok(candle.length);
+        const n = socks.length, st = status.length; await maju(16000); assert.ok(socks.length > n, 'mencoba lagi dalam 15 detik'); assert.ok(status.slice(st).every((x) => x === 'berkala'), 'percobaannya tidak mengubah status');
+        akhir().onopen(); assert.equal(status.at(-1), 'langsung'); const k = limit.length; await maju(6000); assert.equal(limit.length, k, 'tersambung: berhenti bertanya berkala');
+        const m = socks.length; dengar.online(); assert.equal(socks.length, m + 1, 'jaringan kembali: soket baru saat itu juga');
+        s.close(); assert.equal(dengar.online, undefined); const z = socks.length; await maju(20000); assert.equal(socks.length, z, 'sesudah ditutup tidak ada yang dicoba');
+    } finally { globalThis.WebSocket = asal.WebSocket; globalThis.fetch = asal.fetch; globalThis.addEventListener = asal.add; globalThis.removeEventListener = asal.rem; }
 });
 test('mergeRows: menimpa menurut waktu buka, menyisipkan yang hilang, dan tidak memundurkan candle yang lebih baru', () => {
     const k = (t, v, c = 1) => ({ t, o: 1, h: 2, l: 1, c, v }), arr = [k(1, 9), k(2, 9), k(3, 4), k(6, 5, 1.5)];

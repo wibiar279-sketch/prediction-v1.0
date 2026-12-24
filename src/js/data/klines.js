@@ -21,6 +21,7 @@ export const TF = [
     { k: '1d', nama: '1 hari', ms: DAY, H: 30, hz: '30 hari' },
     { k: '1w', nama: '1 mgg', ms: 7 * DAY, H: 26, hz: '6 bulan' },
 ];
+const KL = { AGAIN_MS: 15000, RETRY_MS: 300000 };                       // jeda mencoba WebSocket lagi selama jalur berkala: pernah tersambung, belum pernah
 export const tfOf = (k) => TF.find((f) => f.k === k) || TF[4];
 // Satu candle dari baris Binance [waktu buka, buka, tertinggi, terendah, tutup, volume, …]; null bila ada angka yang tidak sah
 export function parseKline(k) {
@@ -64,32 +65,40 @@ export async function loadKlines(sym, tf, limit) {
 //  Mengembalikan { close() }. Urutan: tiap alamat WebSocket dicoba; yang pernah tersambung lalu putus dicoba lagi dengan jeda
 //  yang makin panjang; bila tidak ada yang bisa dibuka, beralih ke REST berkala.
 export function klineStream(sym, tf, onKline, onState) {
-    let ws = null, closed = false, host = 0, retry = 0, timer = 0, poll = 0, guard = 0;
-    const name = bnOf(sym).toLowerCase() + 'usdt@kline_' + tf, every = clamp(tfOf(tf).ms / 2, 2000, 30000);
+    let ws = null, closed = false, host = 0, retry = 0, timer = 0, poll = 0, guard = 0, again = 0, ever = false;
+    const name = bnOf(sym).toLowerCase() + 'usdt@kline_' + tf, ms = tfOf(tf).ms, every = clamp(ms / 2, 2000, 30000), able = typeof WebSocket !== 'undefined';
+    const say = (x) => { if (!poll) onState(x); };                      // selama ditanya berkala, percobaan menyambung lagi tidak mengubah status
+    // Yang diminta harus menutup jeda antartanya: pada candle 1 detik yang ditanya tiap 2 detik, dua candle saja meninggalkan candle beku.
+    const tick = () => loadKlines(sym, tf, Math.ceil(every / ms) + 2).then((rows) => { if (closed || !poll) return; onState('berkala'); rows.forEach((k) => onKline(k)); }, () => { if (!closed && poll) onState('putus'); });
+    // Jalur berkala bukan jalan buntu: WebSocket dicoba lagi tiap 15 detik bila pernah tersambung, tiap 5 menit bila belum pernah.
     const startPoll = () => {
-        const tick = () => loadKlines(sym, tf, 2).then((rows) => { if (!closed) { onState('berkala'); rows.forEach((k) => onKline(k)); } }, () => { if (!closed) onState('putus'); });
-        tick(); poll = setInterval(tick, every);
+        if (!poll) { poll = setInterval(tick, every); tick(); }
+        clearTimeout(again); if (able) again = setTimeout(() => { host = retry = 0; open(); }, ever ? KL.AGAIN_MS : KL.RETRY_MS);
     };
-    const open = () => {
+    const drop = () => { clearTimeout(guard); if (ws) { ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null; try { ws.close(); } catch (e) { /* sudah tertutup */ } ws = null; } };
+    function open() {
         if (closed) return;
-        if (typeof WebSocket === 'undefined' || host >= CFG.BINANCE_WS.length) { startPoll(); return; }
+        if (!able || host >= CFG.BINANCE_WS.length) { startPoll(); return; }
         let ok = false;
         try { ws = new WebSocket(CFG.BINANCE_WS[host] + '/ws/' + name); } catch (e) { host++; open(); return; }
-        onState('sambung');
+        say('sambung');
         // Jaringan yang menelan paket (bukan menolak) membuat WebSocket menggantung tanpa pernah "tutup": tanpa batas ini grafik berhenti di "menyambung…"
-        const sock = ws; clearTimeout(guard); guard = setTimeout(() => { if (!ok && !closed && ws === sock) { sock.onclose = sock.onerror = sock.onopen = null; try { sock.close(); } catch (e) { /* sudah tertutup */ } host++; retry = 0; onState('putus'); open(); } }, CFG.WS_OPEN_MS);
-        ws.onopen = () => { ok = true; retry = 0; clearTimeout(guard); onState('langsung'); };
+        const sock = ws; clearTimeout(guard); guard = setTimeout(() => { if (!ok && !closed && ws === sock) { drop(); host++; retry = 0; say('putus'); open(); } }, CFG.WS_OPEN_MS);
+        ws.onopen = () => { ok = ever = true; retry = 0; clearTimeout(guard); clearTimeout(again); clearInterval(poll); poll = 0; onState('langsung'); };
         ws.onmessage = (m) => { try { const d = JSON.parse(m.data), k = d && d.k, c = k ? parseKline([k.t, k.o, k.h, k.l, k.c, k.v]) : null; if (c) onKline(c); } catch (e) { /* pesan yang bukan candle diabaikan */ } };
         ws.onerror = () => { try { sock.close(); } catch (e) { /* sudah tertutup */ } };
         ws.onclose = () => {
             clearTimeout(guard);
             if (closed) return;
             if (!ok || retry >= 3) { host++; retry = 0; } else retry++;
-            onState('putus'); timer = setTimeout(open, ok ? Math.min(15000, 1000 * Math.pow(2, retry)) : 60);
+            say('putus'); timer = setTimeout(open, ok ? Math.min(15000, 1000 * Math.pow(2, retry)) : 60);
         };
-    };
+    }
+    // Jaringan kembali: sambungkan saat itu juga, tanpa menunggu sisa jeda dan tanpa memercayai soket dari sebelum jaringannya mati.
+    const online = () => { if (closed || !able) return; clearTimeout(timer); clearTimeout(again); drop(); host = retry = 0; open(); };
+    const net = typeof globalThis.addEventListener === 'function' ? globalThis : null; if (net) net.addEventListener('online', online);
     open();
-    return { close() { closed = true; clearTimeout(timer); clearTimeout(guard); clearInterval(poll); if (ws) { try { ws.close(); } catch (e) { /* sudah tertutup */ } } } };
+    return { close() { closed = true; [timer, guard, again].forEach(clearTimeout); clearInterval(poll); if (net) net.removeEventListener('online', online); drop(); } };
 }
 // Aliran langsung yang tidak berlubang. Tiap kali sambungan mulai mengalir (pertama kali, sesudah jeda, atau sesudah putus), candle sejak ujung
 //  deret diminta lagi lewat REST; candle langsung ditahan dulu sampai tambalan itu masuk. Bila REST gagal, candle langsung tetap ditampilkan dan
@@ -101,6 +110,7 @@ export function klineFeed(sym, tf, rows, max, onChange, onState, dep) {
     const put = (k) => {
         const l = rows[rows.length - 1];
         if (l && k.t === l.t && k.v < l.v) return '';                               // pesan yang lebih tua dari tambalan
+        if (l && k.t < l.t) return k.t >= rows[0].t && mergeRows(rows, [k], max, ms).ubah ? 'ubah' : '';   // candle yang sudah tutup: angka akhirnya menimpa yang beku
         if (l && k.t - l.t > ms) { if (!from) from = l.t; later(); }
         return mergeKline(rows, k, max);
     };

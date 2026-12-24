@@ -10,7 +10,7 @@
 import { fin } from '../core/util.js';
 import { EQ, at, lastW, median, pctlSeries } from './equity.js';
 
-export const FN = { LAG: 17, MIN_GROUP: 5, ROE: 0.08, DEBT: 1, KEEP: 0.7, TOL: 0.2, PER_MIN: 1.5, PER_MAX: 300, PBV_MIN: 0.05, SPLIT_DAYS: 90, STALE: 550, MIN_CHECKS: 3, PAYOUT: 1, SH_JUMP: 1.5 };
+export const FN = { LAG: 17, MIN_GROUP: 5, ROE: 0.08, DEBT: 1, KEEP: 0.7, TOL: 0.2, PER_MIN: 1.5, PER_MAX: 300, PBV_MIN: 0.05, SPLIT_DAYS: 90, SPLIT_NEAR: 200, STALE: 550, MIN_CHECKS: 3, PAYOUT: 1, SH_JUMP: 1.5 };
 // Bank, asuransi, dan lembaga keuangan: utang adalah bahan baku usahanya dan arus kas bebas tidak bermakna sama, jadi dua pemeriksaan itu dilewati.
 export const isFinancial = (sector) => /^(bank|keuangan)/i.test(sector || '');
 export const isoDay = (iso) => Math.floor(Date.parse(iso + 'T00:00:00Z') / 864e5);
@@ -22,10 +22,17 @@ const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
 //  PER dihitung dua jalan yang tidak saling bergantung: harga ÷ laba per saham, dan nilai pasar ÷ laba bersih. PER TIDAK ditulis bila:
 //    - keduanya ada tetapi berselisih lebih dari TOL (kelas saham ganda, perusahaan berbadan ganda, galat sumber),
 //    - hasilnya di bawah PER_MIN (hampir pasti salah satuan, bukan saham yang sangat murah),
-//    - jumlah sahamnya tidak bisa dipercaya: neraca kuartalan dan tahunan berbeda lebih dari 2×, atau melompat lebih dari SH_JUMP× dari tahun buku
-//      sebelumnya tanpa stock split (Bombardier: kelas B terhitung dua kali). f.shOk = lompatannya memang nyata (dari profil pasar),
+//    - jumlah sahamnya tidak bisa dipercaya: neraca kuartalan dan tahunan berbeda lebih dari 2×, atau pernah melompat lebih dari SH_JUMP× antara dua
+//      tahun buku tanpa stock split (Bombardier: kelas B terhitung dua kali). f.shOk = lompatannya memang nyata (dari profil pasar),
 //    - ada stock split dalam SPLIT_DAYS hari terakhir (sumber menyesuaikan angka per saham ke belakang, tetapi tidak seketika).
 //  Angka yang salah lebih buruk daripada kosong.
+// Lompatan jumlah saham terakhir yang tidak dijelaskan stock split: { d, x } atau null. SEMUA pasangan tahun buku dilihat, bukan hanya yang terakhir:
+//  angka yang salah biasanya salah terus, jadi setahun kemudian lompatannya sudah bukan di ujung, sedangkan angkanya tetap salah.
+export function shareLeap(f, splits) {
+    if (f.shOk) return null;
+    const last = f.fy[f.fy.length - 1], list = f.fy.map((y) => ({ d: y.d, sh: fin(y.sh) && y.sh > 0 ? y.sh : y === last && f.bs && fin(f.bs.sh) && f.bs.sh > 0 ? f.bs.sh : null })).filter((y) => y.sh);
+    return list.slice(1).map((y, i) => ({ d: y.d, from: list[i].d, x: y.sh / list[i].sh })).filter((q) => q.x > FN.SH_JUMP && !(splits || []).some((z) => z[0] > isoDay(q.from) - FN.SPLIT_NEAR && z[0] <= isoDay(q.d) + FN.SPLIT_NEAR)).pop() || null;
+}
 export function valuation(f, ctx) {
     const L = f.fy[f.fy.length - 1], flow = f.ttm && fin(f.ttm.ni) ? { ...f.ttm, kind: 'ttm' } : { ...L, kind: 'fy' }, bal = f.bs && fin(f.bs.eq) ? f.bs : L;
     const rate = f.cur === ctx.base ? 1 : ctx.fx && ctx.fx[f.cur] && fin(ctx.fx[f.cur].rate) && ctx.fx[f.cur].rate > 0 ? ctx.fx[f.cur].rate : null;
@@ -33,8 +40,7 @@ export function valuation(f, ctx) {
     const px = fin(ctx.price) && ctx.price > 0 && rate ? ctx.price * units / (ctx.scale || 1) / rate : null;   // harga satu saham dalam mata uang laporan
     // Jumlah saham: neraca kuartal terakhir, atau tahun buku terakhir bila kosong. Bila keduanya ada tetapi berbeda lebih dari 2×, salah satunya galat.
     const shQ = fin(bal.sh) && bal.sh > 0 ? bal.sh : null, shY = fin(L.sh) && L.sh > 0 ? L.sh : null, shOdd = shQ && shY && (shQ / shY > 2 || shQ / shY < 0.5);
-    const P = f.fy[f.fy.length - 2], leap = !f.shOk && P && fin(P.sh) && P.sh > 0 && (shY || shQ) / P.sh > FN.SH_JUMP && !(ctx.splits || []).some((x) => x[0] > isoDay(P.d) - 120 && x[0] <= isoDay(bal.d) + 120);
-    const sh = shOdd || leap ? null : shQ || shY, noSh = leap ? 'lompat' : shOdd ? 'beda' : sh ? null : 'nihil', mcap = px != null && sh ? px * sh : null;
+    const leap = !!shareLeap(f, ctx.splits), sh = shOdd || leap ? null : shQ || shY, noSh = leap ? 'lompat' : shOdd ? 'beda' : sh ? null : 'nihil', mcap = px != null && sh ? px * sh : null;
     const out = { flow, bal, rate, units, converted: rate != null && rate !== 1, mcap, per: null, perWhy: null, pbv: null, pbvWhy: null, ey: null };
     if (px == null) { out.perWhy = out.pbvWhy = 'kurs'; return out; }
     if ((ctx.splits || []).some((x) => x[0] > ctx.lastDay - FN.SPLIT_DAYS)) { out.perWhy = out.pbvWhy = 'split'; return out; }

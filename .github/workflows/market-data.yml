@@ -80,7 +80,8 @@ jobs:
       - name: Simpan bila ada perubahan
         id: save
         run: |
-          GABUNG="node tools/ci/pilih-data.mjs" bash tools/ci/simpan.sh "Perbarui data pasar saham" data docs/qc
+          export GABUNG="node tools/ci/pilih-data.mjs" PERIKSA="node tools/qc/data.mjs"
+          bash tools/ci/simpan.sh "Perbarui data pasar saham" data docs/qc
       # Bila penerbitannya gagal, alur ini ikut gagal; datanya sudah tersimpan.
       - name: Terbitkan ulang halaman dan pastikan tayang
         id: terbit
@@ -90,11 +91,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
       # Alasannya diteruskan lewat variabel lingkungan, tidak disisipkan ke dalam perintah.
       - name: Tandai gagal bila ada pasar yang tidak terambil atau pemeriksaan yang gagal
-        if: always() && (steps.fetch.outputs.failed != '' || steps.qc.outputs.gagal != '')
+        if: always() && (steps.fetch.outputs.failed != '' || steps.qc.outputs.gagal != '' || steps.save.outputs.gagal != '')
         run: |
           if [ -n "$PASAR_GAGAL" ]; then echo "::error title=Pasar gagal diambil::$PASAR_GAGAL"; fi
           if [ -n "$QC_GAGAL" ]; then echo "::error title=Pemeriksaan data gagal::$QC_GAGAL"; fi
           exit 1
         env:
           PASAR_GAGAL: ${{ steps.fetch.outputs.failed }}
-          QC_GAGAL: ${{ steps.qc.outputs.gagal }}
+          QC_GAGAL: ${{ steps.save.outputs.gagal || steps.qc.outputs.gagal }}

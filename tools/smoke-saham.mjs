@@ -19,6 +19,8 @@ const fails = [], check = (ok, what) => { if (!ok) fails.push(what); };
 // Isi rincian dibagi dalam tab: baca semuanya dengan membuka tab satu per satu, lalu kembali ke tab Harga.
 const detail = async (page) => { let all = ''; for (const k of await page.locator('#det [data-tab]').evaluateAll((b) => b.map((x) => x.dataset.tab))) { await page.locator(`#det [data-tab="${k}"]`).click(); all += (await page.locator('#det').innerText()) + '\n'; } await page.locator('#det [data-tab="harga"]').click(); return all; };
 const inkOf = (page, ids) => page.evaluate((ids) => ids.map((id) => { const c = document.getElementById(id); if (!c || !c.clientWidth) return 0; const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 3; i < d.length; i += 4) if (d[i]) n++; return n; }), ids);
+// Tabel di semua tab rincian yang lebih lebar dari tempatnya: kolom yang terpotong tidak memberi tanda bahwa ia ada.
+const terpotong = (page) => page.evaluate(() => { const out = []; for (const tab of [...document.querySelectorAll('#det [data-tab]')].map((x) => x.dataset.tab)) { document.querySelector(`#det [data-tab="${tab}"]`).click(); document.querySelectorAll('#det details').forEach((d) => { d.open = true; }); for (const t of document.querySelectorAll('#det table')) { const x = t.offsetParent ? t.scrollWidth - t.parentElement.clientWidth : 0; if (x > 1) out.push(`${tab}/${t.querySelector('th').textContent} +${x}`); } } document.querySelector('#det [data-tab="harga"]').click(); return out; });
 const browser = await chromium.launch();
 // Tiap bagian berdiri sendiri (berkas dan konteks peramban sendiri), jadi semuanya berjalan bersamaan.
 const parts = [];
@@ -53,7 +55,7 @@ parts.push(async () => {
         const dv = await t('#det');
         check(/Membagi dividen 4 kali setahun/.test(dv) && /Rp500 \(ex-date/.test(dv) && /Tanpa itu, dividennya Rp114/.test(dv) && /Berikutnya menurut pola/.test(dv) && /bukan jadwal resmi/.test(dv) && /\+10% per tahun/.test(dv) && /perubahan jumlah saham \(5:1/.test(dv) && /Ex-date bukan tanggal bayar/.test(dv), `${label}: tab Dividen CCCC tidak lengkap`);
         check((await page.locator('#det .dvb .dvy').count()) === 12 && (await page.locator('#det .dvb i.odd').count()) === 1, `${label}: batang dividen salah`);
-        await page.locator('#det .dvb .dvy').last().hover(); check(/berjalan/.test(await t('#det .dvb + .tip')) && /tambahan/.test(await t('#det .dvb + .tip')), `${label}: keterangan batang dividen tidak muncul`);
+        await page.locator('#det .dvb .dvy').last().hover(); check(/berjalan/.test(await t('#det .dvb + .tip')) && /Rp500 \(janggal\)/.test(await t('#det .dvb + .tip')), `${label}: keterangan batang dividen tidak muncul`);
         await page.locator('#det [data-tab="harga"]').click(); check(!(await page.locator('#det .dvb').isVisible()), `${label}: tab Dividen tidak tertutup`);
         await page.locator('#tbl [data-code="EEEE"] .symb').click();
         await page.locator('#sort [data-sort="abjad"]').click();
@@ -293,19 +295,30 @@ parts.push(async () => {
     check((await muat()) <= 2 && (await page.locator('#tbl .lapm .chip').count()) > 0, `${label}: daftar saham terpotong (${await muat()} px)`);
     await page.evaluate(() => { const b = [...document.querySelectorAll('[data-cur="idr"]')].find((x) => x.offsetParent) || document.querySelector('[data-cur="idr"]'); b.click(); });
     check((await muat()) <= 2, `${label}: daftar saham dalam rupiah terpotong (${await muat()} px)`);
+    for (const kode of ['CCCC', 'BBBB']) { await page.evaluate((k) => document.querySelector(`#tbl [data-code="${k}"]`).click(), kode); const x = await terpotong(page); check(!x.length, `${label}: tabel ${kode} terpotong: ${x.join(', ')}`); }
     // Tab yang dibiarkan terbuka: umur datanya tetap dihitung.
-    await page.clock.setFixedTime(hari(12)); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); check(/^wrn Penutupan .*sudah 12 hari/.test(await chip()) && /mungkin berhenti/.test(await t('#auto-tgl')), `${label}: tab yang lama terbuka tetap dianggap segar (${await chip()})`);
+    await page.clock.setFixedTime(hari(12)); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); check(/^wait Penutupan .*muat ulang halaman/.test(await chip()) && /Halaman ini dibuka .*Muat ulang/.test(await t('#auto-tgl')), `${label}: tab yang lama terbuka tetap dianggap segar (${await chip()})`);
     // Ketukan pada grafik: angkanya tinggal sesudah jari diangkat, dan hilang saat mengetuk tempat lain.
     await page.evaluate(() => document.querySelector('#det canvas').scrollIntoView({ block: 'center' })); await page.locator('#det canvas').first().tap(); const tip = page.locator('#det .chart-box .tip').first();
     check(await tip.isVisible(), `${label}: angka grafik hilang begitu jari diangkat`); await page.locator('#det h2').first().tap(); check(!(await tip.isVisible()), `${label}: angka grafik tidak bisa ditutup`);
     // Tab terakhir tetap terlihat sesudah berganti saham.
     const tabs = page.locator('#det [data-tab]'); await tabs.last().click(); await page.evaluate(() => document.querySelector('#tbl [data-code="BBBB"]').click());
     check(await page.evaluate(() => { const b = document.querySelector('#det .tabs').getBoundingClientRect(), o = document.querySelector('#det .tabs [aria-selected="true"]').getBoundingClientRect(); return o.left >= b.left - 1 && o.right <= b.right + 1; }), `${label}: tab yang aktif keluar dari layar`);
+    // Dibuka baru pada hari itu dan datanya tetap lama: barulah pembaruannya yang dicurigai.
+    await page.reload(); check(/^wrn Penutupan .*sudah 12 hari/.test(await chip()) && /mungkin berhenti/.test(await t('#auto-tgl')), `${label}: data lama tidak ditandai (${await chip()})`);
     // Tombol Kembali: alamat dan isinya menyebut pasar yang sama.
     await page.evaluate(() => { location.hash = '#uji'; }); await page.evaluate(() => document.querySelector('#pasar [data-market="uji"]').click()); const pas = () => page.evaluate(() => [new URLSearchParams(location.search).get('pasar'), document.querySelector('#pasar [aria-pressed="true"]').dataset.market]);
     const depan = await pas(); await page.goBack(); await page.waitForTimeout(100); const balik = await pas(); check(depan[0] === 'uji' && balik[0] === 'dua' && balik[1] === 'dua', `${label}: tombol Kembali: alamat ${balik[0]}, isi ${balik[1]}`);
     check((await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)) <= 0, `${label}: halaman melebar ke samping`); check(!errs.length, `${label}: galat konsol (${errs[0]})`);
     await ctx.close();
+});
+// Satu pasar yang macet di antara pasar yang jalan: tetap netral (mungkin libur), tetapi umurnya ditulis dan titik "Data otomatis" tidak hijau.
+parts.push(async () => {
+    const jam = (d) => new Date((d + 1) * 864e5 - 6 * 36e5).toISOString(), segar = { ...fixtureWithDaily(data), fetchedAt: jam(data.lastDay) }, macet = { ...segar, market: 'dua', short: 'Dua', name: 'Bursa Kedua', lastDay: data.lastDay - 9, fetchedAt: jam(data.lastDay - 9) }, web = (await buildEquityHtml([segar, macet])).html;
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } }), page = await ctx.newPage(); await page.route('https://web.uji/**', (r) => r.fulfill({ contentType: 'text/html', body: web })); await page.clock.install({ time: (data.lastDay + 1) * 864e5 + 3 * 36e5 });
+    const baca = async (m) => { await page.goto(`https://web.uji/saham.html?pasar=${m}`); return [await page.locator('#stat').getAttribute('class'), await page.locator('#stat').innerText(), await page.locator('#auto-tgl').innerText(), await page.locator('#auto > span').nth(1).locator('i').getAttribute('class')]; };
+    const a = await baca('dua'), b = await baca('uji'); check(/wait/.test(a[0]) && /10 hari lalu/.test(a[1]) && /10 hari lalu: bursanya libur, atau pengambilan pasar ini saja yang gagal/.test(a[2]) && a[3] !== 'on', `pasar yang macet tidak menyebut umurnya (${a.join(' | ')})`);
+    check(/ok/.test(b[0]) && b[3] === 'on', `pasar yang jalan ikut ditandai (${b.join(' | ')})`); await ctx.close();
 });
 await Promise.all(parts.map((run) => run()));
 await browser.close();

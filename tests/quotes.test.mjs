@@ -172,8 +172,19 @@ test('status: "tidak terjangkau dari jaringan ini" hanya bila Binance belum pern
 test('harga: jawaban CoinGecko yang lebih tua tidak menimpa harga Binance, yang lebih baru menimpa', async (t) => {
     const cg = { bitcoin: { usd: 95, last_updated_at: T0 / 1000 - 60 } }, p = page(t, cg, T0);
     p.socks[0].onopen(); p.send(p.socks[0], 'BTCUSDT', 101); await p.tick(1000); p.socks[0].onclose(); await p.tick(1000); assert.equal(p.asked.length, 1);
-    assert.match(p.line(), /16\.49\.00 WIB dari Binance/);
+    // Yang tampil masih harga Binance, sedangkan yang segar CoinGecko: tidak boleh disebut langsung.
+    assert.match(p.line(), /^Harga terakhir yang diterima, 16\.49\.00 WIB, dari Binance/);
     cg.bitcoin.last_updated_at = T0 / 1000 + 30; await p.tick(QT.POLL_MS); assert.match(p.line(), /16\.49\.30 WIB dari CoinGecko/); p.hide(true);
+});
+
+// Koin yang benar-benar jatuh lebih dari 3× selagi tab terbuka: harga Binance yang tersimpan tidak bisa dipegang lagi, walau jawaban CoinGecko lebih tua.
+test('koin yang menjadi janggal selagi tab terbuka: harga lamanya tidak lagi disebut langsung, dan jawaban CoinGecko diterima walau lebih tua', async (t) => {
+    const p = page(t, null, T0), s = p.socks[0];
+    s.onopen(); p.send(s, 'BTCUSDT', 101); await p.tick(1000); assert.match(p.line(), /^Harga langsung .*dari Binance/);
+    p.send(s, 'BTCUSDT', 20); p.send(s, 'XMRUSDT', 400); await p.tick(1000);
+    assert.match(p.line(), /^Harga terakhir yang diterima, .*dari Binance.*berbeda lebih dari 3×/);
+    p.n.cg = { bitcoin: { usd: 20, last_updated_at: T0 / 1000 - 90 } }; await p.run(QT.POLL_MS, () => { p.send(s, 'BTCUSDT', 20); p.send(s, 'XMRUSDT', 400); });
+    assert.match(p.line(), /^Harga langsung .*dari CoinGecko/); assert.doesNotMatch(p.line(), /berbeda lebih/); p.hide(true);
 });
 
 test('USDT dan USDC berpisah lebih dari 1%: ditulis sebagai peringatan, harganya tidak dikoreksi', async (t) => {

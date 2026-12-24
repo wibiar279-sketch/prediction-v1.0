@@ -1,16 +1,21 @@
 // Pengambil data harga saham satu pasar → data/<pasar>.json. Dijalankan GitHub Actions dua kali sehari (lihat .github/workflows/market-data.yml).
 //  Sumber: titik "chart" Yahoo Finance. Ini BUKAN API resmi: bisa berubah atau menolak kapan saja, dan datanya untuk pemakaian pribadi.
 //  Bila pembanding gagal atau terlalu banyak saham gagal, berkas lama TIDAK ditimpa: halaman tetap memakai data terakhir yang baik.
+import { appendFileSync } from 'node:fs';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { DAY, JUMP, dailyStats, dailyTail, despike, despikeWeekly, flagsOf, flow, parseChart, sig, technical, toWeekly } from './lib.mjs';
-import { RP, addDividends, calendarOf, daysTxt, holesOf, keepNewer, patchHoles, peakOf, pickRate, previousClose, remember, reuse, trimFlat, yearEnds } from './repair.mjs';
+import { RP, addDividends, askable, calendarOf, daysTxt, holesOf, keepNewer, patchHoles, peakOf, pickRate, previousClose, remember, rememberDays, reuse, specials, trimFlat, yearEnds } from './repair.mjs';
 
 const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const YEARS = 20, PAUSE = process.env.MARKET_PAUSE ? +process.env.MARKET_PAUSE : 400, TRIES = 3, MIN_OK = 0.6;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-const note = (kind, title, msg) => console.log(`::${kind} title=${title}::${String(msg).replace(/\r?\n/g, ' ')}`);
+// GitHub hanya menampilkan beberapa anotasi per langkah, dan satu pengambilan penuh menghasilkan puluhan: yang perlu dibaca ikut ditulis ke ringkasan jalan.
+const note = (kind, title, msg, ringkas = kind !== 'notice') => {
+    const t = String(msg).replace(/\r?\n/g, ' '); console.log(`::${kind} title=${title}::${t}`);
+    if (ringkas && process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `- **${title}** ${t}\n`);
+};
 
 async function ask(symbol, p1, p2) {
     const url = `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbol)}?period1=${p1}&period2=${p2}&interval=1d&events=div%2Csplits`;
@@ -70,10 +75,10 @@ if (raw.size / profile.tickers.length < MIN_OK) { note('error', 'Terlalu banyak 
 
 // Putaran kedua: tambal hari kosong dari berkas lama; yang tersisa ditanyakan sekali lagi ke ringkasan sumber. Indeks dicoba dulu: bila untuk indeks
 //  pun sumbernya melompati hari itu, sahamnya tidak ditanyakan (tidak mengetuk ratusan kali untuk jawaban yang sama).
-const cal = calendarOf([bench, ...raw.values()].map((d) => d.rows)), asked = new Map(), mended = new Map(), lost = new Map(), count = (m, days) => days.forEach((d) => m.set(d, (m.get(d) || 0) + 1));
+const cal = rememberDays(calendarOf([bench, ...raw.values()].map((d) => d.rows)), old ? [old.bench, ...old.stocks] : []), asked = new Map(), mended = new Map(), lost = new Map(), count = (m, days) => days.forEach((d) => m.set(d, (m.get(d) || 0) + 1));
 async function whole(symbol, d, before, isBench = false) {
     const p = patchHoles(d.rows, holesOf(d.rows, d.empty, cal), before), extra = [];
-    for (const day of p.left.filter((x) => x > benchDay - RP.KEEP)) {
+    for (const day of askable(p.rows, p.left).filter((x) => x > benchDay - RP.KEEP)) {
         if (!isBench && asked.get(day) === false) continue;
         await sleep(PAUSE);
         try {
@@ -92,15 +97,15 @@ const extras = (rows, w) => {
     return { ...(tk ? { tk } : {}), ...(fl ? { fl } : {}), ...(d ? { d } : {}), ye: yearEnds(rows), ...(g.length ? { g } : {}), r: remember(rows, w.patched) };
 };
 const bWhole = await whole(B.symbol, bench, old && old.bench, true), bRows = despike(bWhole.rows).rows, bStats = dailyStats(bRows, QV), bW = toWeekly(bRows);
-const stocks = [];
+const stocks = [], khusus = (t) => { const l = specials(t.khusus); return l.length ? { khusus: l } : {}; };
 for (const t of profile.tickers) {
     const d = raw.get(t.code), before = oldBy.get(t.code);
-    if (!d) { if (stale.includes(t.code)) stocks.push({ ...before, name: t.name, sector: t.sector }); continue; }
+    if (!d) { if (stale.includes(t.code)) stocks.push({ ...before, name: t.name, sector: t.sector, ...khusus(t) }); continue; }
     const wh = await whole(t.symbol || t.code + profile.suffix, d, before), spikes = despike(wh.rows), cut = trimFlat(spikes.rows, FLOOR), rows = cut.rows, w = despikeWeekly(toWeekly(rows), JMP), s = dailyStats(rows, QV);
     if (w.c.length < 8) { failed.push({ code: t.code, error: 'riwayat terlalu pendek' }); continue; }
     const fresh = {
         code: t.code, name: t.name, sector: t.sector, w0: w.w0, c: w.c, last: s.last, lastDay: s.lastDay, hi52: s.hi52, lo52: s.lo52, mdv: s.mdv, pk: peakOf(rows), div: addDividends(d.div, t.dividen), split: d.split,
-        flags: [...flagsOf(w, s, bStats.lastDay, spikes.fixed + w.fixed, JMP), ...cut.flags], ...(t.self ? { self: true } : {}), ...extras(rows, wh),
+        flags: [...flagsOf(w, s, bStats.lastDay, spikes.fixed + w.fixed, JMP), ...cut.flags], ...(t.self ? { self: true } : {}), ...khusus(t), ...extras(rows, wh),
     }, row = keepNewer(fresh, before, bStats.lastDay);
     if (row !== fresh) kept.push(t.code);
     stocks.push(row);
@@ -113,10 +118,12 @@ let idr = null;
 if (profile.currency !== 'IDR') {
     const from = profile.currency === 'GBX' ? 'GBP' : profile.currency, k = profile.currency === 'GBX' ? 0.01 : 1, why = [];
     const leg = async (pair, to) => { await sleep(PAUSE); try { const d = await chart(pair, now - 14 * DAY, now); if (d.currency && d.currency !== to) throw new Error('mata uangnya ' + d.currency); if (!d.rows.length) throw new Error('kosong' + (d.tail.length ? ` (${tailTxt(d)})` : '')); return d.rows; } catch (e) { why.push(pair + ' ' + e.message); return []; } };
-    const direct = await leg(from + 'IDR=X', 'IDR'), usd = from === 'USD' ? [] : await leg('USDIDR=X', 'IDR'), cur = from === 'USD' ? [] : await leg('USD' + from + '=X', from), q = pickRate(direct, usd, cur);
-    if (q) idr = { rate: sig(q.rate * k), day: q.day, ...(q.via === 'silang' ? { silang: true } : {}) };
+    const direct = await leg(from + 'IDR=X', 'IDR'), usd = from === 'USD' ? [] : await leg('USDIDR=X', 'IDR'), cur = from === 'USD' ? [] : await leg('USD' + from + '=X', from), prev = old && old.idr, q = pickRate(direct, usd, cur, prev ? { rate: prev.rate / k, day: prev.day } : null);
+    if (q) idr = { rate: sig(q.rate * k), day: q.day, ...(q.via === 'silang' ? { silang: q.why } : q.via === 'lama' && prev.silang ? { silang: prev.silang } : {}) };
     else { idr = (old && old.idr) || null; note('warning', 'Kurs rupiah gagal diambil', `${profile.short}: ${why.join('; ')}. ${idr ? 'Memakai kurs terakhir.' : 'Tombol IDR tidak akan aktif.'}`); }
-    if (q && q.via === 'silang') note(q.gap != null ? 'warning' : 'notice', 'Kurs dihitung lewat dolar', `${profile.short}: ${from}IDR=X ${q.gap != null ? `berselisih ${(q.gap * 100).toFixed(1)}% dari kurs silangnya` : 'tidak terbaca'}; dipakai USDIDR ÷ USD${from} = ${q.rate} (${daysTxt([q.day])}).`);
+    if (q && q.via === 'lama') note('warning', 'Kurs tidak bisa diuji silang', `${profile.short}: ${from}IDR=X ${sig(q.rate * (1 + q.gap))} berselisih ${(q.gap * 100).toFixed(1)}% dari kurs terakhir (${why.join('; ')}); kurs lama ${q.rate} (${daysTxt([q.day])}) dipertahankan.`);
+    if (q && q.lone && from !== 'USD') note('warning', 'Kurs tidak bisa diuji silang', `${profile.short}: ${why.join('; ')}. ${from}IDR=X ${q.rate} dipakai tanpa pembanding.`);
+    if (q && q.via === 'silang') note(q.why === 'beda' ? 'warning' : 'notice', 'Kurs dihitung lewat dolar', `${profile.short}: ${from}IDR=X ${{ kosong: 'tidak terbaca', tertinggal: 'tertinggal', beda: `berselisih ${((q.gap || 0) * 100).toFixed(1)}% dari kurs silangnya` }[q.why]}; dipakai USDIDR ÷ USD${from} = ${q.rate} (${daysTxt([q.day])}).`);
     if (idr && Math.floor(now / DAY) - idr.day > RP.FX_OLD) note('warning', 'Kurs rupiah sudah tua', `${profile.short}: kurs terakhir ${daysTxt([idr.day])}.`);
 }
 
@@ -132,7 +139,7 @@ if (!same) { await mkdir(path.dirname(file), { recursive: true }); await writeFi
 const flagged = stocks.filter((s) => s.flags.length).map((s) => s.code + ' (' + s.flags.join(', ') + ')');
 const lastDate = daysTxt([bStats.lastDay]), seri = raw.size + 1, per = (m) => [...m.entries()].sort((a, b) => a[0] - b[0]).slice(-8).map(([d, n]) => `${daysTxt([d])} (${n} dari ${seri} seri)`).join(', ');
 note('notice', 'Data ' + profile.short, `${raw.size} dari ${profile.tickers.length} saham terambil; ${B.name} (${B.symbol}) ${bW.c.length} minggu sampai ${lastDate}; ${same ? 'tidak ada perubahan' : 'berkas diperbarui'}.`);
-if (bench.tail.length) note('notice', 'Hari yang belum dipakai', `${profile.short}: ${tailTxt(bench)}.`);
+if (bench.tail.length) note('notice', 'Hari yang belum dipakai', `${profile.short}: ${tailTxt(bench)}.`, true);
 if (mended.size) note('notice', 'Hari kosong ditambal', `${profile.short}: ${per(mended)}.`);
 if (lost.size) note([...lost.values()].some((n) => n > seri / 2) ? 'warning' : 'notice', 'Hari bursa kosong di sumber', `${profile.short}: ${per(lost)}.`);
 if (stale.length) note('warning', 'Memakai data lama', `${stale.join(', ')}: gagal diambil kali ini, baris lamanya dipertahankan.`);

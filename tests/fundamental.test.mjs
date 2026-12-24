@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FN, SIEVES, checks, fundamentals, gradeOf, isFinancial, isoDay, lookBack, readingOf, sieve, sieveNeedsFund, valuation } from '../src/js/domain/fundamental.js';
+import { FN, SIEVES, checks, fundamentals, gradeOf, isFinancial, isoDay, lookBack, readingOf, sieve, sieveNeedsFund, shareLeap, valuation } from '../src/js/domain/fundamental.js';
 import { EQ, pctlSeries } from '../src/js/domain/equity.js';
 import { withFund } from '../build.mjs';
 import { fixtureFund, fixtureMarket } from './fixtures/market.mjs';
@@ -135,6 +135,14 @@ test('jumlah saham yang melompat tanpa stock split mengosongkan PER dan PBV, kec
     near(valuation({ ...f, shOk: true }, ctx).per, 15); near(valuation({ ...f, shOk: true }, ctx).pbv, 3);
     near(valuation(f, { ...ctx, splits: [[isoDay('2025-06-01'), 2, 1]] }).per, 15);                 // ada split di antara dua tahun buku itu
     near(valuation({ ...f, fy: [y('2024-12-31', 70), f.fy[1]] }, ctx).per, 15);                      // naik 43%: penerbitan saham biasa
+});
+
+test('lompatan jumlah saham dicari di semua tahun buku, bukan hanya di dua yang terakhir', () => {
+    const y = (d, sh) => ({ d, sh }), of = (l, o = {}, splits = []) => shareLeap({ fy: l, bs: null, ...o }, splits);
+    // Bombardier: 2025 melompat 1,8× tanpa split. Setahun kemudian lompatannya sudah bukan di ujung, tetapi jumlahnya tetap salah.
+    const l = [y('2023-12-31', 97), y('2024-12-31', 98), y('2025-12-31', 178), y('2026-12-31', 179)]; assert.equal(of(l).d, '2025-12-31'); assert.equal(of(l, { shOk: true }), null);
+    assert.equal(of(l, {}, [[isoDay('2025-07-01'), 2, 1]]), null, 'dijelaskan stock split'); assert.equal(of([y('2024-12-31', 98), y('2025-12-31', null)], { bs: { sh: 178 } }).x > 1.8, true, 'tahun terakhir memakai neraca kuartalan');
+    assert.equal(of([y('2024-12-31', 98), y('2025-12-31', 120)]), null); assert.equal(of([y('2025-12-31', 120)]), null);
 });
 
 test('sebab PER dan PBV kosong selalu disebut', () => {

@@ -23,17 +23,21 @@ export const wibTime = (iso) => { const d = new Date(wib(iso)); return fin(d.get
 const UNIT = [[1e9, ' M', 1e9], [1e6, ' jt', 1e6], [1e4, ' rb', 1e3], [-Infinity, '', 1]];
 export function axisMoney(v, step) {
     const [, name, unit] = UNIT.find(([from]) => v >= from), x = v / unit;
-    const plain = name === ' M' ? 1 : name === ' jt' ? (x >= 100 ? 0 : 1) : name === ' rb' || v >= 100 ? 0 : v >= 1 ? 2 : 4;
+    const plain = name === ' M' ? 1 : name === ' jt' ? (x >= 100 ? 0 : 1) : name === ' rb' ? (x < 100 && Math.abs(Math.round(x) / x - 1) > 0.004 ? 1 : 0) : v >= 100 ? 0 : v >= 1 ? 2 : 4;
     return nf(x, step > 0 ? Math.min(6, Math.max(0, Math.ceil(-Math.log10(step / unit) - 1e-6))) : plain) + name;
 }
-// Seberapa segar data satu pasar. today, lastDay = hari sejak 1970 (UTC); fetched = waktu pengambilan terbaru dari SEMUA pasar di berkas ini.
+// Seberapa segar data satu pasar. today, lastDay = hari sejak 1970 (UTC); fetched = waktu pengambilan terbaru dari SEMUA pasar di berkas ini;
+//  newest = penutupan terbaru di antara semua pasar itu; opened = hari halaman ini dibuka.
 //  'segar' = penutupan terakhirnya masih baru. 'libur' = pasar ini diam tetapi pengambilannya jalan: bursanya libur, atau pasar ini saja yang gagal.
+//   Buktinya harus ada: pasar lain sudah lebih maju, atau pengambilannya baru beberapa hari lalu.
+//  'tab' = datanya masih baik saat halaman dibuka; yang lama adalah tab-nya, jadi cukup dimuat ulang.
 //  'basi' = tidak ada pasar yang baru, atau pasar ini diam lebih lama daripada libur bursa terpanjang. Kripto tidak pernah libur.
-export const FRESH = { AGE: 4, KRIPTO: 2, HOLIDAY: 11 };
-export function freshness({ today, lastDay: last, fetched, kripto }) {
+export const FRESH = { AGE: 4, KRIPTO: 2, HOLIDAY: 11, FETCH: 3 };
+export function freshness({ today, lastDay: last, fetched, kripto, newest = null, opened = null }) {
     const age = today - last, f = wibDay(fetched);
     if (age <= (kripto ? FRESH.KRIPTO : FRESH.AGE)) return { key: 'segar', age };
-    return { key: !kripto && age <= FRESH.HOLIDAY && f != null && today - f <= FRESH.AGE ? 'libur' : 'basi', age };
+    if (!kripto && age <= FRESH.HOLIDAY && f != null && today - f <= FRESH.AGE && (newest > last || today - f <= FRESH.FETCH)) return { key: 'libur', age };
+    return { key: opened != null && opened < today && freshness({ today: opened, lastDay: last, fetched, kripto, newest }).key !== 'basi' ? 'tab' : 'basi', age };
 }
 export const p0 = (x) => pct(x, 0), p1 = (x) => pct(x, 1);
 export const share = (p) => (fin(p) ? nf(p * 100, p > 0 && p < 0.095 ? 1 : 0) + '%' : '–');

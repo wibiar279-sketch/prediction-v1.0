@@ -27,6 +27,11 @@ test('putusan ditunda selama data fee belum masuk atau gagal, untuk semua koin y
     }
     assert.match(baca(COINS[0], D({ fees: null }), { feeSt: 'muat' }).v.text, /belum masuk/);
 });
+// Pernah terlihat: CoinGecko dan CoinPaprika gagal, lalu Bitcoin tertulis "Lemah di keduanya".
+test('putusan juga ditunda selama data pasar belum masuk atau gagal', () => {
+    for (const c of COINS) { const V = baca(c, D({ mk: null })).v; assert.equal(V.k, 'data', c.sym); assert.equal(V.title, 'Belum bisa diputuskan: data pasar belum masuk'); assert.match(V.text, /CoinGecko dan CoinPaprika.*Skor sementara: /); assert.doesNotMatch(V.text, /garis batas/); }
+    assert.notEqual(baca(COINS[0], D()).v.k, 'data');
+});
 test('begitu DefiLlama menjawab, putusannya kembali ke empat kuadran, juga bila koinnya tidak ada di sana', () => {
     const k = ['cari', 'tahan', 'spek', 'lemah'];
     for (const c of COINS) for (const fees of [fee, { none: true }]) {

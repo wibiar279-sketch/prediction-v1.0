@@ -3,7 +3,8 @@
 ## 3.4.0 — 24 Des 2026
 
 Hasil pemeriksaan besar oleh sepuluh robot pemeriksa dan sepuluh robot pembantah: 74 temuan, 73 terbukti, tidak ada yang
-kritis. Daftar lengkap dan statusnya ada di `docs/QC.md`.
+kritis. Perbaikannya lalu diperiksa lagi oleh robot yang tidak ikut menulisnya; yang baru sebagian dan 24 hal baru yang mereka
+temukan dikerjakan juga. Daftar lengkap dan statusnya ada di `docs/QC.md`.
 
 ### Ditambah
 - **Tanggal data dijelaskan di halaman.** Chip di kanan atas kini berbunyi "Penutupan …", dan di bawahnya tertulis kenapa
@@ -27,11 +28,17 @@ kritis. Daftar lengkap dan statusnya ada di `docs/QC.md`.
 - "Masih turun sampai" menghitung seluruh penurunan sesudah masuk zona murah; "Lama di zona" hanya minggu di dalam zona.
 - Pengembalian modal dan dividen yang terselip di antara yang rutin dipisahkan (Reckitt, Qiagen, Thomson Reuters).
 - Tiga dividen yang tidak ada di sumber (ITMG, TOWR, MEDC) dan yang belum tercatat ditandai atau ditambahkan dengan tautan.
-- PER dan PBV yang bertentangan dengan laporannya sendiri tidak ditulis, dan alasannya disebut.
+- **Dividen khusus yang sudah diumumkan dipisahkan dari yang rutin**, dengan tautan pengumumannya: BlueScope, Suncorp, Thomson Reuters, dan
+  NEXT. Urutan "Dividen" memakai yang rutin saja.
+- PER dan PBV yang bertentangan dengan laporannya sendiri tidak ditulis, dan alasannya disebut; berlaku juga bila lompatan jumlah
+  sahamnya terjadi di tahun buku yang lebih lama.
+- "Jatuh terdalam" tidak lagi lebih dangkal daripada "dari puncak" bila puncaknya masih di rentang yang sama.
+- Kurs yang tidak bisa diperiksa silang tidak menimpa kurs lama yang sudah terperiksa, dan sebabnya ditulis di halaman.
 
 ### Diperbaiki: Kripto langsung
 - Grafik tidak lagi kehilangan candle sesudah dijeda atau putus sebentar; yang terlewat diambil ulang, juga untuk pembanding.
-- Bila data fee belum masuk atau gagal, putusannya "Belum bisa diputuskan", bukan "Lemah di keduanya"; di Peta lingkarannya
+- Sesudah sambungan putus, grafik kembali ke aliran langsung; sebelumnya ia tetap memakai tanya berkala sampai halaman dimuat ulang.
+- Bila data fee atau data pasar belum masuk atau gagal, putusannya "Belum bisa diputuskan", bukan "Lemah di keduanya"; di Peta lingkarannya
   putus-putus. Koin yang datanya kurang tidak digambar, dan jumlahnya ditulis.
 - **Aturan jual dan ajakan membeli bertahap dihapus**, karena bertentangan dengan aturan tanpa anjuran. Penggantinya catatan
   sejarah penurunan Bitcoin yang dihitung dari harga mingguan, dan "Syarat gugur" yang Anda tulis sendiri di tab Catatan.
@@ -46,11 +53,18 @@ kritis. Daftar lengkap dan statusnya ada di `docs/QC.md`.
 - Agen: anjuran, target harga, dan hal pribadi disaring kode; butir tanpa tanggal dan alasan tanpa sumber dibuang; transaksi
   yang hanya diberitakan media ditandai "menurut media". Bila saldo API habis di tengah jalan, yang sudah jadi tetap tersimpan.
 - PR yang digabung selagi data diambil tidak lagi membuat hasil pengambilan itu hilang.
+- Agen: tuduhan perdagangan orang dalam atau manipulasi hanya diterima dari bursa atau regulator; jumlah butir yang dibuang ditulis di
+  catatannya, dan tanggalnya memakai hari WIB.
+- Pasar yang diam selagi pasar lain maju menulis umurnya ("10 hari lalu"), dan titik "Data otomatis" tidak hijau. Tab yang lama terbuka
+  meminta dimuat ulang, bukan menuduh pembaruannya berhenti.
+- Tabel di rincian saham muat di layar 360 dan 390 piksel dan di jendela laptop 1100 piksel, tanpa kolom yang hilang di tepi kanan.
+- Kolom "Dividen 12 bln" di daftar menjadi "Dividen setahun", karena pada enam saham isinya satu putaran terakhir.
 - Ponsel: daftar saham tidak terpotong, angka grafik tetap tampil sesudah diketuk, tab yang aktif tidak keluar layar.
 - Sumbu grafik tidak lagi memuat angka kembar atau hanya satu angka.
 
 ### Belum diuji
 - Penambalan candle dan sambung ulang baru diuji dengan Binance dan CoinGecko tiruan; agen dengan API tiruan.
+- Saringan anjuran agen sesudah polanya ditambah belum diuji buta lagi. Sebelum itu 20 dari 30 anjuran karangan lolos.
 
 ## 3.3.0 — 24 Des 2026
 

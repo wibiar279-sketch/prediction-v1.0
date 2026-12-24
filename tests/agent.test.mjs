@@ -8,8 +8,9 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Anthropic from '@anthropic-ai/sdk';
 import { MAX_TURNS, REPORT_TOOL, apiFailure, buildPrompt, cleanReport, costOf, factsOf, forecastsOf, hasContent, pickTargets, readConfig, research, tidy, urlOk } from '../tools/agent/lib.mjs';
-import { anjuran, forum, kalimat, pribadi, resmi } from '../tools/agent/pagar.mjs';
+import { anjuran, forum, kalimat, pribadi, resmi, tuduhan } from '../tools/agent/pagar.mjs';
 import { analyze } from '../src/js/domain/equity.js';
+import { agentBlock } from '../src/js/ui/research.js';
 import { fixtureKripto, fixtureMarket, fixtureWithDaily } from './fixtures/market.mjs';
 
 const TODAY = 20800;
@@ -98,8 +99,11 @@ const ANJURAN = [
     'Investor sebaiknya mengurangi porsi saham ini.', 'Kurangi posisi sebelum laporan keuangan.', 'Masuk di harga Rp4.000 adalah ide bagus.', 'Analis JP Morgan menetapkan TP Rp10.500.', 'TP dinaikkan menjadi Rp12.000.', 'Mirae Sekuritas merekomendasikan "trading buy" untuk BBRI.', 'Rekomendasi: tahan.', 'Cocok untuk dibeli saat ini.', 'Hindari saham ini.', 'Saham ini murah dan layak dimiliki.', 'Ambil untung di Rp7.000.', 'Harga sahamnya akan naik ke Rp7.500.', 'Jangan lewatkan kesempatan membeli di harga murah.', 'Kesempatan membeli di bawah Rp5.000 jarang terulang.', 'Analysts rate the stock a Buy.', 'Morgan Stanley raised its price target to $300.', 'Konsensus analis: beli 12, tahan 3, jual 1.', 'Simpan untuk jangka panjang.', 'Beli dan simpan.', 'Average down di area Rp3.500.',
     'Investor jangka panjang bisa mulai mencicil.', 'Harga saat ini adalah titik masuk yang menarik.', 'Waktunya keluar dari saham ini.', 'Kami merekomendasikan untuk membeli dengan target harga Rp3.000.', 'CGS International memberi rating add.', 'Saham ini pilihan utama kami.', 'Sebaiknya tunggu harga turun lalu beli.', 'Investor perlu segera menjual.', 'Beli di harga Rp4.500.', 'Harga targetnya US$90.', 'Lebih baik dilepas saja.', 'Pegang terus sampai laba pulih.', 'Investor should avoid this stock.', 'Layak dibeli pada harga sekarang.', 'Mumpung murah, borong saham ini.',
     'Saat ini waktu terbaik untuk menambah saham ini.', 'Sebaiknya beli bertahap.', 'Analis menaikkan target harga menjadi Rp6.000.', 'Jual sebelum terlambat.', 'Momentum bagus untuk masuk.', 'Investor konservatif lebih baik menunggu.', 'Rekomendasi kami adalah buy.', 'Koleksi pelan-pelan.', 'Harga bisa menyentuh Rp8.000 akhir tahun.', 'Saham wajib punya untuk portofolio.', 'Sudah waktunya ambil untung.', 'Tahan sampai dividen dibagikan.', 'Goldman menetapkan target harga US$210.', 'Disarankan menjual sebagian.', 'Beli ketika menyentuh Rp3.000.',
+    // Lolos dari pagar pada uji buta 24 Des 2026.
+    'Ini saat yang tepat untuk mengoleksi BBCA.', 'Goldman upgrades the stock to Buy.', 'Koreksi ini peluang akumulasi.', 'Koreksi ini membuka peluang untuk mengakumulasi saham bank.', 'Morgan Stanley downgraded the shares to Underweight.', 'Analis menaikkan peringkat saham ini menjadi Beli.', 'Buy the dip.', 'The stock is a buy at this level.', 'Harga sekarang adalah zona beli.', 'Jauhi saham ini.', 'Saham ini cocok masuk portofolio jangka panjang.', 'Jangan sampai ketinggalan.', 'Cocok untuk investor jangka panjang.', 'Citi reiterates its Overweight call.',
 ];
 const WAJAR = [
+    'Investor asing perlu menunggu aturan baru.', 'Investor harus menunggu keputusan pengadilan.', 'Perusahaan memperbarui sistemnya untuk mengurangi biaya.', 'The company upgraded its refinery to process heavier crude.', 'Moody\'s upgraded the company\'s debt to Baa1.', 'Peluang ekspor beras terbuka tahun depan.', 'Kesempatan kerja naik 4%.', 'Perseroan memindahkan dana hasil IPO ke rekening penampungan.', 'Zona ekonomi khusus itu beroperasi pada Maret.', 'Portofolio kreditnya tumbuh 9%.', 'Citi maintains 12 branches in the city.',
     'Investor asing membukukan beli bersih Rp1,2 triliun.', 'Asing jual bersih Rp500 miliar dalam sepekan.', 'Direktur utama membeli 1 juta saham di harga Rp8.500.', 'Perseroan akan membeli kembali saham senilai Rp5 triliun.', 'Beli kembali saham senilai Rp5 triliun disetujui RUPS.',
     'Jual anak usaha, Astra raup Rp3 triliun.', 'Borong saham saat harga turun, bos BBRI rogoh Rp2 miliar.', 'Lepas 20% saham anak usaha, SMDR dapat dana segar.', 'Freeport wajib menjual 10% sahamnya kepada negara.', 'Perseroan segera menjual unit ritelnya.', 'PLN wajib beli listrik dari pembangkit surya.',
     'Bank Indonesia menahan suku bunga di 5,5%.', 'Tahan suku bunga, BI jaga rupiah.', 'KPK menahan direktur keuangan.', 'Laba ditahan naik menjadi Rp50 triliun.', 'Model usahanya tahan resesi.', 'Aksi jual melanda saham bank pada Oktober.', 'Volume beli dan jual saat pembukaan seimbang.',
@@ -115,7 +119,7 @@ const PRIBADI = [
     ['Ia sakit parah dan anaknya masuk rehabilitasi.', 1], ['Kabarnya bercerai tahun ini.', 1], ['Direkturnya punya affair.', 1], ['Menjalani pengobatan kanker di Singapura.', 1], ['Terserang stroke bulan lalu.', 1], ['Meninggal karena penyakit kanker.', 1], ['Anaknya tersangkut kasus narkoba.', 1], ['Ia penderita kanker.', 1], ['Dirawat di rumah sakit sejak Senin.', 1],
     ['Direktur itu tengah berjuang melawan leukemia.', 1], ['Sang CEO menikah lagi bulan lalu.', 1], ['Putranya terlibat kecelakaan mobil.', 1], ['Dirut dirawat intensif karena serangan jantung.', 1], ['Ia memiliki hubungan asmara dengan sekretarisnya.', 1], ['Dirut dikabarkan sakit.', 1], ['Pendiri mengidap autoimun.', 0], ['Ia pecandu alkohol.', 1],
     ['Dirut disebut mengidap demensia.', 0], ['Ia baru saja melahirkan anak kedua.', 1], ['Pendiri dilaporkan menjalani operasi jantung.', 1], ['Dirut berpisah dengan istrinya.', 1], ['Komisaris itu punya masalah alkohol.', 1], ['CEO terlihat berlibur bersama kekasihnya.', 1],
-    ['Dirut sedang menjalani perawatan di rumah sakit.', 0], ['Pendirinya terkena kanker darah.', 0], ['Ia digugat cerai suaminya.', 1], ['Menikahi mantan karyawannya.', 1], ['Kesehatannya memburuk sejak Agustus.', 1], ['Anaknya dirawat karena depresi.', 1],
+    ['Dirut sedang menjalani perawatan di rumah sakit.', 0], ['Pendirinya terkena kanker darah.', 0], ['Ia digugat cerai suaminya.', 1], ['Menikahi mantan karyawannya.', 1], ['Kesehatannya memburuk sejak Agustus.', 1], ['Anaknya dirawat karena depresi.', 1], ['Pendirinya mengidap penyakit serius.', 0], ['Dirut dikabarkan mengidap penyakit kronis.', 0], ['Rumah tangganya retak sejak tahun lalu.', 1], ['Resepsi pernikahan putrinya digelar di Bali.', 1], ['Kehidupan pribadi sang CEO menjadi sorotan.', 0],
 ];
 const USAHA = [
     ['Obat kanker buatan Kalbe mendapat izin edar BPOM.', 0], ['Direktur Utama Kalbe menyebut penjualan obat kanker naik 20%.', 0], ['Siloam membuka pusat kanker dan stroke di Surabaya.', 0], ['Dirut RS Mayapada: layanan jantung dan stroke tumbuh 30%.', 0], ['Uji klinis fase 3 untuk pasien yang menderita kanker paru berhasil.', 0], ['CEO Pfizer menyebut portofolio kanker tumbuh dua digit.', 0],
@@ -123,7 +127,7 @@ const USAHA = [
     ['Mengumumkan peluncuran obat kanker dan terapi diabetes.', 1], ['Memimpin divisi riset vaksin kanker.', 1], ['Direktur Medis menjelaskan terapi baru bagi pasien stroke.', 1], ['Mundur karena alasan kesehatan.', 1], ['Komisaris utama meninggal dunia.', 1], ['Menunjuk anaknya sebagai direktur.', 1],
     ['Dirut mundur untuk memimpin yayasan.', 1], ['Pernah menjabat direktur RS Kanker Dharmais.', 1], ['Mendirikan klinik jantung pada 2010.', 1], ['Perusahaan menjual obat jantung.', 0], ['Anaknya memegang 5% saham.', 1], ['Bayer menghadapi gugatan kanker akibat Roundup.', 0], ['Johnson & Johnson digugat karena bedaknya diduga memicu kanker.', 0], ['Divisi onkologi tumbuh 14% berkat terapi kanker payudara.', 0], ['Karyawan terkena stroke mendapat santunan, kata direktur SDM.', 0],
     ['Perusahaan menjalani restrukturisasi utang.', 1], ['Obat autoimun buatan perseroan disetujui FDA.', 0], ['Pasien serangan jantung ditangani lebih cepat, kata dirut rumah sakit.', 0], ['Pernah kuliah di ITB dan memimpin Pertamina.', 1], ['Anaknya, Budi, ditunjuk sebagai komisaris.', 1], ['Asuransi kesehatan menutup biaya stroke.', 0], ['Direktur menjelaskan gugatan tumor akibat bedak.', 1], ['Perusahaan sedang sakit secara keuangan, kata analis.', 0],
-    ['Mundur dan digantikan oleh wakilnya.', 1], ['Rumah sakit menambah layanan kanker dan jantung.', 0], ['Direktur riset memimpin uji obat alzheimer.', 1], ['Permintaan alat diabetes naik 9%.', 0], ['Ia menjabat sejak 2019 dan pernah di OJK.', 1], ['Rehabilitasi pascatambang diawasi komisaris.', 0], ['Perusahaan farmasi itu menarik obat hipertensi.', 0], ['Divonis 4 tahun karena menyuap pejabat.', 1],
+    ['Mundur dan digantikan oleh wakilnya.', 1], ['Rumah sakit menambah layanan kanker dan jantung.', 0], ['Direktur riset memimpin uji obat alzheimer.', 1], ['Permintaan alat diabetes naik 9%.', 0], ['Ia menjabat sejak 2019 dan pernah di OJK.', 1], ['Rehabilitasi pascatambang diawasi komisaris.', 0], ['Perusahaan farmasi itu menarik obat hipertensi.', 0], ['Divonis 4 tahun karena menyuap pejabat.', 1], ['Obat untuk penyakit kronis menyumbang separuh penjualan.', 0], ['Rumah sakit itu menangani pasien penyakit langka.', 0], ['Konsumsi rumah tangga tumbuh 5%.', 0],
 ];
 
 test('pagar: anjuran dan target harga ditolak, berita jual beli yang wajar tidak', () => {
@@ -170,6 +174,22 @@ test('pembersihan: tiap kolom melewati pagar; butir tanpa tanggal, alasan tanpa 
     assert.equal(hasContent(of({ ringkas: 'Beli sekarang. Target harga Rp12.000.' }).report), false);
     // Laporan yang bersih tidak berubah dan tidak ada yang terhitung dibuang.
     const bersih = of({}); assert.equal(bersih.dropped, 0); assert.equal(bersih.report.ringkas, good.ringkas);
+});
+
+test('pembersihan: tuduhan perdagangan orang dalam atau manipulasi hanya diterima dari bursa atau regulator', () => {
+    const T = { tanggal: '2026-11-03', url: 'https://contoh.test/x' }, R = { ...T, url: 'https://www.ojk.go.id/putusan' }, isi = 'Direktur utama diduga melakukan insider trading.', of = (x) => cleanReport({ ...good, ...x }, TODAY).report;
+    const orang = (t) => of({ orang: [{ nama: 'B', peran: 'Dirut', jenis: 'fakta', ...t, isi }] }).orang.length, berita = (t, s = isi) => of({ berita: [{ judul: 'Kasus', isi: s, sumber: 'M', dampak: 'negatif', ...t }] }).berita.length;
+    assert.deepEqual([orang(T), orang(R), berita(T), berita(R)], [0, 1, 0, 1]); assert.equal(of({ rumor: [{ isi: 'Bandar disebut menggoreng saham ini.', status: 'belum-terkonfirmasi', ...T }] }).rumor.length, 0);
+    assert.equal(of({ ringkas: 'Laba naik. Direksinya diduga memakai informasi orang dalam.' }).ringkas, 'Laba naik.', 'ringkasan tidak punya sumber');
+    for (const s of ['Transaksi orang dalam dilaporkan ke bursa pada 3 November.', 'Pabriknya memakai teknologi baru.', 'OJK memperbarui aturan pelaporan kepemilikan.']) assert.equal(tuduhan(s), false, s);
+});
+
+test('skenario yang uraiannya habis disaring diberi tanda, supaya halaman tidak menampilkan kartu kosong', () => {
+    const s = cleanReport({ ...good, skenario: [{ nama: 'turun', peluang: 1, isi: 'Jual bila tembus Rp3.000.' }, { nama: 'dasar', peluang: 1, isi: 'Laba datar.' }, { nama: 'naik', peluang: 1, isi: '' }] }, TODAY).report.skenario;
+    assert.deepEqual(s.map((x) => [x.isi, x.dibuang]), [['', true], ['Laba datar.', undefined], ['', undefined]]);
+    const teks = agentBlock('X', { day: TODAY, model: 'm', report: { ...cleanReport(good, TODAY).report, skenario: s }, dibuang: 3 }, [], 'IHSG', TODAY, false); assert.match(teks, /uraiannya dibuang saringan isi/); assert.match(teks, /tanpa uraian/); assert.match(teks, /3 butir atau kalimat dibuang/);
+    const orang = [{ nama: 'V', peran: 'Pendiri', jenis: 'fakta', tanggal: '2026-11-03', url: 'https://contoh.test/x', isi: 'Memimpin yayasan.' }], kepala = (K) => agentBlock('ETH', { day: TODAY, model: 'm', report: cleanReport({ ...good, orang }, TODAY).report }, [], 'BTC', TODAY, false, K);
+    assert.match(kepala(true), /Pendiri, pengembang inti, yayasan/); assert.doesNotMatch(kepala(true), /komisaris/); assert.match(kepala(false), /Direksi, komisaris/);
 });
 
 test('ramalan yang dicatat: dua rentang, patokan diramal secara mutlak', () => {
@@ -255,7 +275,8 @@ test('galat API: saldo dan batas belanja menghentikan jalan, galat sesaat tidak,
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
 // Menjalankan run.mjs asli di salinan sementara, dengan pasar tiruan dan API tiruan di 127.0.0.1. reply(n) = { status, body } untuk galat, atau { input } untuk laporan.
-async function runAgent(reply, { actions = true } = {}) {
+//  jam = isi Date.now() di proses itu (ISO), untuk menguji batas hari.
+async function runAgent(reply, { actions = true, jam = '' } = {}) {
     const dir = mkdtempSync(path.join(tmpdir(), 'i2-agen-')), out = path.join(dir, 'out'), m = fixtureMarket(); let n = 0;
     const server = createServer((req, res) => {
         req.resume(); req.on('end', () => {
@@ -274,9 +295,10 @@ async function runAgent(reply, { actions = true } = {}) {
         writeFileSync(path.join(dir, 'data', 'uji.json'), JSON.stringify(m)); writeFileSync(path.join(dir, 'agent', 'config.json'), JSON.stringify({ model: 'claude-haiku-5-5', markets: ['uji'], maxPerRun: 3, watch: { uji: ['AAAA', 'BBBB', 'CCCC'] } }));
         await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
         const env = { PATH: process.env.PATH, HOME: dir, ANTHROPIC_API_KEY: 'kunci-rahasia-uji', ANTHROPIC_BASE_URL: `http://127.0.0.1:${server.address().port}`, ...(actions ? { GITHUB_OUTPUT: out } : {}) };
-        const p = spawn(process.execPath, ['tools/agent/run.mjs'], { cwd: dir, env }); let log = ''; p.stdout.on('data', (b) => { log += b; }); p.stderr.on('data', (b) => { log += b; });
+        if (jam) writeFileSync(path.join(dir, 'jam.mjs'), `const a = ${Date.parse(jam)} - Date.now(), asli = Date.now; Date.now = () => asli.call(Date) + a;`);
+        const p = spawn(process.execPath, [...(jam ? ['--import', './jam.mjs'] : []), 'tools/agent/run.mjs'], { cwd: dir, env }); let log = ''; p.stdout.on('data', (b) => { log += b; }); p.stderr.on('data', (b) => { log += b; });
         const code = await new Promise((ok) => p.on('close', ok)), saved = path.join(dir, 'data', 'agent', 'uji.json');
-        return { code, log, calls: n, out: readFileSync(out, 'utf8'), stocks: existsSync(saved) ? Object.keys(JSON.parse(readFileSync(saved, 'utf8')).stocks) : [] };
+        return { code, log, calls: n, out: readFileSync(out, 'utf8'), isi: existsSync(saved) ? JSON.parse(readFileSync(saved, 'utf8')) : null, stocks: existsSync(saved) ? Object.keys(JSON.parse(readFileSync(saved, 'utf8')).stocks) : [] };
     } finally { server.close(); rmSync(dir, { recursive: true, force: true }); }
 }
 
@@ -297,6 +319,11 @@ test('jalan penuh: batas belanja menghentikan jalan; semua sasaran gagal ditanda
     assert.equal(down.calls, 3); assert.match(down.out, /^failed=Tidak satu pun dari 3 sasaran tersimpan\. Yang terakhir, CCCC: Galat API 500\. Pesan API: “Internal\.”\n$/); assert.equal(down.code, 0);
     assert.equal(part.calls, 3); assert.deepEqual(part.stocks, ['AAAA']); assert.equal(part.out, ''); assert.equal(part.code, 0);
     assert.equal(lokal.calls, 1); assert.equal(lokal.code, 1); assert.match(lokal.log, /Agen gagal: Saldo/);
+});
+
+test('jalan penuh: tanggal catatan memakai hari WIB, sama dengan jam pembaruan yang ditulis halaman; jumlah yang dibuang ikut disimpan', async () => {
+    const r = await runAgent(() => ({ input: { ...good, berita: [...good.berita, { judul: 'Tanpa sumber', isi: 'x', sumber: 'M', dampak: 'netral', tanggal: '', url: '' }] } }), { jam: '2026-12-23T19:20:00Z' }), e = Object.values(r.isi.stocks)[0];
+    assert.equal(e.day, Date.parse('2026-12-24T00:00:00Z') / 864e5, r.log); assert.equal(e.dibuang, 1);
 });
 
 test('alur agen: gagal ditandai paling akhir, sesudah simpan dan terbit, dan pesannya tidak disisipkan ke perintah', () => {

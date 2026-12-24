@@ -26,7 +26,7 @@ const note = async (line) => { console.log(line); if (process.env.GITHUB_STEP_SU
 const cfg = readConfig(await json('agent', 'config.json'));
 if (/^\d+$/.test(process.env.AGENT_MAX || '')) cfg.maxPerRun = Math.min(cfg.maxPerRun, Number(process.env.AGENT_MAX));
 const only = (process.env.AGENT_ONLY || '').split(',').map((s) => s.trim()).filter((s) => /^[a-z0-9-]+:[A-Za-z0-9.&-]+$/.test(s)).map((s) => { const [market, code] = s.split(':'); return { market, code }; });
-const ids = [...new Set([...cfg.markets, ...only.map((t) => t.market)])], today = Math.floor(Date.now() / 864e5);
+const ids = [...new Set([...cfg.markets, ...only.map((t) => t.market)])], today = Math.floor((Date.now() + 7 * 36e5) / 864e5);   // hari menurut WIB, sama dengan tanggal yang ditulis halaman
 const markets = (await Promise.all(ids.map((id) => json('data', id + '.json')))).filter((m) => m && m.v === 1 && Array.isArray(m.stocks));
 const byId = new Map(markets.map((m) => [m.market, m]));
 if (!markets.length) { await note('Agen: tidak ada data pasar untuk ' + ids.join(', ') + '. Tidak ada yang dikerjakan.'); process.exit(0); }
@@ -62,7 +62,7 @@ for (const t of targets) {
         if (!res.ok) { failed++; last = `${t.code}: ${res.why}`; await note(`- ${t.market}:${t.code}: tidak tersimpan (${res.why}).`); continue; }
         const { report, dropped } = cleanReport(res.raw, today);
         if (!hasContent(report)) { failed++; last = `${t.code}: tidak ada butir bersumber atau ringkasan yang lolos saringan`; await note(`- ${t.market}:${t.code}: tidak tersimpan (tidak ada butir bersumber atau ringkasan yang lolos saringan; ${dropped} butir dibuang).`); continue; }
-        state[t.market].stocks[t.code] = { day: today, model: res.model, report };
+        state[t.market].stocks[t.code] = { day: today, model: res.model, report, ...(dropped ? { dibuang: dropped } : {}) };
         state[t.market].updatedAt = new Date().toISOString(); state[t.market].model = res.model; fresh.push(...forecastsOf(t.market, st, report)); ok++;
         await save(file('data', 'agent', t.market + '.json'), state[t.market]);
         if (fresh.length) await save(file('data', 'agent', 'log.json'), addForecasts(log, fresh));

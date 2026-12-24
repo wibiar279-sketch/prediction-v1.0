@@ -9,20 +9,23 @@
 //  Ambang umur sengaja longgar: libur Lebaran menutup bursa Jakarta delapan hari, dan alarm yang sering palsu akhirnya diabaikan.
 // ====================================================================
 import { dividends } from '../../src/js/domain/dividend.js';
-import { doubtful } from '../../src/js/domain/equity.js';
-import { FN } from '../../src/js/domain/fundamental.js';
+import { doubtful, median } from '../../src/js/domain/equity.js';
+import { fundamentals, shareLeap } from '../../src/js/domain/fundamental.js';
+import { forPage, withFund } from '../../build.mjs';
 import { JUMP } from '../market/lib.mjs';
 import { RP, daysTxt } from '../market/repair.mjs';
 
 export const QC = {
-    UMUR: 5, UMUR_MAKS: 10, UMUR_KRIPTO: 3,   // hari sejak penutupan terakhir
+    UMUR: 5, UMUR_MAKS: 11, UMUR_KRIPTO: 3,   // hari sejak penutupan terakhir (11 = sama dengan batas halaman, FRESH.HOLIDAY)
     TERTINGGAL: 5,                            // saham yang penutupannya sekian hari lebih tua daripada indeksnya
     LUBANG: 14,                               // hari kosong dicari dalam sekian hari terakhir
     LENGKAP: 0.8,                             // di bawah ini pasarnya dianggap gagal
+    TETANGGA: 0.6,                            // hari kerja yang kosong di satu pasar padahal ada di sekian bagian pasar lain: libur, atau hilang
     DATAR: RP.FLAT_FLAG, DATAR_KINI: 6,       // minggu dengan harga sama persis: di riwayat (harusnya sudah bertanda), dan yang masih berlangsung sekarang
     GERAK: { saham: 0.35, kripto: 0.5 }, GERAK_HARI: 10,   // gerak sehari yang perlu dilihat, dalam sekian hari bursa terakhir
-    KURS: 0.025, KURS_TUA: 7,                 // selisih dari kurs silang, dan umur kurs (hari)
+    KURS: 0.012, KURS_HARI: 0.003, KURS_TUA: 7, // selisih dari kurs silang, tambahannya per hari beda tanggal, dan umur kurs (hari)
     LAPORAN: 14,                              // umur laporan keuangan; pengambilnya menyegarkan kira-kira tiap 6 hari
+    PER: [5, 60],                             // nilai tengah PER satu pasar di luar ini = satuan labanya salah, bukan pasarnya murah atau mahal
     EKUITAS: 0.2,                             // ekuitas tersisa kurang dari seperlima padahal tahunnya untung (yang negatif tidak ikut: itu biasanya pembelian kembali saham)
 };
 const URUT = ['lulus', 'catatan', 'awas', 'gagal'], yearOf = (day) => new Date(day * 864e5).getUTCFullYear(), pct = (x) => (x > 0 ? '+' : '−') + Math.abs(x * 100).toFixed(0) + '%';
@@ -43,19 +46,27 @@ export function indeks(list) {
 }
 // Hari bursa yang kosong: yang diakui pengambil data sendiri (g), ditambah yang terlihat dari seri lain di pasar yang sama.
 // Hari dihitung sebagai hari bursa bila sedikitnya RP.PEERS seri punya penutupannya: 22 Des 2026 kosong di 68 dari 73 seri Kanada, jadi mayoritas
-//  bukan ukuran yang aman.
+//  bukan ukuran yang aman. Hari yang hilang dari SEMUA seri satu pasar tidak terlihat dari dalam pasarnya sendiri (USA, 22 Des 2026: 0 dari 103):
+//  dibandingkan dengan pasar lain, dan ditulis sebagai catatan karena biasanya memang hari libur bursa itu.
 export function lubang(list) {
-    const out = [];
+    const out = [], sepi = [], bursa = list.filter((d) => !kripto(d)), punya = new Map(bursa.map((d) => [d, new Set(seri(d).flatMap(hari))]));
     for (const d of list) {
         const all = seri(d).filter((s) => s.d), n = new Map(), miss = new Map(), from = d.lastDay - QC.LUBANG; all.forEach((s) => hari(s).forEach((x) => n.set(x, (n.get(x) || 0) + 1)));
         const cal = [...n.entries()].filter(([x, k]) => x > from && (k >= RP.PEERS || k > all.length / 2)).map(([x]) => x);
         for (const s of all) { const own = new Set(hari(s)), first = s.d.t0; for (const x of new Set([...(s.g || []).filter((x) => x > from), ...cal.filter((x) => x > first && x < s.d.t1 && !own.has(x))])) miss.set(x, (miss.get(x) || 0) + 1); }
-        for (const [x, k] of [...miss.entries()].sort((a, b) => a[0] - b[0])) out.push({ k, t: `${d.short}, ${daysTxt([x])}: kosong di ${k} dari ${all.length} seri` });
+        for (const [x, k] of [...miss.entries()].sort((a, b) => a[0] - b[0])) out.push(`${d.short}, ${daysTxt([x])}: kosong di ${k} dari ${all.length} seri`);
+        for (let x = from + 1; x < d.lastDay; x++) {
+            if ((n.get(x) || 0) || miss.has(x)) continue;
+            if (kripto(d)) { out.push(`${d.short}, ${daysTxt([x])}: tidak ada di seri mana pun, padahal kripto tidak pernah libur`); continue; }
+            const lain = bursa.filter((q) => q !== d && q.lastDay >= x), ada = lain.filter((q) => punya.get(q).has(x)).length;
+            if (lain.length >= 3 && ada >= lain.length * QC.TETANGGA) sepi.push(`${d.short}, ${daysTxt([x])}: tidak ada di seri mana pun, padahal ${ada} dari ${lain.length} pasar lain buka; libur bursa, atau hilang di sumbernya`);
+        }
     }
-    return hasil('lubang', `Hari bursa kosong, ${QC.LUBANG} hari terakhir`, out.length ? 'awas' : 'lulus', out.length ? `${out.length} hari bolong` : 'tidak ada hari yang hilang', out.map((x) => x.t));
+    return hasil('lubang', `Hari bursa kosong, ${QC.LUBANG} hari terakhir`, out.length ? 'awas' : sepi.length ? 'catatan' : 'lulus', out.length ? `${out.length} hari bolong` : sepi.length ? `${sepi.length} hari tanpa penutupan di satu pasar; cocokkan dengan kalender libur bursanya` : 'tidak ada hari yang hilang', [...out, ...sepi]);
 }
 export function lengkap(list, profil) {
-    const kurang = [], parah = [];
+    // Mulai dari daftar pasar yang SEHARUSNYA ada: berkas data yang lenyap tidak akan pernah muncul di `list`.
+    const ada = new Set(list.map((d) => d.market)), lenyap = Object.keys(profil).filter((id) => profil[id] && !ada.has(id)).map((id) => profil[id].short || id), kurang = lenyap.map((x) => `${x}: berkas datanya tidak ada`), parah = [...lenyap];
     for (const d of list) {
         const want = profil[d.market] ? profil[d.market].tickers.map((t) => t.code) : [], have = new Set(d.stocks.map((s) => s.code)), hilang = want.filter((c) => !have.has(c)), lama = (d.failed || []).filter((f) => f.lama).map((f) => f.code);
         if (hilang.length) kurang.push(`${d.short}: tidak ada data ${hilang.join(', ')}`); if (lama.length) kurang.push(`${d.short}: gagal diambil, memakai data sebelumnya: ${lama.join(', ')}`);
@@ -74,6 +85,12 @@ export function bentuk(list) {
         if (s.w0 + c.length - 1 !== Math.floor((end + 3) / 7)) say('deret mingguan tidak berakhir di minggu data terakhir');
         if (s.d) {
             if (s.d.c.some((x) => !(x > 0)) || (t.length && (t.length !== s.d.c.length || t.some((x, i) => i && x <= t[i - 1])))) say('deret harian rusak'); else if (!near(s.d.c[s.d.c.length - 1], s.last) || s.d.t1 !== end) say('deret harian tidak berakhir di harga terakhir');
+        }
+        if (s.tk && s.d && t.length === s.d.c.length) {
+            // Hasil 1 dan 3 bulan dihitung ulang dari ekor hariannya; RSI dan rata-ratanya cukup masuk akal.
+            const h = (n) => { let i = t.length - 1; while (i >= 0 && t[i] > end - n) i--; return i >= 0 && end - n - t[i] <= 14 ? s.last / s.d.c[i] - 1 : null; };
+            for (const [k, n] of [['r21', 30], ['r63', 91]]) { const x = h(n); if (x != null && s.tk[k] != null && Math.abs(x - s.tk[k]) > 0.005 * (1 + Math.abs(x))) say(`hasil ${n} harinya tertulis ${pct(s.tk[k])}, dari deret hariannya ${pct(x)}`); }
+            if (!(s.tk.rsi >= 0 && s.tk.rsi <= 100) || ['ma20', 'ma50', 'ma200'].some((k) => s.tk[k] != null && !(s.tk[k] > 0))) say('angka teknikalnya di luar yang mungkin');
         }
         if (s.hi52 != null && (s.last > s.hi52 * 1.002 || s.last < s.lo52 * 0.998)) say('harga terakhir di luar rentang 52 minggunya');
         if (s.pk && s.pk[1] < s.last * 0.998) say('puncaknya lebih rendah daripada harga terakhir');
@@ -108,29 +125,32 @@ export function kurs(list, fund, today) {
         if (d.currency === 'IDR') continue; if (!d.idr || !(d.idr.rate > 0)) { out.push(`${d.short}: tidak punya kurs rupiah`); continue; }
         if (today - d.idr.day > QC.KURS_TUA) out.push(`${d.short}: kursnya dari ${daysTxt([d.idr.day])}`);
         const fx = fund[d.market] && fund[d.market].fx && fund[d.market].fx.USD; if (!ref || !fx || !(fx.rate > 0) || d.currency === 'USD') continue;
-        const k = d.currency === 'GBX' ? 0.01 : 1, x = ref.rate / fx.rate * k, gap = d.idr.rate / x - 1; n++; if (Math.abs(gap) > QC.KURS) out.push(`${d.short}: ${d.idr.rate} rupiah, kurs silangnya ${x.toPrecision(5)} (selisih ${(gap * 100).toFixed(1)}%)`);
+        const k = d.currency === 'GBX' ? 0.01 : 1, x = ref.rate / fx.rate * k, gap = d.idr.rate / x - 1, beda = Math.max(...[d.idr.day, ref.day, fx.day].filter((v) => v > 0)) - Math.min(...[d.idr.day, ref.day, fx.day].filter((v) => v > 0)); n++; if (Math.abs(gap) > QC.KURS + QC.KURS_HARI * beda) out.push(`${d.short}: ${d.idr.rate} rupiah, kurs silangnya ${x.toPrecision(5)} (selisih ${(gap * 100).toFixed(1)}%)`);
     }
     return hasil('kurs', 'Kurs rupiah', out.length ? 'awas' : 'lulus', out.length ? `${out.length} kurs perlu dilihat` : `${n} kurs cocok dengan kurs silangnya`, out);
 }
 export function dividen(list) {
-    const luput = [], lama = []; let n = 0, besar = 0;
-    for (const d of list) if (!kripto(d)) for (const s of d.stocks) { const q = dividends(s, d.lastDay); if (q.last) n++; besar += q.round.odd.length; if (q.miss) luput.push(`${s.code} (${d.short}): ${daysTxt([q.miss.day])}, ${q.miss.amt}`); if (q.unadj != null) lama.push(`${s.code} (${d.short}): nominal sebelum ${daysTxt([q.unadj])} tampaknya belum disesuaikan`); }
-    return hasil('dividen', 'Dividen yang tahun ini belum tercatat', luput.length || lama.length ? 'catatan' : 'lulus', luput.length ? `${luput.length} dari ${n} pembagi dividen; pastikan di pengumuman emiten. ${besar} pembagian dalam setahun terakhir bertanda khusus` : 'tidak ada', [...luput, ...lama]);
+    const luput = [], lama = [], naik = []; let n = 0, besar = 0;
+    for (const d of list) if (!kripto(d)) for (const s of d.stocks) { const q = dividends(s, d.lastDay); if (q.last) n++; besar += q.round.odd.length; if (q.miss) luput.push(`${s.code} (${d.short}): ${daysTxt([q.miss.day])}, ${q.miss.amt}`); if (q.unadj != null) lama.push(`${s.code} (${d.short}): nominal sebelum ${daysTxt([q.unadj])} tampaknya belum disesuaikan`); if (q.jump) naik.push(`${s.code} (${d.short}): jumlah rutin 12 bulan ${q.jump.x.toFixed(1)}× tahun sebelumnya; ada dividen khusus yang tidak bertanda?`); }
+    return hasil('dividen', 'Dividen yang belum tercatat atau melompat', luput.length || lama.length || naik.length ? 'catatan' : 'lulus', luput.length || lama.length || naik.length ? `${luput.length} dari ${n} pembagi dividen belum mengulang pembagian tahun lalu, ${naik.length} melompat lebih dari dua kali; pastikan di pengumuman emiten. ${besar} pembagian dalam setahun terakhir bertanda khusus` : 'tidak ada yang perlu dilihat', [...luput, ...naik, ...lama]);
 }
 export function laporan(list, fund, today) {
-    const tua = [], aneh = [], ragu = [];
+    const tua = [], aneh = [], ragu = [], kurang = [];
     for (const d of list) {
         if (kripto(d)) continue; const f = fund[d.market]; if (!f) { tua.push(`${d.short}: tidak ada laporan keuangan`); continue; }
         const n = today - Math.floor(Date.parse(f.fetchedAt) / 864e5); if (!(n <= QC.LAPORAN)) tua.push(`${d.short}: diambil ${String(f.fetchedAt).slice(0, 10)}`);
+        const punya = d.stocks.filter((s) => f.stocks[s.code]), per = median(punya.map((s) => fundamentals(f.stocks[s.code], s, { scale: d.currency === 'GBX' ? 100 : 1, base: f.base, fx: f.fx || {}, lastDay: d.lastDay }, null).per).filter((x) => x > 0));
+        if (punya.length < d.stocks.length * QC.LENGKAP) kurang.push(`${d.short}: laporan hanya ada untuk ${punya.length} dari ${d.stocks.length} saham`);
+        if (per != null && (per < QC.PER[0] || per > QC.PER[1])) kurang.push(`${d.short}: nilai tengah PER ${per.toPrecision(3)}, jadi satuan labanya mungkin salah`);
         for (const s of d.stocks) {
             const r = f.stocks[s.code]; if (!r) continue; const fy = r.fy || [];
             fy.forEach((y, i) => { const p = fy[i - 1]; if (!p) return;
-                if (p.eq > 0 && y.eq > 0 && y.eq < p.eq * QC.EKUITAS && y.ni > 0 && !r.eqWhy) aneh.push(`${s.code} (${d.short}): ekuitas ${y.d.slice(0, 4)} tinggal ${(y.eq / p.eq * 100).toFixed(0)}% padahal untung`);
-                const q = p.sh > 0 && y.sh > 0 ? y.sh / p.sh : 0, lo = Date.parse(p.d) / 864e5, hi = Date.parse(y.d) / 864e5; if (q > FN.SH_JUMP && !r.shOk && !(s.split || []).some((x) => x[0] > lo - 200 && x[0] <= hi + 200)) ragu.push(`${s.code} (${d.short}): jumlah saham ${q.toFixed(1)}× pada ${y.d.slice(0, 4)} tanpa stock split`); });
+                if (p.eq > 0 && y.eq > 0 && y.eq < p.eq * QC.EKUITAS && y.ni > 0 && !r.eqWhy) aneh.push(`${s.code} (${d.short}): ekuitas ${y.d.slice(0, 4)} tinggal ${(y.eq / p.eq * 100).toFixed(0)}% padahal untung`); });
+            const q = shareLeap(r, s.split); if (q) ragu.push(`${s.code} (${d.short}): jumlah saham ${q.x.toFixed(1)}× pada ${q.d.slice(0, 4)} tanpa stock split`);
         }
     }
-    const l = [...tua, ...aneh, ...ragu];
-    return hasil('laporan', 'Laporan keuangan', tua.length || aneh.length ? 'awas' : ragu.length ? 'catatan' : 'lulus', l.length ? `${tua.length} pasar tua, ${aneh.length} ekuitas janggal, ${ragu.length} jumlah saham melompat (PER dan PBV-nya dikosongkan bila tahun terakhir)` : 'segar, tanpa kejanggalan', l);
+    const l = [...tua, ...kurang, ...aneh, ...ragu];
+    return hasil('laporan', 'Laporan keuangan', tua.length || kurang.length || aneh.length ? 'awas' : ragu.length ? 'catatan' : 'lulus', l.length ? `${tua.length} pasar tua, ${kurang.length} pasar tidak lengkap atau salah satuan, ${aneh.length} ekuitas janggal, ${ragu.length} jumlah saham melompat (PER dan PBV-nya dikosongkan)` : 'segar, tanpa kejanggalan', l);
 }
 export function agen(notes) {
     const out = []; let n = 0, last = '';
@@ -138,13 +158,16 @@ export function agen(notes) {
     return hasil('agen', 'Catatan agen riset', out.length ? 'gagal' : n ? 'lulus' : 'catatan', n ? `${n} catatan, terakhir ${last.slice(0, 10)}` : 'agen belum menyala (secret ANTHROPIC_API_KEY belum dipasang)', out);
 }
 // Isi halaman yang akan terbit = isi data. Dibaca balik dari HTML-nya, bukan dipercaya dari proses build.
-export function halaman(list, pages) {
+export function halaman(list, pages, fund = {}) {
     const out = [], isi = new Map();
     for (const html of Object.values(pages)) for (const m of String(html || '').matchAll(/<script type="application\/json" data-market="([^"]+)"[^>]*>([\s\S]*?)<\/script>/g)) { try { isi.set(m[1], JSON.parse(m[2])); } catch { out.push(`${m[1]}: blok datanya tidak bisa diurai`); } }
     for (const d of list) {
         const p = isi.get(d.market); if (!p) { out.push(`${d.short}: tidak ada di halaman mana pun`); continue; }
         if (p.lastDay !== d.lastDay || p.fetchedAt !== d.fetchedAt) out.push(`${d.short}: halamannya memuat data ${daysTxt([p.lastDay])}, berkasnya ${daysTxt([d.lastDay])}`);
-        const have = new Map(p.stocks.map((s) => [s.code, s.last])), beda = d.stocks.filter((s) => have.get(s.code) !== s.last); if (beda.length) out.push(`${d.short}: harga berbeda di ${beda.slice(0, 5).map((s) => s.code).join(', ')}`);
+        // Seluruh isinya, bukan hanya harga terakhir: riwayat, dividen, teknikal, dan kurs juga dibaca orang.
+        const mau = JSON.parse(JSON.stringify(forPage(withFund(d, fund[d.market])))), have = new Map(p.stocks.map((s) => [s.code, JSON.stringify(s)])), beda = mau.stocks.filter((s) => have.get(s.code) !== JSON.stringify(s)); if (beda.length) out.push(`${d.short}: isinya berbeda di ${beda.slice(0, 5).map((s) => s.code).join(', ')}${beda.length > 5 ? ` dan ${beda.length - 5} lagi` : ''}`);
+        if (JSON.stringify(p.bench) !== JSON.stringify(mau.bench)) out.push(`${d.short}: indeksnya berbeda`); if (JSON.stringify(p.idr) !== JSON.stringify(mau.idr)) out.push(`${d.short}: kursnya berbeda`);
+        if (JSON.stringify(p.fund) !== JSON.stringify(mau.fund)) out.push(`${d.short}: laporan keuangannya berbeda atau tidak ikut`);
     }
     return hasil('halaman', 'Isi halaman sama dengan datanya', out.length ? 'gagal' : 'lulus', out.length ? 'halaman tidak cocok dengan data' : `${isi.size} pasar terbaca balik dari dist/`, out, out.length ? { henti: true } : {});
 }
@@ -157,7 +180,7 @@ export function rahasia(files) {
 
 // Semua pemeriksaan sekaligus. b = { list, fund, notes, profil, pages, files }, today = hari acuan umur.
 export function periksa(b, today) {
-    return [umur(b.list, today), indeks(b.list), lubang(b.list), lengkap(b.list, b.profil), bentuk(b.list), datar(b.list, b.profil), lompat(b.list, b.profil), gerak(b.list), kurs(b.list, b.fund, today), dividen(b.list), laporan(b.list, b.fund, today), agen(b.notes), halaman(b.list, b.pages), rahasia(b.files)];
+    return [umur(b.list, today), indeks(b.list), lubang(b.list), lengkap(b.list, b.profil), bentuk(b.list), datar(b.list, b.profil), lompat(b.list, b.profil), gerak(b.list), kurs(b.list, b.fund, today), dividen(b.list), laporan(b.list, b.fund, today), agen(b.notes), halaman(b.list, b.pages, b.fund), rahasia(b.files)];
 }
 
 const TANDA = { lulus: '🟢 lulus', catatan: '🔵 catatan', awas: '🟡 awas', gagal: '🔴 gagal' }, MAKS = 40, sel = (s) => String(s).replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');

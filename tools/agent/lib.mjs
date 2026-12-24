@@ -12,7 +12,7 @@
 import { clampP } from '../../src/js/domain/agentlog.js';
 import { analyze, lastW } from '../../src/js/domain/equity.js';
 import { flowOf, technicalOf } from '../../src/js/domain/technical.js';
-import { anjuran, forum, gosip, kalimat, pribadi, resmi } from './pagar.mjs';
+import { anjuran, forum, gosip, kalimat, pribadi, resmi, tuduhan } from './pagar.mjs';
 
 export const DEFAULTS = { model: 'claude-opus-5-5', maxPerRun: 4, searchesPerItem: 5, maxTokens: 16000, staleDays: 14, markets: ['idx'], watch: {} };
 export const LIMITS = { maxPerRun: 12, searchesPerItem: 10, maxTokens: 32000 };
@@ -125,24 +125,24 @@ export const urlOk = (u) => (typeof u === 'string' && u.length <= 500 && /^https
 const dateOk = (d, today) => { if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return ''; const t = Date.parse(d + 'T00:00:00Z'); return Number.isFinite(t) && t / 864e5 <= today + 1 && t / 864e5 > today - 3660 ? d : ''; };
 const pick = (v, list, d) => (list.includes(v) ? v : d);
 // raw = masukan alat dari model. Mengembalikan { report, dropped }. Dibuang seluruhnya: butir tanpa alamat https, tanpa isi, atau tanpa tanggal; alasan tanpa
-//  alamat; butir yang menganjurkan beli, jual, atau tahan, menulis target harga, atau menyentuh kehidupan pribadi (pagar.mjs). Di teks panjang yang bukan
+//  alamat; tuduhan perdagangan orang dalam atau manipulasi yang sumbernya bukan bursa atau regulator; butir yang menganjurkan beli, jual, atau tahan, menulis target harga, atau menyentuh kehidupan pribadi (pagar.mjs). Di teks panjang yang bukan
 //  butir (ringkasan, skenario, pemilik, arus) hanya kalimatnya yang dibuang.
 export function cleanReport(raw, today) {
     const r = raw && typeof raw === 'object' ? raw : {}; let dropped = 0;
-    const bad = (s, { orang = false, laporan = false, diumumkan = false } = {}) => kalimat(s).some((k) => anjuran(k, laporan) || pribadi(k, orang, diumumkan));
-    const prose = (v, max) => { const all = kalimat(text(v, max)), ok = all.filter((k) => !bad(k)); dropped += all.length - ok.length; return ok.join(' '); };
+    const bad = (s, { orang = false, laporan = false, diumumkan = false, url = '' } = {}) => kalimat(s).some((k) => anjuran(k, laporan) || pribadi(k, orang, diumumkan) || (tuduhan(k) && !resmi(url)));
+    const prose = (v, max, url = '') => { const all = kalimat(text(v, max)), ok = all.filter((k) => !bad(k, { url })); dropped += all.length - ok.length; return ok.join(' '); };
     const list = (v, cap, f) => { const out = []; for (const x of Array.isArray(v) ? v : []) { const y = x && typeof x === 'object' ? f(x) : null; if (y) out.push(y); else dropped++; } dropped += Math.max(0, out.length - cap); return out.slice(0, cap); };
-    const one = (v) => { const isi = prose(v && v.isi, 500), url = urlOk(v && v.url); if (isi && !url) dropped++; return isi && url ? { isi, url } : null; };
-    const reasons = (v) => list(v, CAP.reasons, (x) => { const isi = text(x.isi, 300), url = urlOk(x.url); return isi && url && !bad(isi) ? { isi, url } : null; });
-    const berita = list(r.berita, CAP.news, (b) => { const judul = text(b.judul, 200), isi = text(b.isi, 500), sumber = text(b.sumber, 80), url = urlOk(b.url), tanggal = dateOk(b.tanggal, today); return judul && isi && url && tanggal && !bad(`${judul}. ${isi} ${sumber}`, { diumumkan: resmi(url) }) ? { judul, isi, url, tanggal, sumber, dampak: pick(b.dampak, ['positif', 'negatif', 'netral'], 'netral') } : null; });
-    const orang = list(r.orang, CAP.people, (o) => { const nama = text(o.nama, 120), peran = text(o.peran, 120), isi = text(o.isi, 500), url = urlOk(o.url), tanggal = dateOk(o.tanggal, today); return nama && isi && url && tanggal && !anjuran(nama) && !bad(`${peran}. ${isi}`, { orang: true }) ? { nama, peran, isi, url, tanggal, jenis: pick(o.jenis, ['fakta', 'rumor'], 'rumor') } : null; });
+    const one = (v) => { const url = urlOk(v && v.url), isi = prose(v && v.isi, 500, url); if (isi && !url) dropped++; return isi && url ? { isi, url } : null; };
+    const reasons = (v) => list(v, CAP.reasons, (x) => { const isi = text(x.isi, 300), url = urlOk(x.url); return isi && url && !bad(isi, { url }) ? { isi, url } : null; });
+    const berita = list(r.berita, CAP.news, (b) => { const judul = text(b.judul, 200), isi = text(b.isi, 500), sumber = text(b.sumber, 80), url = urlOk(b.url), tanggal = dateOk(b.tanggal, today); return judul && isi && url && tanggal && !bad(`${judul}. ${isi} ${sumber}`, { diumumkan: resmi(url), url }) ? { judul, isi, url, tanggal, sumber, dampak: pick(b.dampak, ['positif', 'negatif', 'netral'], 'netral') } : null; });
+    const orang = list(r.orang, CAP.people, (o) => { const nama = text(o.nama, 120), peran = text(o.peran, 120), isi = text(o.isi, 500), url = urlOk(o.url), tanggal = dateOk(o.tanggal, today); return nama && isi && url && tanggal && !anjuran(nama) && !bad(`${peran}. ${isi}`, { orang: true, url }) ? { nama, peran, isi, url, tanggal, jenis: pick(o.jenis, ['fakta', 'rumor'], 'rumor') } : null; });
     // Transaksi: "dilaporkan resmi" hanya bila alamatnya milik bursa atau regulator. Kabar, dan yang bersumber forum, bukan laporan: dibuang.
-    const transaksi = list(r.transaksi_orang_dalam, CAP.trades, (t) => { const siapa = text(t.siapa, 120), jabatan = text(t.jabatan, 120), isi = text(t.isi, 500), url = urlOk(t.url), tanggal = dateOk(t.tanggal, today); return siapa && isi && url && tanggal && !forum(url) && !gosip(isi) && !anjuran(siapa) && !bad(`${jabatan}. ${isi}`, { orang: true, laporan: true }) ? { siapa, jabatan, isi, url, tanggal, aksi: pick(t.aksi, ['beli', 'jual', 'lain'], 'lain'), status: resmi(url) ? 'dilaporkan-resmi' : 'menurut-media' } : null; });
+    const transaksi = list(r.transaksi_orang_dalam, CAP.trades, (t) => { const siapa = text(t.siapa, 120), jabatan = text(t.jabatan, 120), isi = text(t.isi, 500), url = urlOk(t.url), tanggal = dateOk(t.tanggal, today); return siapa && isi && url && tanggal && !forum(url) && !gosip(isi) && !anjuran(siapa) && !bad(`${jabatan}. ${isi}`, { orang: true, laporan: true, url }) ? { siapa, jabatan, isi, url, tanggal, aksi: pick(t.aksi, ['beli', 'jual', 'lain'], 'lain'), status: resmi(url) ? 'dilaporkan-resmi' : 'menurut-media' } : null; });
     // Rumor hanya bisa "terkonfirmasi" oleh bursa atau regulator; selain itu tetap ditulis belum terkonfirmasi.
-    const rumor = list(r.rumor, CAP.rumor, (x) => { const isi = text(x.isi, 500), url = urlOk(x.url), tanggal = dateOk(x.tanggal, today); return isi && url && tanggal && !bad(isi, { orang: true }) ? { isi, url, tanggal, status: x.status === 'dibantah' || (x.status === 'terkonfirmasi' && resmi(url)) ? x.status : 'belum-terkonfirmasi' } : null; });
+    const rumor = list(r.rumor, CAP.rumor, (x) => { const isi = text(x.isi, 500), url = urlOk(x.url), tanggal = dateOk(x.tanggal, today); return isi && url && tanggal && !bad(isi, { orang: true, url }) ? { isi, url, tanggal, status: x.status === 'dibantah' || (x.status === 'terkonfirmasi' && resmi(url)) ? x.status : 'belum-terkonfirmasi' } : null; });
     // Skenario: tepat satu untuk tiap nama, peluang tidak negatif, lalu dinormalkan supaya berjumlah 1. Kalau tidak lengkap: tidak ditampilkan.
     const sc = ['turun', 'dasar', 'naik'].map((n) => (Array.isArray(r.skenario) ? r.skenario : []).find((s) => s && s.nama === n && Number.isFinite(s.peluang) && s.peluang >= 0)), sum = sc.every(Boolean) ? sc.reduce((a, s) => a + s.peluang, 0) : 0;
-    const skenario = sum > 0 ? sc.map((s) => ({ nama: s.nama, peluang: +(s.peluang / sum).toFixed(3), isi: prose(s.isi, 300) })) : [];
+    const skenario = sum > 0 ? sc.map((s) => { const isi = prose(s.isi, 300); return { nama: s.nama, peluang: +(s.peluang / sum).toFixed(3), isi, ...(!isi && text(s.isi, 300) ? { dibuang: true } : {}) }; }) : [];
     const pu = r.peluang_unggul || {}, peluang = { m13: clampP(pu.m13), m52: clampP(pu.m52) };
     return {
         report: { ringkas: prose(r.ringkas, 700), alasan_naik: reasons(r.alasan_naik), alasan_turun: reasons(r.alasan_turun), berita, orang, transaksi, pemilik: one(r.pemilik), arus: one(r.arus), rumor, skenario, peluang, keyakinan: pick(r.keyakinan, ['rendah', 'sedang', 'tinggi'], 'rendah'), tidak_ditemukan: prose(r.yang_tidak_ditemukan, 500) },

@@ -117,12 +117,12 @@ punya penutupan, dan satu hari kripto baru habis pukul 07.00 WIB besoknya; kalim
 | Penutupan satu hari kosong di tengah | Diisi dari penutupan yang pernah kita baca sendiri; bila tidak ada, harinya dicatat dan ditulis di halaman |
 | Harga persis sama selama setahun lebih di awal riwayat | Dibuang dari hitungan, saham diberi tanda |
 | Kurs rupiah basi atau tidak terbaca | Diadu dengan kurs silang lewat dolar pada hari yang sama; bila beda lebih dari 1%, kurs silangnya yang dipakai |
-| Dividen yang luput | Ditambahkan tangan di `markets/<pasar>.json`, wajib dengan tautan pengumumannya |
+| Dividen yang luput (`divAdd`) atau khusus (`khusus`) | Ditulis tangan di `markets/<pasar>.json`, wajib dengan tautan pengumumannya |
 
 ### Robot QC
 
 Sesudah halaman dibangun dan **sebelum** disimpan, `tools/qc/` menjalankan empat belas pemeriksaan: umur data, indeks yang membeku,
-hari kosong, kelengkapan daftar, bentuk seri, harga beku, lompatan, gerak sehari yang besar, kurs, dividen yang belum tercatat,
+hari kosong (juga hari yang hilang dari seluruh satu pasar selagi pasar lain buka), kelengkapan daftar, bentuk seri, harga beku, lompatan, gerak sehari yang besar, kurs, dividen yang belum tercatat,
 laporan keuangan yang janggal, catatan agen, kecocokan halaman dengan datanya, dan kunci yang terselip. Hasil terakhirnya selalu ada
 di `docs/qc/terakhir.md`.
 
@@ -197,6 +197,10 @@ diambil bersama harga sejak akhir 2006 (sudah disesuaikan untuk stock split oleh
 | Janggal | Pembagian yang paling sedikit 2,5× dari hampir semua pembagian lain dalam tiga tahun di sekitarnya, tidak berulang di musim yang sama, dan tidak berlanjut; atau satu pembagian di atas 15% harga |
 | Berikutnya | Tanggal pembagian tahun lalu ditambah setahun. Perkiraan dari pola, bukan jadwal |
 | Perubahan, pertumbuhan | Antartahun kalender penuh, tanpa yang janggal; dikosongkan bila jumlah pembagiannya tidak sebanding |
+
+Bagian khusus yang sudah dicocokkan dengan pengumuman emiten (`khusus` di `markets/<pasar>.json`) dipisahkan dari yang rutin, juga bila
+hanya sebagian dari satu pembagian. Yang belum dicocokkan hanya bisa ditandai dari polanya, jadi dividen khusus pada pembagi yang jarang
+membagi masih bisa terhitung rutin.
 
 Yang janggal tidak dibuang: ia tetap tampil dan tetap ada di jumlah 12 bulan, tetapi dipisahkan, dan tidak ikut dalam
 urutan "Dividen", pertumbuhan, dan perbandingan dividen terhadap laba. Tanggal pembayaran, jenis dividen (interim, final,
@@ -326,9 +330,11 @@ sumbernya, rumor, tiga skenario 12 bulan, dan peluang mengalahkan patokan dalam 
   dilarang di prompt dan disaring lagi oleh kode.
 - Isi halaman web diperlakukan sebagai data, bukan perintah. Teks agen ditampilkan sebagai teks (di-escape), tautan
   hanya `https`, dan halaman tidak pernah menghubungi agen atau penyedia AI.
-- Saran beli, jual, tahan, dan target harga dilarang di prompt dan disaring kode.
+- Saran beli, jual, tahan, dan target harga dilarang di prompt dan disaring kode. Tuduhan perdagangan orang dalam atau manipulasi hanya
+  diterima bila sumbernya bursa atau regulator. Jumlah butir yang dibuang ditulis di catatannya.
 - **Batasnya:** saringan anjuran dan hal pribadi (`tools/agent/pagar.mjs`) mencocokkan pola kalimat, jadi susunan kalimat baru bisa
-  lolos. Bacalah catatannya dengan kemungkinan itu di kepala.
+  lolos. Pada uji buta 24 Des 2026, 20 dari 30 anjuran karangan lolos; polanya sudah ditambah, tetapi belum diuji buta lagi. Bacalah
+  catatannya dengan kemungkinan itu di kepala.
 
 **Agen menilai dirinya sendiri.** Tiap peluang yang ditulis agen dicatat di `data/agent/log.json`. Setelah 13 dan 52
 minggu, kode (bukan agen) membandingkannya dengan harga yang terjadi dan menghitung skor Brier, lalu membandingkannya

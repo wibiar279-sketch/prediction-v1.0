@@ -27,6 +27,13 @@ test('puncak dan jatuh terdalam', () => {
     near(maxDrawdown(s), -0.75);
 });
 
+test('jatuh terdalam tidak pernah lebih dangkal daripada jarak dari puncak sekarang', () => {
+    // Puncaknya tengah minggu (hanya terlihat di data harian), dan sekarang justru titik terdalamnya.
+    const c = Array.from({ length: 300 }, (_, i) => 100 + (i < 200 ? i * 0.5 : 100 - (i - 200) * 1.2)), st = { code: 'A', w0: 0, c, last: c[299], lastDay: 299 * 7, flags: [], pk: [200 * 7, 212] }, b = { w0: 0, c: c.map(() => 100) }, a = analyze(st, b, 299 * 7);
+    near(a.dd, c[299] / 212 - 1); near(a.mdd, a.dd); assert.ok(maxDrawdown(st) > a.dd);
+    const tua = analyze({ ...st, w0: -400, c: new Array(400).fill(100).concat(c), pk: [-300 * 7, 900] }, { w0: -400, c: new Array(700).fill(100) }, 299 * 7); assert.ok(tua.mdd > tua.dd, 'puncak di luar 10 tahun tidak dicampur ke ukuran 10 tahun');
+});
+
 test('cheapness: riwayat pendek tidak dinilai; harga di dasar sejarahnya = persentil 0 dan zona murah', () => {
     assert.equal(cheapness(ser(walk(3, EQ.MA + EQ.MIN_HIST - 2))), null);
     const c = walk(4, 700, { sd: 0.02 }); c[c.length - 1] = Math.min(...c) * 0.5;

@@ -15,7 +15,7 @@ export function boot(makeLive = null) {
             if (!data || data.v !== 1 || !data.bench || !Array.isArray(data.stocks)) throw new Error('bentuk data ' + id + ' tidak dikenal');
             cache.set(id, data); return data;
         };
-        init(blocks.map((b) => ({ market: b.getAttribute('data-market'), short: b.getAttribute('data-short') || b.getAttribute('data-market'), name: b.getAttribute('data-name') || '', fetched: b.getAttribute('data-fetched') || '' })), get, makeLive);
+        init(blocks.map((b) => ({ market: b.getAttribute('data-market'), short: b.getAttribute('data-short') || b.getAttribute('data-market'), name: b.getAttribute('data-name') || '', fetched: b.getAttribute('data-fetched') || '', last: +b.getAttribute('data-last') || 0 })), get, makeLive);
     } catch (e) {
         $('isi').innerHTML = '<section class="wrap flag g mt12"><b>Data pasar di berkas ini tidak terbaca.</b> ' + esc(e && e.message) + '. Unduh ulang berkasnya.</section>';
     }

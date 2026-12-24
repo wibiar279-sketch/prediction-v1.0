@@ -2,15 +2,16 @@
 // PAGAR ISI untuk catatan agen: pola yang ditolak kode, apa pun kata model. Dipakai cleanReport (lib.mjs); contohnya di tests/agent.test.mjs.
 //  1. anjuran(kalimat)  : menyuruh membeli, menjual, atau menahan, dan target harga, termasuk milik analis.
 //  2. pribadi(kalimat)  : kehidupan pribadi. Kata seperti "kanker" wajar di berita emiten farmasi dan rumah sakit, jadi yang dilihat kalimatnya.
-//  3. resmi(alamat)     : apakah domainnya milik bursa atau regulator dari pasar yang ada di markets/.
-//  Ini saringan pola, bukan pemahaman. Terhadap 15 anjuran karangan yang belum pernah dilihatnya, ia menolak 8; dari 20 berita wajar, tidak satu pun terbuang.
-//  Jadi ia lapis kedua: batas yang sama tetap diminta di perintah, dan anjuran yang lolos ditambahkan ke daftar contoh di uji, lalu polanya disesuaikan.
+//  3. tuduhan(kalimat)  : perdagangan orang dalam atau manipulasi pasar. Hanya boleh bila sumbernya regulator atau bursa; lihat cleanReport.
+//  4. resmi(alamat)     : apakah domainnya milik bursa atau regulator dari pasar yang ada di markets/.
+//  Ini saringan pola, bukan pemahaman. Pada uji buta 24 Des 2026, 20 dari 30 anjuran yang belum pernah dilihatnya lolos. Contohnya lalu ditambahkan ke
+//  polanya, tetapi sesudah itu belum ada uji buta baru: anggap kalimat yang susunannya baru masih bisa lolos. Jadi ia lapis kedua: batas yang sama tetap diminta di perintah, dan anjuran yang lolos ditambahkan ke daftar contoh di uji, lalu polanya disesuaikan.
 //  Bila ragu, sebuah butir lebih baik hilang daripada sebuah anjuran terbit.
 // ====================================================================
 
 // ---------- 1. anjuran dan target harga ----------
 const RE = (s) => new RegExp(s, 'i'), UANG = String.raw`(?:rp|us\$|\$)\s?\d[\d.,]*(?![\d.,]|\s*(?:triliun|miliar|juta|ribu|persen|billion|million|bn|mn|tn|t\b|m\b|per\s+(?!saham|lembar|koin|token)))`;
-const GO = '(?:beli|jual|tahan|borong|koleksi|cicil|akumulasi|lepas|hold|buy|sell)', BUYSELL = String.raw`(?:(?:mem|di)?beli|(?:men|di)?jual|(?:mem|di)?borong|(?:meng|di)?koleksi|(?:meng|di)?akumulasi|(?:me|di)lepas|(?:men)?cicil|buy|sell)`;
+const GO = '(?:beli|jual|tahan|borong|koleksi|cicil|akumulasi|lepas|hold|buy|sell)', BUYSELL = String.raw`(?:(?:mem|di)?beli|(?:men|di)?jual|(?:mem|di)?borong|(?:meng|di)?koleksi|mengoleksi|(?:meng|di)?akumulasi|(?:me|di)lepas|(?:men)?cicil|buy|sell)`;
 const END = String.raw`(?=\s*(?:[.!?,]|$|kalau|jika|bila|saat|sekarang|dulu|saham ini|koin ini))`;
 const START = String.raw`(?:^|[.!?;,()"“–—]\s*|(?<!\b(?:transaksi|aksi|jenis|order|posisi)):\s*|\b(?:lalu|maka|jadi|kemudian)\s+)(?:(?:segera|mulai|tetap|lebih baik)\s+)?`;
 const NOW = String.raw`(?:sekarang|segera|secepatnya|semua(?:nya)?${END}|sebagian${END}|(?:saham|koin|token|aset) ini|saat|ketika|kalau|jika|bila|apabila|sebelum|sampai|hingga|pelan|di (?:harga|bawah|atas|area|kisaran|level|sekitar)|pada (?:harga|level|area|koreksi)|bertahap|saja|dulu|dan (?:tahan|simpan)|untuk jangka|now|today|this|the dip|on dips)`;
@@ -32,9 +33,15 @@ const RULES = [
     /\bhindari\s+(?:saham|koin|token)\b|\b(?:sebaiknya|disarankan|pertimbangkan)\s+(?:[^\s.!?]+\s+){0,2}?(?:(?:me)?nambah|(?:me)?ngurangi|kurangi|tambah)\s+(?:porsi|posisi|kepemilikan|saham|koin)\b/i,
     RE(START + String.raw`(?:(?:kurangi|tambah|perbesar|perkecil)\s+(?:porsi|posisi|saham ini|koin ini)|simpan\s+(?:untuk jangka|saham ini|koin ini|saja)|pegang\s+(?:terus|saham ini|koin ini|dulu|saja)|masuk\s+(?:di harga|pada harga|bertahap|sekarang)|ambil untung\s+(?:di|pada|dulu|saat|sebagian))\b`),
     /\blebih baik\s+(?:[^\s.!?]+\s+)?(?:dilepas|dijual|dibeli|ditahan|dipegang)\b|\b(?:titik masuk|entry point|top picks?|saham pilihan|pilihan utama kami|wajib punya)\b|\b(?:average down|buy on weakness|trading buy|serok bawah)\b/i,
-    RE(String.raw`\b(?:investor|anda|kamu|pembaca|investors|you)\b[^.!?]{0,30}\b(?:(?:bisa|boleh|dapat)\s+mulai|(?:perlu|harus|sebaiknya|lebih baik|should)(?:\s+(?:mulai|segera))?)\s+(?:${BUYSELL}|masuk|keluar|menahan|menghindari|menunggu|avoid|wait)\b${BIZ}`),
+    RE(String.raw`\b(?:investor|anda|kamu|pembaca|investors|you)\b[^.!?]{0,30}\b(?:(?:bisa|boleh|dapat)\s+mulai|(?:perlu|harus|sebaiknya|lebih baik|should)(?:\s+(?:mulai|segera))?)\s+(?:${BUYSELL}|masuk|keluar|menahan|menghindari|menunggu(?!\s+(?:aturan|regulasi|keputusan|putusan|izin|persetujuan|kepastian|pengumuman|hasil|proses|RUPS)\b)|avoid|wait)\b${BIZ}`),
     /\brate[sd]?\b[^.!?;]{0,40}\b(?:Buy|Sell|Hold)\b/, /\brating\s+(?:add|reduce|accumulate|neutral|netral)\b|\b(?:analis|konsensus)\b[^.!?]{0,40}\b(?:beli|buy)\s+\d+\b|\b\d+\s+(?:beli|buy)\b[^.!?]{0,15}\b\d+\s+(?:tahan|hold|jual|sell)\b/i,
     /\b(?:pasang|gunakan)\s+(?:stop|cut)[\s-]?loss\b|\btake profit\s+(?:di|pada|at)\b/i,
+    // Ditambah 24 Des 2026, sesudah uji buta: kesempatan akumulasi, perubahan peringkat, ajakan masuk portofolio, dan padanannya dalam bahasa Inggris.
+    RE(String.raw`\b(?:peluang|kesempatan|momentum|zona|area|level)\s+(?:untuk\s+)?(?:(?:meng)?akumulasi|koleksi|mengoleksi|(?:men)?cicil|beli(?=\s*(?:[.!?,]|$|di\b))|masuk${END})`),
+    /\b(?:up|down)grade[sd]?\b[^.!?;]{0,60}\b(?:buy|sell|hold|neutral|overweight|underweight|outperform|underperform)\b|\b(?:initiate[sd]?|reiterate[sd]?|maintain(?:s|ed)?|reaffirm(?:s|ed)?)\b[^.!?;]{0,60}\b(?:Buy|Sell|Hold|Neutral|Overweight|Underweight|Outperform)\b/i,
+    /\b(?:peringkat|rekomendasi|rating|cakupan)(?:nya)?\b[^.!?;]{0,50}\b(?:menjadi|ke|di|dengan)\s+["“]?(?:beli|buy|jual|sell|tahan|hold|netral|neutral|overweight|underweight|outperform)\b/i,
+    /\b(?:buy|accumulate|add)\s+(?:the\s+dips?|on\s+(?:dips?|weakness|pullbacks?))\b|\b(?:is|remains|looks\s+like)\s+an?\s+(?:\w+\s+)?(?:buy|sell|hold)\b(?!\s*-?\s*(?:side|back|out))|\bworth\s+(?:buying|holding|owning)\b|\b(?:good|great|ideal|attractive)\s+entry\b|\bstay\s+away\s+from\b/i,
+    /\b(?:jauhi|tinggalkan)\s+(?:saham|koin|token)\b|\b(?:cocok|layak|wajib|pantas)\s+(?:masuk|mengisi|jadi\s+bagian)\s+(?:(?:dalam|ke|di|dari)\s+)?portofolio\b|\bjangan\s+(?:sampai\s+)?(?:ketinggalan|terlewat|lewatkan)\b|\bcut\s+loss\b|\b(?:alihkan|pindahkan)\s+(?:dana|modal|portofolio)(?:\s+anda)?\s+ke\s+(?:saham|koin|token)\b|\b(?:cocok|ideal|bagus)\s+(?:untuk|bagi)\s+investor\b/i,
     // Target harga saham atau koin. "Target harga jual batu bara" adalah rencana usaha, "target Rp10 triliun kontrak" juga.
     /\btarget\s+harga(?:nya)?\b(?!\s+(?:jual|beli|pokok|eceran|batu ?bara|nikel|emas|minyak|gas|listrik|komoditas)\b)|\bharga\s+target\b|\b(?:target price|price target)s?\b/i,
     /\bTP\b\s+(?:\S+\s+){0,3}?(?:Rp|US\$|\$)?\s?\d/, RE(String.raw`\btarget(?:nya)?\s+(?:(?:di|ke|sekitar|menuju)\s+)?${UANG}`), RE(String.raw`\bharga\s+wajar(?:nya)?\s+(?:\S+\s+){0,3}?${UANG}`),
@@ -50,8 +57,8 @@ const LAIN = /\b(?:pelaksanaan|rights|IPO|penawaran|tender|akuisisi|divestasi|di
 export const anjuran = (s, laporan = false) => RULES.some((re) => re.test(s)) || (HARGA.test(s) && RAMAL.test(s) && !LAIN.test(s)) || (!laporan && !TAJUK.test(s) && SURUH.some((re) => re.test(s)));
 
 // ---------- 2. kehidupan pribadi ----------
-const ALWAYS = /\b(?:selingkuh\w*|berselingkuh|perselingkuhan|(?:ber|men)?cerai(?:kan)?|perceraian|pacar\w*|kekasih\w*|istri\s+(?:simpanan|kedua|siri)|nikah\s+siri|menikah\s+lagi|menikahi|hubungan\s+(?:asmara|gelap)|(?:ber)?pisah\s+(?:dari|dengan)\s+(?:istri|suami)\w*|melahirkan\s+(?:anak|bayi|putra|putri)|mualaf|pindah\s+agama|affair|divorc\w*|mistress|girlfriend|boyfriend)\b|\b(?:ia|dia|beliau|dirinya|seorang)\s+(?:adalah\s+)?(?:penderita|pasien|penyintas)\b/i;
-const MED = String.raw`(?:kanker|leukemia|tumor|stroke|serangan\s+jantung|penyakit\s+jantung|gagal\s+ginjal|autoimun|lupus|alzheimer|parkinson|epilepsi|skizofrenia|bipolar|gangguan\s+(?:jiwa|mental)|depresi|diabetes|HIV|demensia|cancer|kehamilan|hamil|pregnan\w*|gay|lesbian|orientasi\s+seksual|sexual\s+orientation)`, ILL = String.raw`(?:${MED}|narkoba|pecandu\s+\w+|(?:masalah|ketergantungan|kecanduan)\s+(?:alkohol|obat|judi))`;
+const ALWAYS = /\b(?:selingkuh\w*|berselingkuh|perselingkuhan|(?:ber|men)?cerai(?:kan)?|perceraian|pacar\w*|kekasih\w*|istri\s+(?:simpanan|kedua|siri)|nikah\s+siri|menikah\s+lagi|menikahi|hubungan\s+(?:asmara|gelap)|(?:ber)?pisah\s+(?:dari|dengan)\s+(?:istri|suami)\w*|melahirkan\s+(?:anak|bayi|putra|putri)|mualaf|pindah\s+agama|kehidupan\s+(?:pribadi|asmara|percintaan)|rumah\s+tangga(?:nya)?\s+(?:retak|goyah|bermasalah|hancur)|pisah\s+ranjang|di\s+luar\s+nikah|(?:pernikahan|pesta\s+pernikahan|resepsi)\s+(?:anak|putra|putri)\w*|affair|divorc\w*|mistress|girlfriend|boyfriend)\b|\b(?:ia|dia|beliau|dirinya|seorang)\s+(?:adalah\s+)?(?:penderita|pasien|penyintas)\b/i;
+const MED = String.raw`(?:kanker|leukemia|tumor|stroke|serangan\s+jantung|penyakit\s+jantung|gagal\s+ginjal|autoimun|lupus|alzheimer|parkinson|epilepsi|skizofrenia|bipolar|gangguan\s+(?:jiwa|mental)|penyakit\s+(?:serius|berat|kronis|kritis|parah|langka|menahun|misterius|mematikan|ginjal|hati|paru)|depresi|diabetes|HIV|demensia|cancer|kehamilan|hamil|pregnan\w*|gay|lesbian|orientasi\s+seksual|sexual\s+orientation)`, ILL = String.raw`(?:${MED}|narkoba|pecandu\s+\w+|(?:masalah|ketergantungan|kecanduan)\s+(?:alkohol|obat|judi))`;
 // Pemakaian yang wajar di berita usaha dihapus dulu ("obat kanker", "pasien stroke", "susu ibu hamil"); yang tersisa baru dinilai.
 const TRADE = new RegExp(String.raw`\b(?:obat\w*|terapi|imunoterapi|vaksin|antibodi|pengobatan|perawatan|penanganan|pencegahan|deteksi|diagnostik|skrining|tes|alat|uji|riset|penelitian|layanan|pusat|rumah\s+sakit|RS|klinik|dokter|spesialis|unit|divisi|bisnis|segmen|portofolio|produk|pasar|pipeline|kandidat|penderita|pasien|karyawan|pekerja|peserta|nasabah|konsumen|gugatan|memicu|menyebabkan|kasus|kematian|prevalensi|risiko|asuransi|kampanye|edukasi|susu|vitamin|ibu|wanita|perempuan|diskriminasi|kebijakan|(?:orang|warga|pria)\s+yang|patients?|drugs?|therap(?:y|ies)|treatments?|trials?|vaccines?|care)\s+(?:[^\s.!?]+\s+){0,3}?${MED}(?![\w-])|\b${MED}\s+(?:drugs?|therap(?:y|ies)|treatments?|patients?|trials?|cent(?:er|re)s?|ekonomi|besar|pasar|harga|tropis)\b|\b(?:tes|alat|uji|peredaran|pencegahan|pemberantasan|kampanye|edukasi)\s+(?:[^\s.!?]+\s+){0,2}?narkoba\b`, 'gi');
 const SICK = RE(String.raw`\b${ILL}(?:nya)?\b`);
@@ -69,7 +76,12 @@ export function pribadi(s, tentangOrang = false, diumumkan = false) {
     return tentangOrang ? SICK.test(sisa) || care : HAS.test(sisa) || NEAR.test(sisa) || (care && PERSON.test(s));
 }
 
-// ---------- 3. sumber ----------
+// ---------- 3. tuduhan ----------
+// Menuduh seseorang berdagang dengan informasi orang dalam atau memanipulasi harga adalah tuduhan pidana. "Transaksi orang dalam" yang dilaporkan sesuai
+//  aturan bukan itu, jadi kata-kata itu saja tidak cocok dengan pola ini.
+export const tuduhan = (s) => /\binsider\s+(?:trading|dealing)\b|\bperdagangan\s+orang\s+dalam\b|\b(?:informasi|bocoran)\s+(?:orang\s+)?dalam\b|\btransaksi\s+orang\s+dalam\s+(?:yang\s+)?(?:ilegal|terlarang|mencurigakan)\b|\bmanipulasi\s+(?:harga|pasar|saham)\b|\b(?:meng)?goreng(?:an)?\s+saham\b|\bpump\s+and\s+dump\b|\bmarket\s+manipulation\b/i.test(s);
+
+// ---------- 4. sumber ----------
 const host = (u) => { try { return new URL(u).hostname.toLowerCase(); } catch { return ''; } }, under = (list) => (u) => { const h = host(u); return list.some((d) => h === d || h.endsWith('.' + d)); };
 export const resmi = under([
     'idx.co.id', 'ojk.go.id', 'ksei.co.id', 'sec.gov', 'cftc.gov', 'nyse.com', 'listingcenter.nasdaq.com', 'sedi.ca', 'sedarplus.ca', 'tsx.com', 'osc.ca', 'londonstockexchange.com', 'fca.org.uk',

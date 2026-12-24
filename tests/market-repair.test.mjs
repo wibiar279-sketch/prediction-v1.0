@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { flow, technical } from '../tools/market/lib.mjs';
-import { addDividends, calendarOf, flatRuns, holesOf, isoDay, keepNewer, patchHoles, peakOf, pickRate, previousClose, remember, reuse, trimFlat, yearEnds } from '../tools/market/repair.mjs';
+import { addDividends, askable, calendarOf, flatRuns, holesOf, isoDay, keepNewer, patchHoles, peakOf, pickRate, previousClose, remember, rememberDays, reuse, specials, trimFlat, yearEnds } from '../tools/market/repair.mjs';
 
 const bar = (day, c, v = 1000) => ({ day, c, v, h: c * 1.01, l: c * 0.99 }), days = (rows) => rows.map((r) => r.day);
 // Hari kerja saja, supaya "hari bursa" dan "hari kalender" memang berbeda.
@@ -36,6 +36,21 @@ test('penutupan dari ringkasan sumber ditolak bila sumbernya melompati hari koso
     assert.equal(previousClose(rows, 101, 141.44), null, 'sama dengan penutupan sebelum lubang'); assert.equal(previousClose(rows, 101, 14), null, 'salah skala'); assert.equal(previousClose(rows, 101, null), null);
 });
 
+test('hari yang lenyap dari semua seri tetap diketahui dari berkas lama; batang palsu di hari libur tidak', () => {
+    const full = work(20000, 60, (i) => 100 + i), x = full[55].day, holed = full.filter((r) => r.day !== x);
+    const old = (l) => ({ d: { t0: l[0].day, t: l.map((r) => r.day - l[0].day), c: l.map((r) => r.c), v: l.map((r) => r.v) } });
+    assert.deepEqual(holesOf(holed, [], calendarOf([holed, holed, holed])), [], 'dari sumbernya saja tidak terlihat');
+    assert.deepEqual(holesOf(holed, [], rememberDays(calendarOf([holed, holed, holed]), [old(full), old(full), old(full)])), [x]);
+    assert.deepEqual(holesOf(holed, [], rememberDays(calendarOf([holed, holed, holed]), [{ r: remember(full, []) }, { r: remember(full, []) }, { r: remember(full, []) }, null])), [x], 'dari baris yang diingat');
+    const palsu = old(full.map((r) => (r.day === x ? { ...r, c: full[54].c, v: 0 } : r)));
+    assert.deepEqual(holesOf(holed, [], rememberDays(calendarOf([holed, holed, holed]), [palsu, palsu, palsu])), [], 'tanpa volume dan harganya sama dengan kemarin');
+    const cal = calendarOf([full, full]); rememberDays(cal, [old(full), old(full)]); assert.equal(cal.get(x), 2, 'angka terbesar, bukan jumlahnya');
+});
+test('dua hari berturut-turut kosong: ringkasan sumber hanya menjawab hari yang terakhir', () => {
+    const full = work(20000, 60, (i) => 100 + i), [a, b, c] = [full[50].day, full[51].day, full[55].day], rows = full.filter((r) => ![a, b, c].includes(r.day));
+    assert.deepEqual(askable(rows, [a, b, c]), [b, c]); assert.deepEqual(askable(rows, []), []);
+});
+
 test('satu hari hilang tidak menggeser hasil 1, 3, 6 bulan dan arah 20 hari', () => {
     // Seperti Nvidia Des 2026: harga jatuh tajam sekitar sebulan lalu, jadi titik awal yang bergeser sehari membalik tandanya.
     const full = work(20000, 300, (i) => (i < 278 ? 165 : 128 + (i - 278) * 0.5)), x = full[290].day, holed = full.filter((r) => r.day !== x), a = technical(full), b = technical(holed);
@@ -60,6 +75,8 @@ test('harga yang diam bertahun-tahun dibuang dari riwayat; harga terendah bursa 
     assert.deepEqual(trimFlat(flat.map((r) => ({ ...r, c: 50 })).concat(real), 50).flags, [], 'Rp50 = batas bawah bursa Jakarta');
     const short = work(14998, 150, () => 80); assert.deepEqual(trimFlat(short.concat(real)).flags, ['datar:30'], 'di bawah setahun: hanya ditandai');
     assert.equal(flatRuns([bar(15000, 80), bar(16000, 80)]).length, 0, 'minggu tanpa batang tidak dihitung');
+    // Diam setahun lebih lalu lanjut di harga yang sama: saham sepi atau dihentikan, bukan salah skala. Ditandai, tidak dibuang.
+    const sepi = trimFlat(work(15000, 400, () => 130).concat(real)); assert.equal(sepi.rows.length, 1100); assert.match(sepi.flags[0], /^datar:/);
     const end = trimFlat(real.concat(work(real[699].day + 3, 300, () => 99))); assert.equal(end.rows.length, 1000, 'yang diam sampai sekarang tidak menghapus riwayatnya'); assert.match(end.flags[0], /^datar:/);
 });
 
@@ -76,6 +93,21 @@ test('kurs langsung yang tidak cocok dengan kurs dolarnya ditolak', () => {
     const inr = pickRate([], one(18379), one(92.4)); assert.equal(inr.via, 'silang'); assert.ok(Math.abs(inr.rate - 198.9) < 0.1);
     assert.equal(pickRate(one(18379), [], []).via, 'langsung'); assert.equal(pickRate([], [], one(1)), null);
     assert.equal(pickRate(one(113, 20800), one(18379), one(161.7)).day, 20809, 'kurs langsung yang lebih tua kalah dari hasil silang yang baru');
+});
+
+test('sebab kurs silang dipakai selalu disebut, dan kurs yang dulu ditolak tidak masuk lagi saat pengujinya tidak terbaca', () => {
+    const one = (c, day = 20809) => [{ day, c }];
+    assert.equal(pickRate(one(19083), one(18379), one(0.9354)).why, 'beda'); assert.equal(pickRate([], one(18379), one(92.4)).why, 'kosong'); assert.equal(pickRate(one(113.66, 20808), [...one(18379, 20808), ...one(18379)], [...one(161.7, 20808), ...one(161.7)]).why, 'tertinggal');
+    const old = { rate: 19648, day: 20808 }, q = pickRate(one(19083), [], [], old); assert.deepEqual([q.rate, q.day, q.via], [19648, 20808, 'lama']);
+    assert.equal(pickRate(one(19600), [], [], old).via, 'langsung'); assert.equal(pickRate(one(19083), [], [], { ...old, day: 20795 }).via, 'langsung', 'kurs lama yang sudah basi tidak dipertahankan');
+    assert.equal(pickRate(one(19600), [], [], old).lone, true);
+});
+
+test('dividen khusus dari pengumuman disimpan sebagai porsi, dan yang tanpa tautan diabaikan', () => {
+    const url = 'https://contoh.test/a';
+    assert.deepEqual(specials([{ ex: '2026-09-08', khusus: 0.7, dari: 1.35, url }, { ex: '2026-01-20', khusus: 1, dari: 1, url }]), [[isoDay('2026-01-20'), 1, url], [isoDay('2026-09-08'), 0.518519, url]]);
+    assert.deepEqual(specials([{ ex: '2026-09-08', khusus: 0.7, dari: 1.35 }, { ex: '2026-09-08', khusus: 2, dari: 1, url }, { ex: 'kemarin', khusus: 1, dari: 1, url }]), []); assert.deepEqual(specials(undefined), []);
+    assert.deepEqual(keepNewer({ code: 'A', lastDay: 100, khusus: [[1, 1, url]] }, { code: 'A', lastDay: 101 }, 101).khusus, [[1, 1, url]]);
 });
 
 test('dividen tambahan dibuang begitu sumbernya memuat pembagian yang sama', () => {
@@ -117,7 +149,7 @@ test('fetch.mjs: lubang ditanyakan ke ringkasan sumber, kurs diuji silang, saham
     const old = { v: 1, market: 'uji', lastDay: T0 - 4, bench: {}, stocks: [{ code: 'D', name: 'lama', sector: 'lama', w0: 1, c: [1], last: 7, lastDay: T0 - 4, flags: [] }] };
     const { log, data } = run({ profile, old, source }), A = data.stocks.find((q) => q.code === 'A');
     assert.ok(A.d.t.includes(x - A.d.t0) && data.bench.d.t.includes(x - data.bench.d.t0), 'hari yang kosong terisi'); assert.equal(A.g, undefined); assert.match(log, /Hari kosong ditambal/);
-    assert.equal(data.idr.rate, 120); assert.equal(data.idr.silang, true); assert.match(log, /JPYIDR=X berselisih -16\.7%/);
+    assert.equal(data.idr.rate, 120); assert.equal(data.idr.silang, 'beda'); assert.match(log, /JPYIDR=X berselisih -16\.7%/);
     assert.equal(data.stocks.find((q) => q.code === 'D').last, 7); assert.deepEqual(data.failed.map((f) => [f.code, f.lama]), [['D', T0 - 4], ['E', undefined]]); assert.equal(data.stocks.length, 4);
     assert.equal(A.ye.c.at(-1), A.last); assert.equal(A.pk[1], A.last); assert.ok(A.r.length >= 10);
     // Pengambilan berikutnya: ringkasan sumber ikut melompati hari itu, tetapi harinya sudah tersimpan dan tidak boleh hilang lagi.

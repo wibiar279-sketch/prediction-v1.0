@@ -69,11 +69,14 @@ export const doubtful = (st) => (st.flags || []).some((f) => /^(lompat|datar)/.t
 // Satu saham → semua angka yang ditampilkan. `flags` datang dari pengambil data (lompat, datar, potong, basi, pendek, bolong, tambal).
 //  `st.pk` = [hari, penutupan] puncak dari data HARIAN; berkas data yang lebih lama belum memuatnya, jadi dipakai puncak penutupan mingguan (peakDay kosong).
 //  `st.self` = seri ini adalah pembandingnya sendiri (Bitcoin di halaman kripto): rekam jejak terhadap dirinya tidak punya arti, jadi dikosongkan.
+//  Jatuh terdalam dihitung dari penutupan mingguan, sedangkan jarak dari puncak dari penutupan harian. Bila sekarang justru titik terdalamnya, yang
+//  mingguan bisa lebih dangkal daripada keadaan hari ini; karena itu diambil yang lebih dalam, asal puncaknya ada di rentang 10 tahun yang sama.
+const MDD_W = 520, deepest = (st, pk) => { const m = maxDrawdown(st, MDD_W); return fin(pk.dd) && pk.peakW >= st.w0 + st.c.length - MDD_W ? Math.min(m, pk.dd) : m; };
 export function analyze(st, bench, lastDay) {
     const ch = cheapness(st), tr = st.self ? { x3: null, x5: null, x10: null, wins: 0, of: 0 } : track(st, bench), wk = fromPeak(st), pk = Array.isArray(st.pk) && st.pk[1] >= wk.peak * 0.999 ? { dd: st.last / st.pk[1] - 1, peak: st.pk[1], peakW: Math.floor((st.pk[0] + 3) / 7), peakDay: st.pk[0] } : { ...wk, peakDay: null }, zone = ch ? zoneOf(ch.pctl) : null, rec = trackOf(tr);
     return {
         code: st.code, name: st.name, sector: st.sector, last: st.last, flags: st.flags || [], weeks: st.c.length, self: !!st.self,
-        ch, zone, tr, rec, dd: pk.dd, peak: pk.peak, peakW: pk.peakW, peakDay: pk.peakDay, mdd: maxDrawdown(st, 520), vol: volAnn(st),
+        ch, zone, tr, rec, dd: pk.dd, peak: pk.peak, peakW: pk.peakW, peakDay: pk.peakDay, mdd: deepest(st, pk), vol: volAnn(st),
         r1: ret(st, 52), x1: st.self ? null : excess(st, bench, 52), lastDay, hi52: st.hi52, lo52: st.lo52, mdv: st.mdv,
         suspect: (st.flags || []).some((f) => /^(lompat|datar|basi)/.test(f)),
     };

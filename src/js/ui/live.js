@@ -17,7 +17,8 @@ const zoneAt = (px, ch) => (px <= ch.cheapBelow ? 'murah' : px >= ch.dearAbove ?
 // kit: { money(v) sesuai tombol mata uang, asli(v) selalu mata uang asli, info(kode), day(kode) hari penutupan terakhir, sel() kode yang rinciannya terbuka }
 export function makeLive(kit) {
     const Q = {}; let st = 'sambung', refs = null, stream = null, timer = 0, ever = false;
-    const fresh = (code) => (stream ? stream.fresh(code) : ''), info = () => (stream ? stream.info() : { cgDown: false, usdt: null }), newest = (l) => Math.max(0, ...l.map((c) => Q[c].t));
+    // Segar hanya bila asal yang segar itu juga asal harga yang tampil.
+    const fresh = (code) => { const f = stream ? stream.fresh(code) : ''; return f && Q[code] && Q[code].src !== f ? '' : f; }, info = () => (stream ? stream.info() : { cgDown: false, usdt: null }), newest = (l) => Math.max(0, ...l.map((c) => Q[c].t));
     // Harga Binance adalah harga dalam USDT. Bila USDT dan USDC berpisah lebih dari 1%, katakan; jangan mengoreksi, karena yang lepas bisa juga USDC.
     const peg = () => { const u = info().usdt; return fin(u) && Math.abs(1 / u - 1) > QT.PEG ? ` <b>Perhatian:</b> di Binance 1 USDT kini ${nf(u, 3)} USDC, jadi salah satunya lepas dari 1 dolar. Harga dari Binance ditulis dengan anggapan 1 USDT = 1 dolar dan bisa meleset.` : ''; };
     function status() {
@@ -49,8 +50,9 @@ export function makeLive(kit) {
         html($('live-line'), line());
     }
     const soon = () => { if (!timer) timer = setTimeout(() => { timer = 0; paint(); }, 1000); };
-    // Jawaban CoinGecko bisa lebih tua daripada harga Binance yang sudah ada (tepat sesudah sambungan putus): yang lebih tua tidak menimpa.
-    const take = (q) => { const o = Q[q.code]; if (!o || q.src === 'Binance' || q.t >= o.t) Q[q.code] = q; };
+    // Jawaban CoinGecko bisa lebih tua daripada harga Binance yang sudah ada (tepat sesudah sambungan putus): yang lebih tua tidak menimpa. Kecuali bila
+    //  harga Binance koin itu baru saja menjadi janggal: harga Binance yang tersimpan justru tidak bisa dipegang lagi.
+    const take = (q) => { const o = Q[q.code]; if (!o || q.src === 'Binance' || q.t >= o.t || (stream && stream.odd(q.code))) Q[q.code] = q; };
     const go = () => { if (!stream && refs && !document.hidden) stream = quoteStream(refs, (list) => { const first = !Object.keys(Q).length; list.forEach(take); if (first) paint(); else soon(); }, (s) => { st = s; if (s === 'langsung') ever = true; soon(); }, ever); };
     const stop = () => { if (stream) { stream.close(); stream = null; } };
     // Tab yang tidak dilihat tidak perlu memakai kuota dan baterai. Harganya langsung ditandai lama, supaya sudah benar saat tab dilihat lagi.
