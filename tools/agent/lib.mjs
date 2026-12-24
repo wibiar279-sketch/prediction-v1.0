@@ -14,7 +14,7 @@ import { REPORT_TOOL, text } from '../../src/js/ai/laporan.js';
 import { analyze } from '../../src/js/domain/equity.js';
 
 // Perintah, bentuk laporan, dan pembersihnya dipakai bersama dengan tombol "Riset AI" di halaman.
-export { REPORT_TOOL, buildPrompt, cleanReport, factsOf, forecastsOf, hasContent, urlOk } from '../../src/js/ai/laporan.js';
+export { REPORT_TOOL, buildPrompt, cleanReport, factsOf, forecastsOf, gradeTxt, hasContent, urlOk } from '../../src/js/ai/laporan.js';
 
 export const DEFAULTS = { model: 'claude-opus-5-5', maxPerRun: 4, searchesPerItem: 5, maxTokens: 16000, staleDays: 14, markets: ['idx'], watch: {} };
 export const LIMITS = { maxPerRun: 12, searchesPerItem: 10, maxTokens: 32000 };

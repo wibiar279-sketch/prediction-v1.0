@@ -66,6 +66,8 @@ export const trackOf = (t) => (t.of < 2 ? null : t.wins === t.of ? 'kuat' : t.wi
 // Tanda mutu yang membuat angka satu seri tidak bisa dipercaya penuh: lompatan yang tidak jelas, harga yang diam berbulan-bulan, atau harga basi.
 //  `doubtful` = tidak ikut uji mundur (harga basi tetap ikut: riwayatnya benar, hanya ujungnya yang tertinggal).
 export const doubtful = (st) => (st.flags || []).some((f) => /^(lompat|datar)/.test(f));
+// Ambang lompatan mingguan yang dipakai pengambil data (tools/market/lib.mjs: JUMP; markets/kripto.json: "jump"). Diikat uji.
+export const JUMP = { saham: [2.5, 0.4], kripto: [6, 0.15] };
 // Satu saham → semua angka yang ditampilkan. `flags` datang dari pengambil data (lompat, datar, potong, basi, pendek, bolong, tambal).
 //  `st.pk` = [hari, penutupan] puncak dari data HARIAN; berkas data yang lebih lama belum memuatnya, jadi dipakai puncak penutupan mingguan (peakDay kosong).
 //  `st.self` = seri ini adalah pembandingnya sendiri (Bitcoin di halaman kripto): rekam jejak terhadap dirinya tidak punya arti, jadi dikosongkan.

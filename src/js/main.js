@@ -122,9 +122,12 @@ document.addEventListener('click', (e) => {
     if (t.closest('#mulai-tutup')) { S.cfg.seen = true; saveCfg(); renderStart(); refocus('#nav a'); }
 });
 $('data-save').addEventListener('click', () => {
-    const k = $('cg-key').value.trim(), fx = numOr($('fx-man').value);
-    if (k && /^[\x21-\x7e]{8,120}$/.test(k)) { S.cgKey = k; lsSet(LS.cgk, k); $('cg-key').value = ''; }
+    const k = $('cg-key').value.trim(), fx = numOr($('fx-man').value), claude = /^sk-/.test(k);
+    if (claude) $('cg-key').value = '';
+    else if (k && /^[\x21-\x7e]{8,120}$/.test(k)) { S.cgKey = k; lsSet(LS.cgk, k); $('cg-key').value = ''; }
     S.cfg.fx = fx != null && fx > 5000 && fx < 100000 ? fx : null; saveCfg(); renderAll();
+    setText('cg-note', claude ? 'Ini kunci Claude; tempatnya di kotak atas. Tidak disimpan, dan isiannya dikosongkan.' : '');
+    if (claude) { $('cg-key').focus(); return; }
     if (k && (!S.tre.BTC || S.tre.BTC.err)) loadTreasury().then(() => renderAll());       // kunci CoinGecko baru: coba lagi kas perusahaan
 });
 $('cg-forget').addEventListener('click', () => { S.cgKey = ''; try { localStorage.removeItem(LS.cgk); } catch (e) { /* tidak ada yang dihapus */ } $('cg-key').value = ''; renderSettings(); $('cg-key').focus(); setText('live', 'Kunci CoinGecko dihapus.'); });
@@ -161,7 +164,7 @@ function init() {
     wireBus();
     loadState();
     wireAiSet({
-        after: () => renderAll(true),
+        after: () => renderAll(true), uji: ['komentar', '✦ Komentar AI pada satu koin'],
         biaya: [['Riset satu koin (2 langkah, ' + CFG.AI_SEARCH_USES + ' pencarian web)', 'riset'], ['Komentar AI (tanpa web)', 'komentar'], ['Tanya bebas (2 pencarian web)', 'tanya'], ['Cari kandidat (2 langkah)', 'kandidat'], ['Rapikan lagi (langkah 2 saja)', 'rapi']],
         kirim: 'Yang dikirim ke AI: angka pasar koin dan catatan tesisnya; jumlah dana Anda tidak dikirim.',
     });

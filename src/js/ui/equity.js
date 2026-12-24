@@ -9,17 +9,19 @@
 //  AI klik (ui/klik.js) ada di kedua halaman dan hanya menghubungi API Claude sesudah tombolnya ditekan. Hasilnya tidak mengubah hitungan apa pun.
 // ====================================================================
 import { klikLoad, klikNilai } from '../ai/klik.js';
+import { gradeTxt } from '../ai/laporan.js';
+import { aiState } from '../ai/status.js';
 import { APP_VER, CFG, SCHED } from '../config.js';
 import { on } from '../core/bus.js';
-import { $, cssVar, esc, setHtml, setText } from '../core/dom.js';
+import { $, cssVar, esc, keAtas, setHtml, setText } from '../core/dom.js';
 import { BLN, nf } from '../core/numfmt.js';
-import { S } from '../core/state.js';
 import { LS, lsGet, lsSet } from '../core/storage.js';
 import { fin } from '../core/util.js';
-import { EQ, analyze, at, backtest, cheapness, doubtful, episodes, labelOf, maSeries, median, outlook, ret, weekMonday, zoneOf } from '../domain/equity.js';
+import { EQ, JUMP, analyze, at, backtest, cheapness, doubtful, episodes, labelOf, maSeries, median, outlook, ret, weekMonday, zoneOf } from '../domain/equity.js';
 import { dividends, regularYield } from '../domain/dividend.js';
 import { FN, SIEVES, fundamentals, isoDay, lookBack, readingOf, sieve, sieveNeedsFund } from '../domain/fundamental.js';
 import { flowOf, technicalOf } from '../domain/technical.js';
+import { jagaIsian } from './aibox.js';
 import { renderAiChip, renderAiSet, wireAiSet } from './aiset.js';
 import { bindBars, divCell, dividendBlock } from './dividend.js';
 import { FRESH, TONE, VTONE, axisMoney, chip, cls, dayStr, freshness, monStr, p0, setWeek, share, wibDay, wibTime, wkStr } from './eqfmt.js';
@@ -100,7 +102,7 @@ function renderFresh() {
 // Tiga pertanyaan yang selalu muncul: ini harga tanggal berapa, datanya baru sendiri atau tidak, dan AI-nya sudah bekerja atau belum.
 function autoLine() {
     const at = fin(wibDay(D.fetchedAt)) ? `${dayStr(wibDay(D.fetchedAt))}, ${wibTime(D.fetchedAt)}` : 'pada waktu yang tidak tercatat', local = location.protocol === 'file:', F = fresh();
-    const n = D.agent ? Object.keys(D.agent.stocks || {}).length : 0, ta = D.agent && D.agent.updatedAt ? wibDay(D.agent.updatedAt) : null, unit = K ? 'koin' : 'saham';
+    const n = D.agent ? Object.keys(D.agent.stocks || {}).length : 0, ta = D.agent && D.agent.updatedAt ? wibDay(D.agent.updatedAt) : null, unit = K ? 'koin' : 'saham', ai = aiState();
     const data = local ? `<b>Berkas ini potret</b>: ${LIVE ? 'data hariannya' : 'isinya'} tidak berubah sendiri. Terakhir diperbarui ${at}` : `<b>Data otomatis</b>, jadwalnya ${sched()} (${SCHED.late}) • terakhir diperbarui ${at} • muat ulang halaman untuk melihat yang baru`;
     // Pertanyaan yang paling sering: "kenapa tanggalnya bukan hari ini?". Dijawab di tempat, sebelum ditanyakan.
     const why = F.key === 'basi' ? `Penutupan terakhir ${dayStr(D.lastDay)}, sudah ${nf(F.age)} hari: pembaruannya mungkin berhenti. ${local ? 'Unduh ulang berkasnya atau buka versi web.' : K ? 'Zona dan hitungan lain di bawah bisa sudah berubah; harga langsungnya tidak ikut berhenti.' : 'Harga di bawah bisa sudah jauh berubah.'}`
@@ -108,7 +110,7 @@ function autoLine() {
             : F.key === 'libur' ? `Belum ada penutupan baru sejak ${dayStr(D.lastDay)}, ${nf(F.age)} hari lalu: bursanya libur, atau pengambilan pasar ini saja yang gagal.${local ? ' Berkas ini tidak berubah sendiri: unduh ulang atau buka versi web untuk memastikannya.' : ''}`
             : K ? `Harga harian memakai penutupan ${dayStr(D.lastDay)}. Kripto tidak pernah tutup: satu “hari” selesai pukul 07.00 WIB besoknya, dan sumbernya baru mengisi angkanya siang hari.`
                 : `Harga penutupan ${dayStr(D.lastDay)}, hari bursa terakhir yang datanya sudah lengkap. Akhir pekan, hari libur bursa, dan sesi yang belum selesai tidak punya penutupan.`;
-    return `${LIVE ? LIVE.status : ''}<span id="auto-tgl"><i class="${F.key === 'segar' ? 'on' : F.key === 'basi' ? '' : 'off'}" aria-hidden="true"></i><span>${why}</span></span><span><i class="${!local && F.key !== 'basi' && hariIni() - Math.floor(Date.parse(D.fetchedAt) / 864e5) <= FRESH.AGE ? 'on' : ''}" aria-hidden="true"></i><span>${data}</span></span><span><i class="${n ? 'on' : ''}" aria-hidden="true"></i><span><b>Agen AI</b> ${n ? `sudah menulis ${nf(n)} ${unit}${fin(ta) ? ', terakhir ' + dayStr(ta) : ''}` : `belum menyala untuk ${esc(D.short)}`} • <a href="#sec-agen">${n ? 'rekam jejaknya' : 'cara menyalakan'}</a></span></span><span><i class="${S.key ? 'on' : ''}" aria-hidden="true"></i><span><b>AI klik</b> ${S.key ? `siap: buka satu ${unit}, tekan ✦` : `untuk ${unit} mana pun, kapan saja`} • <button type="button" class="taut" data-set-open>${S.key ? 'atur kunci' : 'pasang kunci'}</button></span></span>`;
+    return `${LIVE ? LIVE.status : ''}<span id="auto-tgl"><i class="${F.key === 'segar' ? 'on' : F.key === 'basi' ? '' : 'off'}" aria-hidden="true"></i><span>${why}</span></span><span><i class="${!local && F.key !== 'basi' && hariIni() - Math.floor(Date.parse(D.fetchedAt) / 864e5) <= FRESH.AGE ? 'on' : ''}" aria-hidden="true"></i><span>${data}</span></span><span><i class="${n ? 'on' : ''}" aria-hidden="true"></i><span><b>Agen AI</b> ${n ? `sudah menulis ${nf(n)} ${unit}${fin(ta) ? ', terakhir ' + dayStr(ta) : ''}` : `belum menyala untuk ${esc(D.short)}`} • <a href="#sec-agen">${n ? 'rekam jejaknya' : 'cara menyalakan'}</a></span></span><span class="auto-ai"><i class="${ai === 'siap' || ai === 'ada' ? 'on' : ''}" aria-hidden="true"></i><span><b>AI klik</b> ${ai === 'tolak' ? 'kuncinya ditolak Anthropic pada percobaan terakhir' : ai === 'belum' ? `untuk ${unit} mana pun, kapan saja` : `${ai === 'siap' ? 'siap' : 'kunci terpasang'}: buka satu ${unit}, tekan ✦`} • <button type="button" class="taut" data-set-open>${ai === 'belum' ? 'pasang kunci' : 'atur kunci'}</button></span></span>`;
 }
 function renderHead() {
     txt('hd-sub', `${K ? `Riset dari data harian${LIVE ? ' + harga langsung' : ''} • ` : D.name + ' • '}patokannya ${D.bench.name}`);
@@ -246,8 +248,6 @@ function renderSieveNote() {
 }
 
 // ---------- rincian satu saham ----------
-// Ambang lompatan mingguan yang dipakai pengambil data (tools/market/lib.mjs: JUMP; markets/kripto.json: "jump"). Diikat uji.
-export const JUMP = { saham: [2.5, 0.4], kripto: [6, 0.15] };
 const FLAG = {
     lompat: (n) => { const [up, dn] = JUMP[K ? 'kripto' : 'saham']; return `Ada ${n} lompatan harga mingguan lebih dari ${nf(up, up % 1 ? 1 : 0)}× (atau jatuh lebih dari ${nf((1 - dn) * 100)}%) yang tidak bisa dipastikan asli atau galat data. Angka sejarah saham ini perlu dibaca hati-hati, dan saham ini tidak ikut uji mundur.`; },
     potong: (n, w) => `Harga sebelum ${monStr(weekMonday(Number(w)))} dibuang: sumbernya menulis angka yang sama persis selama ${n} minggu berturut-turut, lalu melompat. Besar kemungkinan itu bukan harga perdagangan, dan harga sebelumnya bisa memakai skala yang berbeda, jadi keduanya tidak dipakai. Riwayat saham ini dihitung sejak sesudahnya.`,
@@ -257,7 +257,9 @@ const FLAG = {
     pendek: (n) => `Riwayatnya baru ${n} minggu.`,
     bolong: (n) => `${n} minggu tanpa perdagangan diisi dengan penutupan sebelumnya.`,
 };
-function renderDetail() {
+// Menggambar ulang rincian tidak menghapus ketikan, isian kunci, dan rincian yang sedang dibuka.
+function renderDetail() { jagaIsian('det', D.market + ':' + V.sel, gambarDetail); }
+function gambarDetail() {
     const a = info(V.sel), st = stock(V.sel), bn = D.bench.name;
     if (!a || !st) { put('det', '<p class="mute">Pilih satu saham dari daftar.</p>'); return; }
     const lb = labelOf(a, bn), ch = a.ch, vt = VTONE[lb.tone], ag = D.agent || null;
@@ -465,11 +467,11 @@ function renderAbout() {
 }
 
 // AI klik: angka yang dikirim sama dengan yang dibaca agen, ditambah valuasi dan dividen yang sudah dihitung halaman ini.
-const renderKlik = () => put('aiklik', klikSection(D, K, D.stocks.length, LIST.map((m) => m.market)));
+const renderKlik = () => jagaIsian('aiklik', D.market, () => put('aiklik', klikSection(D, K, LIST)));
 function klikCtx() {
     const st = stock(V.sel), a = info(V.sel); if (!st || !a) return null;
     const f = a.fn, x = (v, d = 1) => (fin(v) ? v.toFixed(d) : null), val = f ? [['PER', x(f.per)], ['PBV', x(f.pbv)], ['ROE', fin(f.roe) ? x(f.roe * 100, 0) + '%' : null], ['dividen dibagi laba', fin(f.payout) ? x(f.payout * 100, 0) + '%' : null]].filter(([, v]) => v).map(([k, v]) => k + ' ' + v) : [];
-    return { m: D, st, K, grade: f ? f.grade : null, extra: [val.length ? 'Valuasi hitungan halaman: ' + val.join(', ') + '.' : '', !K && a.dv.round.list.length ? `Dividen ${a.dv.round.plain ? '12 bulan terakhir' : 'putaran terakhir'}: ${a.dv.round.list.length} pembagian${fin(a.dy) ? ', imbal ' + x(a.dy * 100) + '%' : ''}.` : ''].filter(Boolean) };
+    return { m: D, st, K, grade: gradeTxt(f), extra: [val.length ? 'Valuasi hitungan halaman: ' + val.join(', ') + '.' : '', !K && a.dv.round.list.length ? `Dividen ${a.dv.round.plain ? '12 bulan terakhir' : 'putaran terakhir'}: ${a.dv.round.list.length} pembagian${fin(a.dy) ? ', imbal ' + x(a.dy * 100) + '%' + (a.dy > DY_ODD ? ' (sangat tinggi: biasanya dividen khusus sekali bayar atau galat data)' : '') : ''}.` : ''].filter(Boolean) };
 }
 
 function fundWhen() { const d = D.fund ? wibDay(D.fund.fetchedAt) : null; return fin(d) ? dayStr(d) : 'pada tanggal yang tidak tercatat'; }
@@ -526,21 +528,22 @@ export function init(list, get, makeLive = null) {
         try { const u = new URL(location.href); if (LIST.length > 1) u.searchParams.set('pasar', id); history.replaceState(null, '', u); } catch (e) { /* alamat berkas lokal di beberapa browser tidak bisa diubah: tidak apa-apa */ }
     };
     klikLoad();
-    const pilih = (code) => { V.sel = code; V.tab = 'klik'; save(); renderTable(); renderDetail(); paint(); $('det').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    const pilih = (code) => { V.sel = code; V.tab = 'klik'; save(); renderTable(); renderDetail(); paint(); keTab(); };
+    const keTab = () => keAtas(document.querySelector('#det .tabs') || $('det'));       // kepala rinciannya panjang di ponsel: yang dituju deret tabnya
     wireAiSet({
-        after: () => { klikGambar(); renderHead(); renderAiChip(); },
+        after: () => { klikGambar(); renderHead(); renderAiChip(); paint(); },
         biaya: [[`Riset satu kode (2 langkah, ${CFG.KLIK.USES} pencarian web)`, 'klik'], [`Tanya (${CFG.KLIK.ASK} pencarian web)`, 'tanya'], ['Rapikan lagi (langkah 2 saja)', 'rapi']],
         kirim: 'Yang dikirim ke AI: angka saham atau koin yang sedang dibuka dan pertanyaan Anda.',
     });
-    on('render:settings', renderAiSet); on('render', () => { renderAiSet(); klikGambar(); renderHead(); renderAiChip(); });
-    wireKlik({ ctx: klikCtx, gambar: renderKlik, tab: () => { openTab('klik'); $('det').scrollIntoView({ behavior: 'smooth', block: 'start' }); }, buka: (id) => { const [m, c] = id.split(':'); if (m !== D.market) { if (!has(m)) return; go(m, true); } if (info(c)) pilih(c); } });
+    on('render:settings', renderAiSet); on('render', () => { renderAiSet(); klikGambar(); renderHead(); renderAiChip(); paint(); });
+    wireKlik({ ctx: klikCtx, gambar: renderKlik, tab: () => { openTab('klik'); keTab(); }, pasar: () => LIST.map((m) => m.market), buka: (id) => { const [m, c] = id.split(':'); if (m !== D.market) { if (!has(m)) return false; go(m, true); } if (!info(c)) return false; pilih(c); return true; } });
     window.addEventListener('storage', (e) => { if (e.key === LS.klik || e.key === LS.klog) { klikLoad(); klikGambar(); } });
     go(G.market, false); renderAiChip();
     // Tombol Kembali sesudah tautan bagian (#…) bisa mengembalikan alamat pasar sebelumnya: isinya ikut.
     window.addEventListener('popstate', () => { let id = null; try { id = new URLSearchParams(location.search).get('pasar'); } catch (e) { id = null; } if (has(id) && id !== D.market) go(id, true); });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderFresh(); paint(); } }); setInterval(() => { if (!document.hidden) { renderFresh(); paint(); } }, 6e5);
 
-    const pickRow = (e) => { const el = e.target.closest('[data-code]'); if (!el || !info(el.getAttribute('data-code'))) return; V.sel = el.getAttribute('data-code'); save(); renderTable(); renderDetail(); paint(); const side = window.innerWidth >= 1100 && G.mode === 'ringkas', top = $('det').getBoundingClientRect().top; if (!side || top < 0 || top > window.innerHeight * 0.6) $('det').scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    const pickRow = (e) => { const el = e.target.closest('[data-code]'); if (!el || !info(el.getAttribute('data-code'))) return; V.sel = el.getAttribute('data-code'); save(); renderTable(); renderDetail(); paint(); const side = window.innerWidth >= 1100 && G.mode === 'ringkas', top = $('det').getBoundingClientRect().top; if (!side || top < 0 || top > window.innerHeight * 0.6) keAtas($('det')); };
     $('tbl').addEventListener('click', pickRow);
     bindBars($('det'));
     $('agen').addEventListener('click', pickRow);
@@ -552,7 +555,7 @@ export function init(list, get, makeLive = null) {
     $('f-sektor').addEventListener('change', (e) => { V.sector = e.target.value; renderTable(); paint(); });
     $('f-saring').addEventListener('change', (e) => { V.sieve = SIEVES.includes(e.target.value) ? e.target.value : ''; renderTable(); paint(); });
     // Tombol saringan di petak ringkasan dan di keterangan saringan. Dari petak: sektor dikosongkan supaya jumlah baris sama dengan angka di petak.
-    document.addEventListener('click', (e) => { const b = e.target.closest('button[data-sieve]'); if (!b) return; const k = b.getAttribute('data-sieve'); if (!SIEVES.includes(k) || (sieveNeedsFund(k) && !HAS)) return; V.sieve = k; if (k) V.sector = ''; renderTable(); paint(); if (k) $('sec-saham').scrollIntoView({ behavior: 'smooth', block: 'start' }); });
+    document.addEventListener('click', (e) => { const b = e.target.closest('button[data-sieve]'); if (!b) return; const k = b.getAttribute('data-sieve'); if (!SIEVES.includes(k) || (sieveNeedsFund(k) && !HAS)) return; V.sieve = k; if (k) V.sector = ''; renderTable(); paint(); if (k) keAtas($('sec-saham')); });
     function openTab(k, focus) { if (!TABS.includes(k) || !$('tab-' + k)) return; V.tab = k; save(); document.querySelectorAll('#det [data-tab]').forEach((x) => { const on = x.getAttribute('data-tab') === k; x.setAttribute('aria-selected', on ? 'true' : 'false'); x.tabIndex = on ? 0 : -1; if (on && focus) x.focus(); }); document.querySelectorAll('#det .tabp').forEach((x) => { x.hidden = x.id !== 'tab-' + k; }); $('det').__h = null; tabTampak(); drawCharts(); }
     $('det').addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) openTab(b.getAttribute('data-tab')); });
     $('det').addEventListener('keydown', (e) => { const b = e.target.closest('[data-tab]'); if (!b || !['ArrowLeft', 'ArrowRight'].includes(e.key)) return; e.preventDefault(); const all = [...document.querySelectorAll('#det [data-tab]')], i = all.indexOf(b) + (e.key === 'ArrowRight' ? 1 : -1); openTab(all[(i + all.length) % all.length].getAttribute('data-tab'), true); });

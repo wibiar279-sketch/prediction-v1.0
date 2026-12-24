@@ -4,23 +4,23 @@
             <div class="flag k mt8"><b>Bukan untuk agen terjadwal.</b> Kunci agen dipasang terpisah sebagai secret di GitHub, tidak pernah ada di halaman ini, dan tidak ikut berubah oleh isian di bawah.</div>
             <p id="ai-note" class="small b mt8" role="status"></p>
             <label class="mt8">Kunci API Claude<input id="ai-key" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" placeholder="tempel kunci di sini (sk-ant-…)"></label>
-            <label class="chk mt8"><input id="ai-keep" type="checkbox"><span>Simpan kunci di browser ini. Tersimpan tanpa sandi; jangan dicentang di komputer yang dipakai bersama. Bila tidak dicentang, kunci hilang saat tab ditutup.</span></label>
+            <label class="chk mt8"><input id="ai-keep" type="checkbox"><span>Simpan kunci di browser ini. Tersimpan tanpa sandi; jangan dicentang di komputer yang dipakai bersama. Bila tidak dicentang, kunci tidak ikut ke tab baru. Membuka kembali tab yang baru ditutup, atau memulihkan sesi browser, bisa mengembalikannya: di komputer bersama, tekan Hapus kunci sebelum pergi.</span></label>
             <details class="mt8"><summary class="small">Belum punya kunci? Cara membuatnya, dan cara membuatnya aman</summary>
                 <ol class="plain small ink2 mt4">
                     <li>Buka platform.claude.com, isi saldo di bagian Billing, lalu <b>pasang batas belanja bulanan di sana</b>. Batas di halaman ini hanya hitungan halaman, bukan rem dari Anthropic.</li>
                     <li>Di bagian API Keys buat kunci <b>khusus untuk halaman ini</b>, jangan pakai kunci yang sama dengan agen atau aplikasi lain. Kalau bocor, cukup hapus yang satu ini.</li>
                     <li>Tempel di atas, tekan Simpan, lalu Tes sambungan.</li>
                 </ol>
-                <p class="small mute mt4">Kunci hanya dikirim ke api.anthropic.com. Yang tetap bisa membaca kunci tersimpan: ekstensi browser yang Anda pasang, dan halaman lain di alamat situs yang sama (semua situs GitHub Pages milik akun ini).</p>
+                <p class="small mute mt4">Kunci hanya dikirim ke api.anthropic.com. Yang tetap bisa membaca kunci tersimpan: ekstensi browser yang Anda pasang, dan halaman lain di alamat situs yang sama (semua situs GitHub Pages milik akun ini); dan, bila halaman ini dibuka sebagai berkas unduhan, berkas HTML lain yang Anda buka di komputer ini (Chrome, Edge).</p>
             </details>
             <div id="ai-bud" class="mt12"></div>
             <p class="small b ink2 mt12" id="ai-mode-lbl">Mode</p>
             <div class="seg mt4" id="ai-mode" role="group" aria-labelledby="ai-mode-lbl"></div>
             <p id="ai-mode-note" class="small mute mt4"></p>
             <details class="mt8"><summary class="small">Nama model lain</summary><label class="mt4">Model<input id="ai-model" type="text" spellcheck="false" autocapitalize="off" autocomplete="off"></label></details>
-            <label class="mt8">Batas belanja AI per bulan (US$, menurut hitungan halaman ini)<input id="ai-cap" type="number" min="0" max="500" step="0.5" inputmode="decimal"></label>
+            <label class="mt8">Batas belanja AI per bulan (US$, menurut hitungan halaman ini)<input id="ai-cap" type="text" inputmode="decimal" autocomplete="off" maxlength="8"></label>
             <div class="row wrapf mt12"><button type="button" id="ai-save" class="btn main">Simpan</button><button type="button" id="ai-test" class="btn">Tes sambungan (gratis)</button><button type="button" id="ai-forget" class="btn">Hapus kunci</button></div>
             <div id="ai-test-res" class="mt8" aria-live="polite"></div>
             <div id="ai-costs" class="mt12"></div>
-            <p class="small mute mt8">Kunci, mode, batas, dan hitungan belanja berlaku untuk ketiga halaman i2 di browser ini.</p>
+            <p class="small mute mt8">Mode, batas, dan hitungan belanja berlaku untuk ketiga halaman i2 di browser ini. Kunci ikut selama Anda berpindah halaman di tab yang sama; ke tab lain hanya bila disimpan.</p>
         </div>

@@ -1,7 +1,7 @@
 // AI klik: saringan teks bebas, nomor sumber → alamat, dan alur penuh dengan API tiruan (tanpa jaringan, tanpa kunci sungguhan).
 import test, { beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
-import { fixtureMarket } from './fixtures/market.mjs';
+import { fixtureKini } from './fixtures/market.mjs';
 import { KLIK_TIRUAN, klikJawab } from '../tools/mock-network.mjs';
 
 // Lingkungan peramban secukupnya. Harus ada sebelum modulnya dimuat.
@@ -20,8 +20,8 @@ const { KLIK_HEADS, NOTE_HEADS, bagianCatatan } = await import('../src/js/ai/sum
 const { aiCheckCand, aiCheckCoin } = await import('../src/js/ai/research.js');
 const { lolos, saring } = await import('../src/js/domain/pagar.js');
 
-const m = fixtureMarket(), st = m.stocks.find((s) => s.code === 'CCCC'), ctx = { m, st, grade: null, extra: [] }, id = klikId(m.market, 'CCCC');
-const tgl = new Date().toISOString().slice(0, 10), hari = Math.floor(Date.now() / 864e5);
+const m = fixtureKini(), st = m.stocks.find((s) => s.code === 'CCCC'), ctx = { m, st, grade: null, extra: [] }, id = klikId(m.market, 'CCCC');
+const tgl = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10), hari = Math.floor((Date.now() + 7 * 36e5) / 864e5);
 let calls = [], jawab = null;
 const balas = (teks, status = 200) => new Response(teks, { status, headers: { 'content-type': status === 200 ? 'text/event-stream' : 'application/json' } });
 globalThis.fetch = async (url, o = {}) => { const body = o.body ? JSON.parse(o.body) : null; calls.push({ url, headers: o.headers, body }); return jawab(body, calls.length); };
@@ -30,7 +30,7 @@ beforeEach(() => { mem.clear(); penuh = 0; calls = []; jawab = (b) => balas(klik
 test('alur penuh: catatan → isian → dibersihkan → disimpan, dan alamat hanya dari hasil pencarian', async () => {
     await klikRiset(ctx);
     const r = KL.items[id];
-    assert.equal(r.err, null); assert.ok(okReport(r.report));
+    assert.ok(!r.err); assert.ok(okReport(r.report));
     assert.equal(calls.length, 2); assert.ok(calls.every((c) => c.url === 'https://api.anthropic.com/v1/messages' && c.headers['x-api-key'] === S.key));
     assert.equal(calls[0].body.tools[0].max_uses, CFG.KLIK.USES); assert.equal(calls[1].body.tools, undefined); assert.deepEqual(calls[1].body.output_config.format.schema, KLIK_SCHEMA);
     assert.deepEqual(r.report.alasan_naik.map((x) => x.url), [KLIK_TIRUAN.url.media]);                     // alasan tanpa sumber dibuang
@@ -49,7 +49,7 @@ test('langkah 2 gagal: catatan yang sudah dibayar tetap ada, dan bisa dirapikan 
     await klikRiset(ctx);
     assert.ok(KL.items[id].err); assert.equal(KL.items[id].report, null); assert.match(JSON.parse(mem.get(LS.klik)).items[id].note, /Laba kuartal ketiga/);
     calls = []; jawab = (b) => balas(klikJawab(b, tgl)); await klikRapikan(ctx);
-    assert.equal(KL.items[id].err, null); assert.ok(KL.items[id].report); assert.ok(calls.every((c) => !c.body.tools));
+    assert.ok(!KL.items[id].err); assert.ok(KL.items[id].report); assert.ok(calls.every((c) => !c.body.tools));
 });
 test('gagal sebelum ada jawaban: catatan lama tidak hilang dan tidak ada ramalan baru', async () => {
     await klikRiset(ctx); const lama = KL.items[id].report, n = KL.log.length;
@@ -63,12 +63,12 @@ test('tanpa kunci atau batas habis: tidak ada permintaan yang dikirim', async ()
 });
 test('tanya: jawaban disaring, kutipannya bernomor, dan tidak menghapus riset yang ada', async () => {
     await klikRiset(ctx); const lap = KL.items[id].report; await klikTanya(ctx, '  Siapa pesaing terberatnya?  ');
-    const q = KL.items[id].q; assert.equal(q.q, 'Siapa pesaing terberatnya?'); assert.match(q.teks, /perusahaan Contoh\.\s?\[S1\]/); assert.doesNotMatch(q.teks, /Sebaiknya beli/); assert.equal(q.dibuang, 1); assert.equal(KL.items[id].report, lap);
+    const q = KL.items[id].q; assert.equal(q.q, 'Siapa pesaing terberatnya?'); assert.match(q.teks, /perusahaan Contoh\.\s?\[S1\]/); assert.doesNotMatch(q.teks, /Sebaiknya beli/); assert.equal(q.dibuang, 1); assert.deepEqual(KL.items[id].report, lap);
     await klikTanya(ctx, '   '); assert.equal(KL.items[id].q.q, 'Siapa pesaing terberatnya?');
     await klikRiset(ctx); assert.equal(KL.items[id].q.q, 'Siapa pesaing terberatnya?', 'riset ulang tidak menghapus tanya jawab');
 });
 test('simpanan: digabung dengan tab lain, dibatasi, dan tahan isi rusak', async () => {
-    const baris = (ts) => ({ ts, day: hari, model: 'x', note: 'Catatan yang cukup panjang untuk disimpan.', sources: [], report: null });
+    const kini = Date.now() - 1e6, baris = (n) => ({ ts: kini + n, day: hari, model: 'x', note: 'Catatan yang cukup panjang untuk disimpan.', sources: [], report: null });
     mem.set(LS.klik, JSON.stringify({ v: 1, items: { 'usa:AAPL': baris(5), 'idx:RUSAK': { ts: 'x' }, '<img>': baris(9), 'usa:JS': { ...baris(6), sources: [{ u: 'javascript:alert(1)' }, { u: 'https://a.test/1' }], report: { ringkas: 1 } } } }));
     klikLoad(); assert.deepEqual(Object.keys(KL.items).sort(), ['usa:AAPL', 'usa:JS']); assert.deepEqual(KL.items['usa:JS'].sources.map((s) => s.u), ['https://a.test/1']); assert.equal(KL.items['usa:JS'].report, null);
     KL.items = {}; await klikRiset(ctx); assert.ok(JSON.parse(mem.get(LS.klik)).items['usa:AAPL'], 'catatan dari tab lain tidak tertimpa');
@@ -76,7 +76,7 @@ test('simpanan: digabung dengan tab lain, dibatasi, dan tahan isi rusak', async 
     klikLoad(); KL.buang = 0; await klikRiset(ctx); const ada = JSON.parse(mem.get(LS.klik)).items; assert.equal(Object.keys(ada).length, CFG.KLIK.MAX); assert.ok(ada[id] && !ada['usa:X0'] && ada['usa:X' + (CFG.KLIK.MAX + 2)]); assert.equal(KL.buang, 4);
     klikHapus(id); assert.ok(!JSON.parse(mem.get(LS.klik)).items[id]); mem.set(LS.klik, 'bukan json'); klikLoad(); assert.deepEqual(KL.items, {});
 });
-test('penyimpanan penuh diberitahukan, bukan didiamkan', async () => { penuh = 200; await klikRiset(ctx); assert.equal(KL.penuh, true); assert.ok(KL.items[id].report); });
+test('penyimpanan penuh diberitahukan, bukan didiamkan', async () => { penuh = 200; await klikRiset(ctx); assert.ok(KL.belum.has(id)); assert.ok(KL.items[id].report); penuh = 0; await klikTanya(ctx, 'Apa pesaingnya?'); assert.ok(!KL.belum.has(id)); assert.ok(JSON.parse(mem.get(LS.klik)).items[id].report, 'begitu ada tempat, laporan yang tertahan ikut tersimpan'); });
 test('ramalan dinilai dari harga yang benar-benar terjadi, hanya untuk pasar yang terbuka', async () => {
     await klikRiset(ctx); const awal = KL.log[0].w; mem.set(LS.klog, JSON.stringify(KL.log.map((e) => ({ ...e, w: awal - e.h - 1 }))));
     assert.equal(klikNilai(() => null), 0);
@@ -87,7 +87,8 @@ test('satu AI pada satu waktu', async () => { const a = klikRiset(ctx), b = klik
 test('nomor sumber: di luar daftar dibuang, yang resmi didahulukan, peluang yang tidak tertulis tidak menjadi ramalan', () => {
     const src = [{ u: 'https://media.test/a' }, { u: 'https://www.idx.co.id/x' }];
     const o = dariNomor({ berita: [{ nomor: [1, 2] }, { nomor: [7] }, { nomor: ['S1'] }, {}], peluang_unggul: { m13: -1, m52: 0.6 } }, src);
-    assert.deepEqual(o.berita.map((b) => b.url), ['https://www.idx.co.id/x', '', 'https://media.test/a', undefined]); assert.deepEqual(o.peluang_unggul, { m13: null, m52: 0.6 });
+    assert.deepEqual(o.berita.map((b) => b.url), ['https://www.idx.co.id/x', '', 'https://media.test/a', undefined]); assert.deepEqual(o.peluang_unggul, { m13: -1, m52: 0.6 });
+    assert.deepEqual(cleanReport({ ringkas: 'Ada kabar.', ...o }, hari).report.peluang, { m13: null, m52: 0.6 }, '-1 berarti tidak ditulis');
     const { report } = cleanReport({ ringkas: 'Ada kabar.', peluang_unggul: { m13: 55, m52: 0.6 } }, hari); assert.deepEqual(report.peluang, { m13: 0.55, m52: 0.6 });
 });
 test('skema dan perintah langkah 2 menyebut "nomor", tidak pernah meminta alamat', () => {

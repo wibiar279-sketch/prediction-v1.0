@@ -12,7 +12,7 @@ import { relOf, vsBtc } from '../domain/relative.js';
 import { assess, ddOf, floatOf, growthMath, histStale } from '../domain/scoring.js';
 import { VC_ST, valueCase } from '../domain/valuecase.js';
 import { chartGeo, chartHoverReset, chartMove, drawChart } from './chart.js';
-import { dibuang, errBox, keyBox, link, meter, modeName, noteHtml, segBtn, srcLinks, waitBox } from './aibox.js';
+import { dibuang, errBox, jagaIsian, keyBox, link, meter, modeName, noteHtml, segBtn, srcKutip, srcLinks, waitBox } from './aibox.js';
 import { EV, chipOf, ratio } from './components.js';
 import { btcBlock, danaBlock } from './correlation.js';
 import { vbChip } from './market.js';
@@ -34,12 +34,12 @@ function aiBlock(sym) {
     const a = S.ai[sym] || {}, busy = S.busy.ai === sym || S.busy.tidy === sym, any = aiBusy(), v = a.v, dis = any || !S.key ? ' disabled' : '', fmtName = S.noFmt ? 'model yang sama' : 'model termurah';
     let h = '<h3 class="mt12"><span class="ai">✦</span> Riset AI untuk ' + esc(sym) + ' <span class="chip ai" style="vertical-align:middle">hanya saat diklik</span></h3>'
         + '<p class="small mute mt4">Dua langkah: (1) AI mencari di web, paling banyak ' + CFG.AI_SEARCH_USES + ' pencarian, lalu menulis catatan; (2) ' + fmtName + ' merapikannya menjadi fakta, analisis, rumor, dan peluang. Catatan langkah 1 langsung disimpan, jadi tidak hilang bila langkah 2 gagal.</p>';
-    if (!S.key) h += keyBox('ai-key2');
-    else if (busy && !S.busy.q) h += waitBox();
+    if (busy && !S.busy.q) h += waitBox();
+    else if (!S.key) h += keyBox('ai-key2');
     else h += '<div class="row wrapf mt8"><button type="button" id="ai-go" class="btn ai-main"' + dis + ' title="' + esc(aiEstTxt('riset')) + '">✦ ' + (a.note ? 'Riset ulang' : 'Riset koin ini') + ' <span class="cost">• ' + esc(aiEstShort('riset')) + '</span></button><span class="small mute">' + esc(aiEstNote('riset')) + ' • mode ' + esc(modeName()) + ' • sisa batas bulan ini ' + usdS(aiLeft()) + '</span></div>';
     h += errBox(a.err);
     if (a.note && !v) {
-        h += '<div class="soft mt12"><p class="b">Catatan riset tersimpan, belum dirapikan' + (a.cut ? ' (terpotong)' : '') + '</p><p class="small ink2 mt4">Ini tulisan AI apa adanya dari langkah 1. Angka kecil berwarna biru = sumber yang dikutipnya. Merapikan berarti menyalinnya ke isian fakta, analisis, rumor, dan peluang; tidak ada pencarian baru.</p>'
+        h += '<div class="soft mt12"><p class="b">Catatan riset tersimpan, belum dirapikan' + (a.cut ? ' (terpotong)' : '') + '</p><p class="small ink2 mt4">Ini tulisan AI dari langkah 1, sesudah disaring. Angka kecil berwarna biru = sumber yang dikutipnya. Merapikan berarti menyalinnya ke isian fakta, analisis, rumor, dan peluang; tidak ada pencarian baru.</p>'
             + (S.key && !busy ? '<button type="button" id="ai-tidy" class="btn ai-main mt8"' + dis + ' title="' + esc(aiEstTxt('rapi')) + '">✦ Rapikan lagi <span class="cost">• ' + esc(aiEstShort('rapi')) + '</span></button>' : '') + '</div>'
             + '<div class="mt8">' + noteHtml(a.note, a.sources) + '</div>';
     }
@@ -64,12 +64,12 @@ function aiBlock(sym) {
         if (u.unlock != null) parts.push('unlock 12 bulan: ' + nf(u.unlock, 1) + '% dari suplai beredar');
         if (u.accr != null) parts.push('pendapatan ke pemegang token: ' + ACCR_TXT[u.accr].split(':')[0]);
         if (parts.length) h += '<div class="soft mt12"><p class="b">Usulan isian dari AI</p><p class="mt4">' + esc(parts.join('; ')) + '.</p>' + (u.src.length ? '<p class="small mt4">Sumber: ' + u.src.map((x) => link(x)).join(', ') + '</p>' : '<p class="small warn mt4">AI tidak menunjuk sumber untuk usulan ini.</p>') + '<button type="button" id="ai-apply" class="btn mt8">Pakai usulan ini</button> <span class="small mute">Skor baru berubah setelah tombol ini ditekan.</span></div>';
-        if (a.note) h += '<details class="mt12"><summary>Catatan riset asli (tulisan AI sebelum dirapikan)</summary><div class="mt8">' + noteHtml(a.note, a.sources) + '</div></details>';
+        if (a.note) h += '<details class="mt12"><summary>Catatan riset AI sebelum dirapikan</summary><div class="mt8">' + noteHtml(a.note, a.sources) + '</div></details>';
     }
-    if (a.ts && (v || a.note)) h += '<p class="small mute mt8">' + esc(a.model || '') + ' • ' + tgl(a.ts) + ' • ' + nf(a.searched || 0) + ' pencarian web' + (fin(a.usd) && a.usd > 0 ? ' • biaya riset ini ±' + usdS(a.usd) + ' (dihitung dari pemakaian yang dilaporkan API)' : '') + '. Jawaban AI bisa keliru; buka sumbernya sebelum percaya.' + dibuang((a.buangCatatan || 0) + ((v && v.buang) || 0)) + (a.sources && a.sources.length ? '<br>Sumber: ' + srcLinks(a.sources, a.nCited > 0 ? Math.min(a.nCited, 10) : 8) : '') + '</p>';
+    if (a.ts && (v || a.note)) h += '<p class="small mute mt8">' + esc(a.model || '') + ' • ' + tgl(a.ts) + ' • ' + nf(a.searched || 0) + ' pencarian web' + (fin(a.usd) && a.usd > 0 ? ' • biaya riset ini ±' + usdS(a.usd) + ' (dihitung dari pemakaian yang dilaporkan API)' : '') + '. Jawaban AI bisa keliru; buka sumbernya sebelum percaya.' + dibuang((a.buangCatatan || 0) + ((v && v.buang) || 0)) + (a.jeda ? ' Pencariannya belum selesai saat dihentikan: catatannya bisa kurang lengkap.' : '') + (a.sources && a.sources.length ? '<br>Sumber: ' + srcLinks(a.sources, a.nCited > 0 ? Math.min(a.nCited, 10) : 8) : '') + '</p>';
     h += '<hr class="hr"><label>Tanya bebas tentang ' + esc(sym) + ' <span class="chip ai">✦ AI + web</span><input id="ai-q" type="text" maxlength="500" placeholder="mis. Apa saingan terberatnya dan kenapa?"></label>'
         + (S.busy.q && S.busy.ai === sym ? waitBox() : '<button type="button" id="ai-ask" class="btn ai-main mt8"' + dis + ' title="' + esc(aiEstTxt('tanya')) + '">✦ Tanya <span class="cost">• ' + esc(aiEstShort('tanya')) + '</span></button>') + errBox(a.qErr);
-    if (a.free) h += '<div class="mt8"><p class="small mute">Pertanyaan: ' + esc(a.free.q) + '</p><div class="mt4">' + (a.free.dibuang && !str(a.free.raw, 5) ? '<p>Seluruh jawabannya dibuang saringan isi. Pertanyaan tentang harus beli, jual, atau tahan memang tidak dijawab halaman ini.</p>' : noteHtml(a.free.raw || a.free.a || '', a.free.sources)) + '</div><p class="small mute mt8">' + esc(a.free.model || '') + ' • ' + tgl(a.free.ts) + (fin(a.free.usd) && a.free.usd > 0 ? ' • ±' + usdS(a.free.usd) : '') + (a.free.cut ? ' • jawaban terpotong' : '') + '. Bisa keliru.' + dibuang(a.free.dibuang) + (a.free.sources && a.free.sources.length ? '<br>Sumber: ' + srcLinks(a.free.sources, 8) : '') + '</p></div>';
+    if (a.free) h += '<div class="soft mt12"><p class="small mute">Pertanyaan: ' + esc(a.free.q) + '</p><div class="mt4">' + (a.free.dibuang && !str(a.free.raw, 5) ? '<p>Seluruh jawabannya dibuang saringan isi. Pertanyaan tentang harus beli, jual, atau tahan memang tidak dijawab halaman ini.</p>' : noteHtml(a.free.raw || a.free.a || '', a.free.sources)) + '</div><p class="small mute mt8">' + esc(a.free.model || '') + ' • ' + tgl(a.free.ts) + (fin(a.free.usd) && a.free.usd > 0 ? ' • ±' + usdS(a.free.usd) : '') + (a.free.cut ? ' • jawaban terpotong' : '') + '. Bisa keliru.' + dibuang(a.free.dibuang) + (str(a.free.raw || a.free.a, 5) ? srcKutip(a.free.raw || a.free.a, a.free.sources, a.free) : '') + '</p></div>';
     return h;
 }
 // ---------- tab Analisa: putusan dan komentar dari aturan tetap, lalu (bila diminta) komentar AI atas data yang sama ----------
@@ -79,7 +79,7 @@ function komBlock(sym, A) {
     const a = S.ai[sym] || {}, k = a.kom, busy = S.busy.kom === sym, dis = aiBusy() || !S.key ? ' disabled' : '';
     let h = '<hr class="hr"><h3><span class="ai">✦</span> Komentar AI <span class="chip ai" style="vertical-align:middle">hanya saat diklik</span> <span class="chip wait" style="vertical-align:middle">tanpa pencarian web</span></h3>'
         + '<p class="small mute mt4">AI membaca angka dan putusan di atas, lalu menjelaskan artinya. Ia hanya boleh setuju atau lebih hati-hati, dan tiap poinnya harus merujuk data yang dikirim; yang tidak, dibuang. Untuk berita dan sumber, pakai tab Riset AI.</p>'
-        + (!S.key ? keyBox('ai-key3') : busy ? waitBox() : '<div class="row wrapf mt8"><button type="button" id="kom-go" class="btn ai-main"' + dis + ' title="' + esc(aiEstTxt('komentar')) + '">✦ ' + (k ? 'Minta komentar ulang' : 'Minta komentar AI') + ' <span class="cost">• ' + esc(aiEstShort('komentar')) + '</span></button><span class="small mute">' + esc(aiEstNote('komentar')) + '</span></div>')
+        + (busy ? waitBox() : !S.key ? keyBox('ai-key3') : '<div class="row wrapf mt8"><button type="button" id="kom-go" class="btn ai-main"' + dis + ' title="' + esc(aiEstTxt('komentar')) + '">✦ ' + (k ? 'Minta komentar ulang' : 'Minta komentar AI') + ' <span class="cost">• ' + esc(aiEstShort('komentar')) + '</span></button><span class="small mute">' + esc(aiEstNote('komentar')) + '</span></div>')
         + errBox(a.komErr);
     if (k && k.v) {
         const v = k.v, hati = v.sikap === 'LEBIH_HATI_HATI';
@@ -178,7 +178,9 @@ export function renderDetail(force) {
         + '<label class="mt8">Kenapa bisa naik<textarea id="t-bull" maxlength="600">' + esc(th.bull || '') + '</textarea></label><label class="mt8">Kenapa bisa gagal<textarea id="t-bear" maxlength="600">' + esc(th.bear || '') + '</textarea></label><label class="mt8">Syarat gugur: saya jual bila…<textarea id="t-kill" maxlength="600">' + esc(th.kill || '') + '</textarea></label>'
         + '<div class="row wrapf mt8"><button type="button" id="t-rev" class="btn">Tandai sudah ditinjau hari ini</button><span class="small mute">' + (th.rev ? 'Terakhir ditinjau ' + tgl(th.rev) + '; tinjau lagi sekitar ' + tgl(th.rev + 91 * DAY) + '.' : (S.th[c.sym] ? 'Belum pernah ditandai ditinjau.' : THESIS0[c.sym] ? 'Isi awal dari riset 3 Des 2026; ubah sesuai pendapat Anda.' : 'Belum ada catatan.')) + '</span></div>';
     html += '</div>' + pane('ai') + aiBlock(c.sym) + '</div>';
-    setHtml('det', html);
+    // Pertanyaan yang sudah dijawab dikosongkan sekali; yang belum dikirim, dan isian kunci yang belum dipasang, tidak ikut hilang saat digambar ulang.
+    const fr = (S.ai[c.sym] || {}).free, qi = $('ai-q'); if (fr && qi && box.__k === c.sym && box.__q !== fr.ts && str(qi.value, 500) === fr.q) qi.value = '';
+    jagaIsian('det', c.sym, () => setHtml('det', html)); box.__q = fr ? fr.ts : 0;
     const cv = $('chart');
     if (cv && !cv.__ev) { cv.__ev = true; cv.addEventListener('pointermove', chartMove); cv.addEventListener('pointerdown', chartMove); cv.addEventListener('pointerleave', () => chartMove(null)); }
     if (chartGeo && chartGeo.sym !== c.sym) chartHoverReset();

@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { FRESH, axisMoney, dayStr, freshness, setWeek, wibDay, wibTime, wkStr } from '../src/js/ui/eqfmt.js';
-import { JUMP } from '../src/js/ui/equity.js';
+import { JUMP } from '../src/js/domain/equity.js';
 import { axisTicks } from '../src/js/ui/plot.js';
 import { JUMP as FETCH_JUMP, weekOf } from '../tools/market/lib.mjs';
 

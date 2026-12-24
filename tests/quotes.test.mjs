@@ -38,7 +38,7 @@ test('alamat yang diizinkan CSP sama persis dengan yang dihubungi', () => {
     assert.deepEqual(KLIK, [ai]); assert.deepEqual([...LIVE].sort(), [...CFG.BINANCE_WS, new URL(CFG.CG).origin, ai].sort());
 });
 // Halaman saham boleh memuat satu berkas yang memanggil jaringan: pemanggil API Claude. Kode harga langsung tidak ikut.
-test('halaman saham hanya memuat pemanggil API Claude, dan tidak memanggilnya saat dimuat', () => {
+test('halaman saham hanya memuat pemanggil API Claude, bukan kode harga langsung', () => {
     const akar = new URL('../src/js/', import.meta.url), kena = new Map();
     (function jalan(u) { if (kena.has(u.href)) return; const s = readFileSync(u, 'utf8'); kena.set(u.href, s); for (const m of s.matchAll(/(?:^|\n)(?:import|export)\s[^'"]*?from\s+['"](\.[^'"]+)['"]/g)) jalan(new URL(m[1], u)); }(new URL('saham.js', akar)));
     const nama = (re) => [...kena].filter(([, s]) => re.test(s.replace(/(^|\s)\/\/ .*$/gm, ''))).map(([u]) => u.slice(akar.href.length));

@@ -39,7 +39,7 @@ export const CFG = {
     AI_FALLBACK_BETA: 'server-side-fallback-2026-07-01',           // model cadangan di sisi server bila permintaan ditolak pengaman (bukan untuk Haiku)
     AI_SEARCH_USES: 3,
     // AI klik di halaman saham dan riset kripto: isinya selengkap catatan agen, jadi jatah pencariannya sama dengan agen (agent/config.json).
-    KLIK: { USES: 5, ASK: 2, MAX: 40, LOG: 600, STALE: 30 },                    // pencarian per riset dan per pertanyaan; catatan dan ramalan yang disimpan; umur catatan (hari) sebelum ditandai
+    KLIK: { USES: 5, ASK: 2, MAX: 40, LOG: 600, STALE: 30, BASI: 11, BASI_K: 3 },                    // pencarian per riset dan per pertanyaan; catatan dan ramalan yang disimpan; umur catatan (hari) sebelum ditandai; umur data harga (hari; saham, kripto) yang terlalu tua untuk mencatat ramalan
     // Batas panjang jawaban. v2.3 memakai 4.000 dan riset selalu terpotong: model sekarang "berpikir" dulu, dan token berpikir ikut dihitung
     // ke batas ini (dokumentasi Claude Sonnet 5.5). Batas hanyalah plafon: yang ditagih tetap token yang benar-benar dipakai.
     AI_TOK: { riset: 16000, rapi: 6000, komentar: 8000, tanya: 8000, kandidat: 16000, makro: 12000, klik: 16000, rapiklik: 12000 },

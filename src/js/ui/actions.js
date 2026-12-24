@@ -1,12 +1,13 @@
 import { okMakro } from '../ai/macro.js';
-import { okKom } from '../ai/research.js';
+import { okKom, saringLama } from '../ai/research.js';
 import { THEMES } from '../config.js';
-import { $, safeUrl } from '../core/dom.js';
+import { $, keAtas, safeUrl } from '../core/dom.js';
 import { S, coinOf } from '../core/state.js';
 import { LS, lsGet, lsSet } from '../core/storage.js';
 import { fin, isObj, low, pickKeys, str } from '../core/util.js';
 import { TF } from '../data/klines.js';
 import { loadAll } from '../data/load.js';
+import { okFc } from '../domain/scorecard.js';
 import { renderDetail } from './detail.js';
 import { pcSync } from './prochart.js';
 import { renderAll, renderLists } from './sections.js';
@@ -41,10 +42,11 @@ export function loadState() {
         if (typeof S.ai[s].note !== 'string') delete S.ai[s].note; else S.ai[s].note = S.ai[s].note.slice(0, 20000);
         S.ai[s].sources = (Array.isArray(S.ai[s].sources) ? S.ai[s].sources : []).filter((x) => isObj(x) && safeUrl(x.u)).slice(0, 30).map((x) => ({ u: x.u, t: str(x.t, 120) }));
         if (isObj(S.ai[s].free)) { if (typeof S.ai[s].free.q !== 'string') delete S.ai[s].free; else S.ai[s].free.sources = (Array.isArray(S.ai[s].free.sources) ? S.ai[s].free.sources : []).filter((x) => isObj(x) && safeUrl(x.u)).slice(0, 20); } else delete S.ai[s].free;
+        saringLama(S.ai[s]);
     } });
     const mk = lsGet(LS.makro, null); if (okMakro(mk)) { S.makro = mk; delete S.makro.err; }
     const fc = lsGet(LS.fc, []);
-    S.fc = (Array.isArray(fc) ? fc : []).filter((f) => isObj(f) && typeof f.sym === 'string' && fin(f.ts) && fin(f.px) && Array.isArray(f.p) && f.p.length === 3 && f.p.every(fin) && Array.isArray(f.res) && f.res.length === 3).slice(-400);
+    S.fc = (Array.isArray(fc) ? fc : []).filter(okFc).slice(-400);
     const cfg = lsGet(LS.cfg, {});
     if (isObj(cfg)) {
         if (fin(cfg.fx) && cfg.fx > 5000 && cfg.fx < 100000) S.cfg.fx = cfg.fx;
@@ -64,11 +66,10 @@ export function loadState() {
 export const saveCfg = () => lsSet(LS.cfg, S.cfg);
 let thT = 0;
 export function saveThSoon() { clearTimeout(thT); thT = setTimeout(() => lsSet(LS.th, S.th), 500); }
-const calm = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 export function select(sym) {
     if (!coinOf(sym)) return;
     S.sel = sym; renderLists(); renderDetail(true); pcSync();
-    if (window.innerWidth < 1000) { try { $('det').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' }); } catch (e) { /* peramban lama */ } }
+    if (window.innerWidth < 1000) { keAtas($('det')); }
 }
 // Setelah bagian halaman digambar ulang, kembalikan fokus papan ketik ke kendali yang baru saja dipakai (kalau tidak, pemakai papan ketik kehilangan tempat).
 export function refocus(q) { try { const el = document.querySelector(q); if (el && document.activeElement !== el) el.focus({ preventScroll: true }); } catch (e) { /* tidak apa-apa */ } }

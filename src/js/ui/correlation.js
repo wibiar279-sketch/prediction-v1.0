@@ -9,7 +9,7 @@ import { fin } from '../core/util.js';
 import { TRE } from '../data/fundamentals.js';
 import { corrOf, corrWord, fedRegimes, histKs, lagTest, refKs, relOf, rollCorr, vsBtc } from '../domain/relative.js';
 import { bhPass, median } from '../domain/stats.js';
-import { errBox, keyBox, link, noteHtml, waitBox } from './aibox.js';
+import { dibuang, errBox, keyBox, link, noteHtml, waitBox } from './aibox.js';
 import { treLine } from './detail.js';
 import { btcGold, fedNow, vbChip } from './market.js';
 import { hexA } from './plot.js';
@@ -150,15 +150,15 @@ function makroBlock() {
     const m = S.makro, v = m && m.v, busy = !!S.busy.makro, dis = aiBusy() || !S.key ? ' disabled' : '';
     let h = '<div class="pn mt12" style="border-left:4px solid var(--ai)"><h3><span class="ai">✦</span> Fakta yang tidak bisa ditarik otomatis <span class="chip ai" style="vertical-align:middle">AI + web, hanya saat diklik</span></h3>'
         + '<p class="small mute mt4">Keputusan dan jadwal rapat The Fed, imbal hasil obligasi, indeks dolar, arus ETF bulan berjalan, harga emas dan perak, status peraturan. Tiap butir wajib punya sumber dan tanggal; yang tanpa sumber, di luar rentang wajar, atau lebih tua dari ' + CFG.MAKRO_MAX_DAYS + ' hari ditolak. Hasilnya hanya ditampilkan: tidak masuk skor atau hitungan korelasi.</p>'
-        + (!S.key ? keyBox('ai-key5') : busy ? waitBox() : '<div class="row wrapf mt8"><button type="button" id="makro-go" class="btn ai-main"' + dis + ' title="' + esc(aiEstTxt('makro')) + '">✦ ' + (v ? 'Perbarui fakta' : 'Ambil fakta terbaru') + ' <span class="cost">• ' + esc(aiEstShort('makro')) + '</span></button><span class="small mute">' + esc(aiEstNote('makro')) + (v ? ' • terakhir diambil ' + umur(Date.now() - (m.vTs || m.ts)) : '') + '</span></div>')
+        + (busy ? waitBox() : !S.key ? keyBox('ai-key5') : '<div class="row wrapf mt8"><button type="button" id="makro-go" class="btn ai-main"' + dis + ' title="' + esc(aiEstTxt('makro')) + '">✦ ' + (v ? 'Perbarui fakta' : 'Ambil fakta terbaru') + ' <span class="cost">• ' + esc(aiEstShort('makro')) + '</span></button><span class="small mute">' + esc(aiEstNote('makro')) + (v ? ' • terakhir diambil ' + umur(Date.now() - (m.vTs || m.ts)) : '') + '</span></div>')
         + errBox(m && m.err);
     if (v) {
         h += (v.ok.length ? '<div class="mt8" style="overflow-x:auto"><table class="plain-table small"><thead><tr><th scope="col">Fakta</th><th scope="col">Nilai</th><th scope="col">Per tanggal</th><th scope="col">Sumber</th></tr></thead><tbody>'
             + v.ok.map((x) => '<tr><td class="b">' + esc(x.label) + '</td><td>' + (x.unit ? '<span class="num b">' + nf(x.val, x.unit === '%' ? 2 : Math.abs(x.val) < 100 ? 2 : 0) + '</span> ' + esc(x.unit) + (x.teks ? '<div class="mute">' + esc(x.teks) + '</div>' : '') : esc(x.teks)) + (x.beda ? '<div class="warn">' + esc(x.beda) + '</div>' : '') + '</td><td class="num" style="white-space:nowrap">' + tglUtc(x.t) + '</td><td>' + x.src.map((u) => link(u)).join(', ') + (x.prim ? ' <span class="chip ok">sumber resmi</span>' : ' <span class="chip wait">sumber kedua</span>') + (x.cek ? '' : ' <span class="warn">(tidak dikutip langsung: periksa)</span>') + '</td></tr>').join('') + '</tbody></table></div>' : '<p class="mute mt8">Tidak ada butir yang lolos pemeriksaan.</p>')
             + (v.tolak.length ? '<p class="small warn mt8"><b>Ditolak pemeriksa (' + v.tolak.length + '):</b> ' + v.tolak.map((x) => esc(x.label) + ' — ' + esc(x.why)).join('; ') + '.</p>' : '')
             + (v.miss.length ? '<p class="small mute mt4"><b>Tidak ditemukan AI:</b> ' + v.miss.map(esc).join('; ') + '.</p>' : '')
-            + '<p class="small mute mt8">' + esc(m.model || '') + ' • ' + tgl(m.vTs || m.ts) + ' • ' + nf(m.searched || 0) + ' pencarian web' + (fin(m.usd) && m.usd > 0 ? ' • ±' + usdS(m.usd) : '') + '. AI bisa salah membaca sumber: buka tautannya untuk angka yang penting.</p>';
+            + '<p class="small mute mt8">' + esc(m.model || '') + ' • ' + tgl(m.vTs || m.ts) + ' • ' + nf(m.searched || 0) + ' pencarian web' + (fin(m.usd) && m.usd > 0 ? ' • ±' + usdS(m.usd) : '') + '. AI bisa salah membaca sumber: buka tautannya untuk angka yang penting.' + dibuang(m.buang) + '</p>';
     }
-    if (m && m.note && !v) h += '<details class="mt8"><summary>Catatan AI yang sempat ditulis (belum lolos pemeriksaan)</summary><div class="mt8">' + noteHtml(m.note, m.sources) + '</div></details>';
+    if (m && m.note && !v) h += '<details class="mt8"><summary>Catatan AI yang sempat ditulis (belum lolos pemeriksaan)</summary><div class="mt8">' + noteHtml(m.note, m.sources) + '</div><p class="small mute mt4">' + dibuang(m.buang) + '</p></details>';
     return h + '</div>';
 }
