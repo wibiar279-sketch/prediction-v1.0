@@ -61,6 +61,8 @@
 /* angka selebar tetap dari huruf biasa lebih sempit daripada huruf mesin tik: cukup untuk menampilkan semua kolom */
 @container (max-width: 640px) { #det .lapkeu :is(th, td) { padding-left: 3px; padding-right: 3px; } #det .plain-table td.num { font-family: var(--font); font-variant-numeric: tabular-nums; letter-spacing: 0; } #det .plain-table th { white-space: normal; } }
 @container (max-width: 340px) { .dvb > :nth-last-child(n+7), .thb { display: none; } #det .plain-table :is(th, td) { padding-left: 2px; padding-right: 2px; font-size: 11.5px; } #tab-div .plain-table .chip { padding: 2px 5px; } }
+/* alamat pengumuman boleh patah di mana saja: nama domain yang panjang mendorong kolom lain keluar layar */
+.smb { white-space: normal; overflow-wrap: anywhere; }
 .tabp > h3:first-child, .tabp > .mt16:first-child { margin-top: 14px; }
 /* layar sempit: jumlah pemeriksaan laporan pindah ke bawah cip zona, karena kolomnya sendiri terpotong di tepi kanan */
 .posc { min-width: 104px; } .lapm { display: none; } @media (max-width: 439px) { .kerja[data-mode="ringkas"]:not([data-sort="dividen"]) .lapc { display: none; } .kerja[data-mode="ringkas"] .lapm { display: block; margin-top: 4px; } .kerja[data-mode="ringkas"] .posc { min-width: 84px; } .kerja[data-mode="ringkas"] #daftar table :is(th, td) { padding-left: 5px; padding-right: 5px; } }

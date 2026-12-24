@@ -284,7 +284,7 @@ parts.push(async () => {
 });
 // Versi web di ponsel sempit dengan jam yang diatur: umur data, tombol Kembali, sentuhan pada grafik, dan tabel yang tidak boleh terpotong.
 parts.push(async () => {
-    const satu = fixtureWithDaily(fixtureFund(data)), dua = { ...satu, market: 'dua', short: 'Dua', name: 'Bursa Kedua', currency: 'HKD', idr: { rate: 2347.01, day: data.lastDay } }, label = 'web, ponsel 360';
+    const satu = fixtureWithDaily(fixtureFund({ ...data, stocks: data.stocks.map((s) => (s.code === 'BBBB' && s.div.length ? { ...s, khusus: [[s.div[s.div.length - 1][0], 0.4, 'https://pengumuman-emiten-bernama-panjang.contoh.test/umum']] } : s)) })), dua = { ...satu, market: 'dua', short: 'Dua', name: 'Bursa Kedua', currency: 'HKD', idr: { rate: 2347.01, day: data.lastDay } }, label = 'web, ponsel 360';
     const web = (await buildEquityHtml([satu, dua].map((d) => ({ ...d, fetchedAt: new Date((d.lastDay + 1) * 864e5 - 6 * 36e5).toISOString() })))).html, hari = (n) => (data.lastDay + n) * 864e5 + 3 * 36e5;
     const ctx = await browser.newContext({ viewport: { width: 360, height: 800 }, isMobile: true, hasTouch: true }), page = await ctx.newPage(), errs = [], t = (sel) => page.locator(sel).innerText();
     page.on('pageerror', (e) => errs.push(String(e && e.message))); await page.route('https://web.uji/**', (r) => r.fulfill({ contentType: 'text/html', body: web })); await page.clock.install({ time: hari(1) });
@@ -296,6 +296,7 @@ parts.push(async () => {
     await page.evaluate(() => { const b = [...document.querySelectorAll('[data-cur="idr"]')].find((x) => x.offsetParent) || document.querySelector('[data-cur="idr"]'); b.click(); });
     check((await muat()) <= 2, `${label}: daftar saham dalam rupiah terpotong (${await muat()} px)`);
     for (const kode of ['CCCC', 'BBBB']) { await page.evaluate((k) => document.querySelector(`#tbl [data-code="${k}"]`).click(), kode); const x = await terpotong(page); check(!x.length, `${label}: tabel ${kode} terpotong: ${x.join(', ')}`); }
+    check((await page.locator('#det .smb a[href*="bernama-panjang"]').count()) > 0, `${label}: tautan pengumuman dividen khusus tidak ada`);
     // Tab yang dibiarkan terbuka: umur datanya tetap dihitung.
     await page.clock.setFixedTime(hari(12)); await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); check(/^wait Penutupan .*muat ulang halaman/.test(await chip()) && /Halaman ini dibuka .*Muat ulang/.test(await t('#auto-tgl')), `${label}: tab yang lama terbuka tetap dianggap segar (${await chip()})`);
     // Ketukan pada grafik: angkanya tinggal sesudah jari diangkat, dan hilang saat mengetuk tempat lain.
