@@ -1,7 +1,8 @@
 # Petunjuk untuk Claude di repo ini
 
-Baca ini dulu, lalu `docs/KEPUTUSAN.md` (apa yang sudah diputuskan dan kenapa) sebelum mengusulkan perubahan arah.
-Rincian fitur ada di `README.md`, riwayat per versi di `CHANGELOG.md`, bukti uji mundur di `research/README.md`.
+Baca ini dulu, lalu `docs/qc/terakhir.md` (keadaan data sekarang) dan `docs/KEPUTUSAN.md` (apa yang sudah diputuskan dan kenapa) sebelum mengusulkan perubahan arah.
+Rincian fitur ada di `README.md`, riwayat per versi di `CHANGELOG.md`, bukti uji mundur di `research/README.md`, pemeriksaan besar
+24 Des 2026 di `docs/QC.md`.
 
 ## Proyeknya
 
@@ -41,6 +42,7 @@ npm install
 npm run check                 # lint + lapisan + uji unit + build
 npm run smoke                 # Chromium, jaringan tiruan; ulangi dengan: -- --mobile
 npm run smoke:saham
+npm run qc                    # robot QC atas data/ dan dist/; menulis docs/qc/terakhir.md
 ```
 
 - `dist/` ikut di-commit dan CI menolak bila berbeda dari hasil build. Jalankan `npm run build` sebelum commit.
@@ -60,6 +62,12 @@ npm run smoke:saham
   ditangani di `parseChart` (`tools/market/lib.mjs`); jangan disederhanakan tanpa membaca ujinya.
   Bila sesi berikutnya sudah buka saat penutupan kemarin masih kosong, hari itu tidak terbaca; pengambilan kedua (04.37 WIB)
   ada untuk menutup kasus itu pada AS dan Kanada. Jangan dihapus sebagai "ganda".
+- **Penutupan bisa hilang di tengah seri, bukan hanya di ujungnya** (22 Des 2026, hampir semua saham AS dan Kanada). Tambalannya di
+  `tools/market/repair.mjs`; hari yang tidak bisa diisi disimpan di `g` dan ditulis di halaman. Jangan menaksir harganya.
+- **Kurs dari sumber bisa basi tanpa tanda** (euro meleset 3%, rupee macet). Kurs selalu diadu dengan kurs silang lewat dolar.
+- **Hasil alur disimpan lewat `tools/ci/simpan.sh`, bukan `git rebase`**, dan diterbitkan lewat `tools/ci/terbit.sh`, yang
+  membandingkan situs dengan `main`. Dua-duanya diuji di repo tiruan (`tests/workflows.test.mjs`, `tests/agent.test.mjs`).
+- **Penjaga isi agen (`tools/agent/pagar.mjs`) adalah saringan pola dan bisa meleset.** Jangan menulis "dijamin" di mana pun.
 - **Teks jadwal di halaman diikat uji ke cron** (`tests/workflows.test.mjs`, `SCHED` di `src/js/config.js`).
 - Sumber harga, Binance, dan CoinGecko biasanya tidak terjangkau dari lingkungan pengembangan. Uji memakai jaringan
   tiruan; yang belum diuji langsung ditulis sebagai belum diuji.

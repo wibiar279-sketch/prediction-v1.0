@@ -22,7 +22,7 @@ tanpa AI dan tanpa kunci apa pun. AI bersifat opsional: tempel kunci Claude API 
 | Cara | Alamat | Kapan berubah |
 |---|---|---|
 | Berkas unduhan | `dist/index.html`, `dist/saham.html`, `dist/kripto.html` di perangkat Anda | Tidak pernah, sampai diunduh ulang |
-| Alamat web (GitHub Pages) | `https://wibiar279-sketch.github.io/prediction-v1.0/` (kripto, meja langsung), `…/saham.html` (saham; pasar tertentu: `…/saham.html?pasar=usa`), `…/kripto.html` (kripto, riset) | Tiap cabang `main` berubah dan lolos pemeriksaan; halaman saham dan riset kripto juga dua kali sehari dengan data baru |
+| Alamat web (GitHub Pages) | `https://wibiar279-sketch.github.io/prediction-v1.0/` (kripto, meja langsung), `…/saham.html` (saham; pasar tertentu: `…/saham.html?pasar=usa`), `…/kripto.html` (kripto, riset) | Tiap cabang `main` berubah dan lolos pemeriksaan; halaman saham juga dua kali sehari dan riset kripto tiga kali sehari dengan data baru |
 
 Alamat web baru hidup setelah dua langkah sekali saja oleh pemilik repo:
 
@@ -89,20 +89,52 @@ markets/idx.json ──► tools/market/fetch.mjs ──► data/idx.json ──
   indeks pembanding)   dua kali sehari)            mingguan 20 th)    ke dalam HTML)    ke mana pun)
 ```
 
-Alur `.github/workflows/market-data.yml` dijadwalkan dua kali sehari di cabang `main`:
+Alur `.github/workflows/market-data.yml` dijadwalkan di cabang `main`:
 
 | Jadwal | Yang ditangkap |
 |---|---|
 | Senin–Sabtu 18.23 WIB (11.23 UTC) | Penutupan Asia hari itu; Sabtu sebagai cadangan untuk penutupan Jumat |
 | Selasa–Sabtu 04.37 WIB (Senin–Jumat 21.37 UTC) | Penutupan Eropa dan Amerika, sesudah New York tutup |
+| Tiap hari 15.37 WIB (08.37 UTC), kripto saja | Hari kripto habis pukul 07.00 WIB, dan sumbernya baru mengisi angkanya siang |
 
 GitHub sering terlambat menjalankan jadwal: pada 22 dan 23 Des 2026 jadwal sore baru mulai sekitar 01.00 WIB. Halaman
 menulis jam jadwal **dan** kapan data terakhir benar-benar berubah. Pengambil data membuang batang harga sesi yang belum
 tutup, jadi tiap pasar selalu memakai penutupan final terakhirnya. Bila alurnya terlambat sampai lewat tengah malam waktu bursa, sumber
 mengosongkan penutupan hari sebelumnya; penutupan itu lalu dibaca dari ringkasan di jawaban yang sama, dan data yang
 sudah lebih baru tidak pernah ditimpa oleh yang lebih lama, baik per pasar maupun per saham. Alur itu menyimpan data dan halaman yang berubah ke
-repositori, lalu memanggil alur penerbitan Pages. Bila sumber menolak satu pasar, data terakhir pasar itu tetap dipakai,
-pasar lain tetap diperbarui, dan kepala halaman menulis umur datanya.
+repositori, memanggil alur penerbitan Pages, lalu membandingkan yang tayang dengan yang disimpan. Bila sumber menolak satu pasar, data terakhir pasar itu tetap dipakai,
+pasar lain tetap diperbarui, dan kepala halaman menulis umur datanya. Saham yang gagal sendirian juga memakai data terakhirnya.
+
+**Tanggal di kepala halaman** adalah penutupan terakhir yang datanya lengkap, bukan tanggal halaman dibuka. Hari libur bursa tidak
+punya penutupan, dan satu hari kripto baru habis pukul 07.00 WIB besoknya; kalimat di bawah tanggalnya menjelaskan yang berlaku.
+
+### Yang diperbaiki sebelum data dipakai
+
+`tools/market/repair.mjs` bekerja sesudah pengambilan. Tidak satu pun dari ini menaksir harga:
+
+| Kerusakan di sumber | Yang dilakukan |
+|---|---|
+| Penutupan satu hari kosong di tengah | Diisi dari penutupan yang pernah kita baca sendiri; bila tidak ada, harinya dicatat dan ditulis di halaman |
+| Harga persis sama selama setahun lebih di awal riwayat | Dibuang dari hitungan, saham diberi tanda |
+| Kurs rupiah basi atau tidak terbaca | Diadu dengan kurs silang lewat dolar pada hari yang sama; bila beda lebih dari 1%, kurs silangnya yang dipakai |
+| Dividen yang luput (`divAdd`) atau khusus (`khusus`) | Ditulis tangan di `markets/<pasar>.json`, wajib dengan tautan pengumumannya |
+
+### Robot QC
+
+Sesudah halaman dibangun dan **sebelum** disimpan, `tools/qc/` menjalankan empat belas pemeriksaan: umur data, indeks yang membeku,
+hari kosong (juga hari yang hilang dari seluruh satu pasar selagi pasar lain buka), kelengkapan daftar, bentuk seri, harga beku, lompatan, gerak sehari yang besar, kurs, dividen yang belum tercatat,
+laporan keuangan yang janggal, catatan agen, kecocokan halaman dengan datanya, dan kunci yang terselip. Hasil terakhirnya selalu ada
+di `docs/qc/terakhir.md`.
+
+| Tingkat | Akibatnya |
+|---|---|
+| Lulus, catatan | Tidak ada. "Catatan" berarti hanya manusia yang bisa memastikannya |
+| Awas | Halaman tetap terbit; sebabnya ditulis di laporan |
+| Gagal | Data tetap disimpan, tetapi alurnya ditandai gagal |
+| Gagal: kunci terselip, atau halaman tidak cocok dengan datanya | Tidak disimpan dan tidak terbit; yang tayang tetap halaman terakhir yang baik |
+
+Batasnya: robot ini memeriksa kewajaran dan kecocokan di dalam data sendiri. Angka yang salah tetapi tampak wajar, atau jadwal yang
+sama sekali tidak dijalankan GitHub, tidak akan ketahuan olehnya.
 
 ### Laporan keuangan
 
@@ -165,6 +197,10 @@ diambil bersama harga sejak akhir 2006 (sudah disesuaikan untuk stock split oleh
 | Janggal | Pembagian yang paling sedikit 2,5× dari hampir semua pembagian lain dalam tiga tahun di sekitarnya, tidak berulang di musim yang sama, dan tidak berlanjut; atau satu pembagian di atas 15% harga |
 | Berikutnya | Tanggal pembagian tahun lalu ditambah setahun. Perkiraan dari pola, bukan jadwal |
 | Perubahan, pertumbuhan | Antartahun kalender penuh, tanpa yang janggal; dikosongkan bila jumlah pembagiannya tidak sebanding |
+
+Bagian khusus yang sudah dicocokkan dengan pengumuman emiten (`khusus` di `markets/<pasar>.json`) dipisahkan dari yang rutin, juga bila
+hanya sebagian dari satu pembagian. Yang belum dicocokkan hanya bisa ditandai dari polanya, jadi dividen khusus pada pembagi yang jarang
+membagi masih bisa terhitung rutin.
 
 Yang janggal tidak dibuang: ia tetap tampil dan tetap ada di jumlah 12 bulan, tetapi dipisahkan, dan tidak ikut dalam
 urutan "Dividen", pertumbuhan, dan perbandingan dividen terhadap laba. Tanggal pembayaran, jenis dividen (interim, final,
@@ -252,8 +288,10 @@ dua halaman itu saling bertaut.
 | 3 | Penutupan harian yang tertanam | Bila keduanya gagal; halaman mengatakannya |
 
 Zona, skor, grafik, dan uji mundur **tetap** dihitung dari penutupan harian. Bila harga langsung sudah melewati batas
-zona, halaman menulisnya sebagai kalimat dan tidak mengubah golongannya. Harga yang lebih dari 3× atau kurang dari
-sepertiga penutupan terakhir dibuang, karena lebih mungkin simbolnya milik koin lain. Sambungan ditutup saat tab tidak
+zona, halaman menulisnya sebagai kalimat dan tidak mengubah golongannya. Harga Binance yang lebih dari 3× atau kurang dari
+sepertiga penutupan terakhir tidak dipakai, karena lebih mungkin simbolnya milik koin lain; koin itu ditanyakan ke CoinGecko.
+Kesegaran dihitung per koin: yang berhenti diperbarui ditulis "harga lama". 1 USDT dianggap 1 dolar; bila keduanya lepas lebih
+dari 1% (dibaca dari USDC/USDT), halaman memperingatkan tanpa mengoreksi. Sambungan ditutup saat tab tidak
 dilihat. Kode jaringan ini hanya ikut di `kripto.html`; `saham.html` tidak memuatnya sama sekali.
 
 Batas yang ditulis di halamannya sendiri: daftar hanya berisi koin yang masih hidup, sejarahnya pendek (kebanyakan mulai
@@ -282,16 +320,21 @@ sumbernya, rumor, tiga skenario 12 bulan, dan peluang mengalahkan patokan dalam 
 
 **Pagar yang dipaksakan kode, bukan hanya diminta di prompt:**
 
-- Tiap butir wajib punya alamat sumber `https` dan tanggal; butir tanpa itu dibuang. Rumor diberi label "belum
-  terkonfirmasi" dan dipisah dari fakta.
-- "Transaksi orang dalam" hanya yang **dilaporkan resmi** (keterbukaan informasi bursa atau regulator). Agen tidak
+- Berita, orang, transaksi, dan rumor wajib punya alamat sumber `https` dan tanggal; alasan naik dan turun wajib punya alamat
+  sumber. Yang tidak punya dibuang. Rumor dipisah dari fakta dan hanya bisa "terkonfirmasi" bila sumbernya resmi.
+- "Transaksi orang dalam" ditandai **dilaporkan resmi** bila tautannya ke bursa atau regulator, dan **menurut media** bila tidak;
+  yang bersumber forum atau gosip dibuang. Agen tidak
   mencari, menebak, atau memakai informasi material yang belum diumumkan, dan tidak menuduh siapa pun melakukan
   perdagangan orang dalam tanpa putusan regulator yang dikutip.
 - Tentang orang: hanya hal yang berhubungan dengan bisnis. Kehidupan pribadi, keluarga, kesehatan, dan gosip pribadi
   dilarang di prompt dan disaring lagi oleh kode.
 - Isi halaman web diperlakukan sebagai data, bukan perintah. Teks agen ditampilkan sebagai teks (di-escape), tautan
   hanya `https`, dan halaman tidak pernah menghubungi agen atau penyedia AI.
-- Tidak ada saran beli, jual, atau tahan.
+- Saran beli, jual, tahan, dan target harga dilarang di prompt dan disaring kode. Tuduhan perdagangan orang dalam atau manipulasi hanya
+  diterima bila sumbernya bursa atau regulator. Jumlah butir yang dibuang ditulis di catatannya.
+- **Batasnya:** saringan anjuran dan hal pribadi (`tools/agent/pagar.mjs`) mencocokkan pola kalimat, jadi susunan kalimat baru bisa
+  lolos. Pada uji buta 24 Des 2026, 20 dari 30 anjuran karangan lolos; polanya sudah ditambah, tetapi belum diuji buta lagi. Bacalah
+  catatannya dengan kemungkinan itu di kepala.
 
 **Agen menilai dirinya sendiri.** Tiap peluang yang ditulis agen dicatat di `data/agent/log.json`. Setelah 13 dan 52
 minggu, kode (bukan agen) membandingkannya dengan harga yang terjadi dan menghitung skor Brier, lalu membandingkannya
@@ -363,9 +406,12 @@ tests/                uji unit (node:test) untuk ramalan, risiko, kuantum, AI/SS
 tools/                check-layers (penjaga arsitektur), smoke dan smoke-saham (Chromium), mock-network,
                       backtest/ (uji mundur skor kripto; hasilnya ditanam lewat src/js/content/backtest.js),
                       market/ (pengambil dan pembersih harga saham, pengambil laporan keuangan),
-                      agent/ (agen riset terjadwal: pemilih target, prompt, pembersih jawaban, penilai ramalan)
+                      agent/ (agen riset terjadwal: pemilih target, prompt, pembersih jawaban, saringan isi, penilai ramalan),
+                      qc/ (robot pemeriksa data), ci/ (simpan dan terbitkan hasil alur, diuji di repo tiruan)
 research/             cara, hasil, dan batas uji mundur (README.md) + hasil lengkap (backtest-result.json)
-docs/                 KEPUTUSAN.md (apa yang sudah diputuskan dan kenapa), daftar periksa sambungan, dua berkas PPT
+docs/                 KEPUTUSAN.md (apa yang sudah diputuskan dan kenapa), QC.md (pemeriksaan besar 24 Des 2026), qc/terakhir.md
+                      (hasil robot QC, ditulis mesin), daftar periksa sambungan, i2-cara-pakai.pptx, dan i2-cara-kerja.pptx
+                      (arsip v2.4: sebelum ada halaman saham dan data otomatis)
 CLAUDE.md             petunjuk yang dibaca otomatis oleh Claude Code di awal percakapan baru
 build.mjs             esbuild → satu berkas per halaman; menghitung hash CSP
 dist/                 hasil build (ikut di-commit supaya bisa langsung dibuka)
@@ -406,6 +452,7 @@ npm run smoke
 | `npm run smoke` | buka hasil build di Chromium dengan jaringan tiruan (butuh Playwright); tambah `-- --mobile` untuk lebar ponsel |
 | `npm run smoke:saham` | bangun halaman saham dari data tiruan dan buka di Chromium, layar lebar dan ponsel, dengan dan tanpa laporan keuangan |
 | `npm run market:fetch -- idx` | ambil ulang harga satu pasar ke `data/` (butuh jaringan ke sumbernya; biasanya dijalankan GitHub Actions) |
+| `npm run qc` | jalankan robot QC atas `data/` dan `dist/` sekarang; menulis `docs/qc/terakhir.md` |
 | `npm run market:fund -- idx` | ambil ulang laporan keuangan satu pasar ke `data/fund/`; `FUND_FORCE=1` untuk mengabaikan batas umur 6 hari |
 
 Sambungan langsung dari browser ke sumber data tidak tercakup uji di atas (uji asap memakai jaringan tiruan). Untuk memeriksanya dari
@@ -456,7 +503,7 @@ untuk alat pribadi satu-pengguna; untuk dibagikan ke orang lain, taruh kunci di 
   minggu sampai bulan, bukan 5–10 tahun.
 - Sejarah kripto pendek dan daftar hanya berisi koin yang selamat: angka risiko cenderung **terlalu optimistis**.
 - Kerucut dan kipas meramal **lebar** gerakan, bukan arah. Arah sengaja dinolkan.
-- Grafik detik–jam ada untuk memahami gejolak dan memilih waktu mencicil, bukan untuk keluar-masuk.
+- Grafik detik–jam ada untuk memahami gejolak, bukan untuk keluar-masuk.
 - Indeks minggu memakai pembulatan waktu UTC; candle mingguan Binance dibuka Senin. Selisihnya konsisten antar koin dan
   tidak memengaruhi korelasi, tetapi tanggal uji tekanan dibaca dalam ketelitian satu minggu.
 

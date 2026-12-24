@@ -60,7 +60,7 @@ export function flowOf(fl) {
 // Harga jangka panjang (zona terhadap sejarahnya) dibaca bersama tren harian. Keterangan keadaan, bukan anjuran, dan tidak diuji mundur di sini.
 export function techReading(zone, trendKey) {
     if (!zone || !trendKey) return null;
-    if (zone === 'murah') return trendKey === 'turun' ? { tone: 'warn', text: 'Murah terhadap sejarahnya dan trennya masih turun. Belum ada tanda penurunan berhenti: sejarah zona murah di atas menunjukkan harga bisa turun lebih jauh sesudah masuk zona.' }
+    if (zone === 'murah') return trendKey === 'turun' ? { tone: 'warn', text: 'Murah terhadap sejarahnya dan trennya masih turun. Belum ada tanda penurunan berhenti: harga sering turun lebih jauh sesudah masuk zona ini.' }
         : trendKey === 'naik' ? { tone: 'up', text: 'Murah terhadap sejarahnya dan trennya sudah naik. Itu tidak menjamin kelanjutan: tren harian sering berbalik dalam beberapa minggu.' }
             : { tone: 'acc', text: 'Murah terhadap sejarahnya, dan trennya tidak lagi turun searah tetapi belum naik.' };
     if (zone === 'mahal') return trendKey === 'naik' ? { tone: 'acc', text: 'Mahal terhadap sejarahnya dan trennya naik: yang bekerja di sini momentum, bukan harga yang rendah.' }

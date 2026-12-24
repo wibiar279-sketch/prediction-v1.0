@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FN, SIEVES, checks, fundamentals, gradeOf, isFinancial, isoDay, lookBack, readingOf, sieve, sieveNeedsFund, valuation } from '../src/js/domain/fundamental.js';
+import { FN, SIEVES, checks, fundamentals, gradeOf, isFinancial, isoDay, lookBack, readingOf, sieve, sieveNeedsFund, shareLeap, valuation } from '../src/js/domain/fundamental.js';
 import { EQ, pctlSeries } from '../src/js/domain/equity.js';
 import { withFund } from '../build.mjs';
 import { fixtureFund, fixtureMarket } from './fixtures/market.mjs';
@@ -126,4 +126,35 @@ test('sieve: saringan gabungan hanya memilih baris, dan butuh zona murah', () =>
     assert.deepEqual(SIEVES.filter(sieveNeedsFund), ['murah-lolos', 'murah-lemah', 'tiga']);
     assert.equal(sieve(a('murah', 'kuat', null), 'murah-lolos'), false, 'tanpa laporan keuangan tidak pernah dianggap lolos');
     assert.equal(sieve(a('murah', 'kuat', 'kurang'), 'tiga'), false);
+});
+
+test('jumlah saham yang melompat tanpa stock split mengosongkan PER dan PBV, kecuali lompatannya diketahui nyata', () => {
+    const day = isoDay('2026-06-30'), ctx = { price: 15, scale: 1, base: 'IDR', fx: {}, splits: [], lastDay: day }, y = (d, sh, eps = 1) => ({ d, ni: 100, eps, eq: 500, sh });
+    const f = { cur: 'IDR', fy: [y('2024-12-31', 50), y('2025-12-31', 100)], ttm: null, bs: null }, v = valuation(f, ctx);
+    assert.deepEqual([v.per, v.perWhy, v.pbv, v.pbvWhy, v.mcap], [null, 'lompat', null, 'lompat', null], 'laba per saham memakai jumlah saham yang sama, jadi tidak dijadikan jalan memutar');
+    near(valuation({ ...f, shOk: true }, ctx).per, 15); near(valuation({ ...f, shOk: true }, ctx).pbv, 3);
+    near(valuation(f, { ...ctx, splits: [[isoDay('2025-06-01'), 2, 1]] }).per, 15);                 // ada split di antara dua tahun buku itu
+    near(valuation({ ...f, fy: [y('2024-12-31', 70), f.fy[1]] }, ctx).per, 15);                      // naik 43%: penerbitan saham biasa
+});
+
+test('lompatan jumlah saham dicari di semua tahun buku, bukan hanya di dua yang terakhir', () => {
+    const y = (d, sh) => ({ d, sh }), of = (l, o = {}, splits = []) => shareLeap({ fy: l, bs: null, ...o }, splits);
+    // Bombardier: 2025 melompat 1,8× tanpa split. Setahun kemudian lompatannya sudah bukan di ujung, tetapi jumlahnya tetap salah.
+    const l = [y('2023-12-31', 97), y('2024-12-31', 98), y('2025-12-31', 178), y('2026-12-31', 179)]; assert.equal(of(l).d, '2025-12-31'); assert.equal(of(l, { shOk: true }), null);
+    assert.equal(of(l, {}, [[isoDay('2025-07-01'), 2, 1]]), null, 'dijelaskan stock split'); assert.equal(of([y('2024-12-31', 98), y('2025-12-31', null)], { bs: { sh: 178 } }).x > 1.8, true, 'tahun terakhir memakai neraca kuartalan');
+    assert.equal(of([y('2024-12-31', 98), y('2025-12-31', 120)]), null); assert.equal(of([y('2025-12-31', 120)]), null);
+});
+
+test('sebab PER dan PBV kosong selalu disebut', () => {
+    const day = isoDay('2026-06-30'), ctx = { price: 15, scale: 1, base: 'IDR', fx: {}, splits: [], lastDay: day }, run1 = (o, bs = null) => valuation({ cur: 'IDR', fy: [{ d: '2025-12-31', ni: 100, eps: null, eq: 500, sh: 100, ...o }], ttm: null, bs }, ctx);
+    assert.deepEqual([run1({ sh: null }).perWhy, run1({ sh: null }).pbvWhy], ['nihil', 'nihil']);
+    const q = run1({}, { d: '2026-03-31', eq: 500, sh: 8 }); assert.deepEqual([q.perWhy, q.pbvWhy], ['beda', 'beda']);
+    assert.equal(run1({ eq: -5 }).pbvWhy, 'negatif'); assert.equal(run1({}).pbvWhy, null);
+    assert.equal(valuation({ cur: 'IDR', eqWhy: 'sumber keliru', fy: [{ d: '2025-12-31', ni: 100, eps: 1, eq: null, sh: 100 }], ttm: null, bs: null }, ctx).pbvWhy, 'ekuitas');
+});
+
+test('pemeriksaan utang memakai neraca tahunan bila neraca kuartalannya tidak memuat utang, dan menyebut tanggalnya', () => {
+    const fy = [{ d: '2024-12-31', ni: 90, eq: 400, sh: 100 }, { d: '2025-12-31', ni: 100, eq: 500, sh: 100, debt: 300, cash: 100 }], u = (bs) => checks({ cur: 'IDR', fy, ttm: null, bs }, 'Industri').list.find((q) => q.key === 'utang');
+    const a = u({ d: '2026-03-31', eq: 90, sh: 100, debt: null, cash: 40 }); assert.equal(a.at, '2025-12-31'); near(a.ratio, 0.4); assert.equal(a.ok, true, 'utang, kas, dan ekuitas dari tanggal yang sama');
+    const b = u({ d: '2026-03-31', eq: 100, sh: 100, debt: 300, cash: 40 }); assert.equal(b.at, null); assert.equal(b.ok, false);
 });

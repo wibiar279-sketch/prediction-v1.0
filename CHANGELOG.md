@@ -1,5 +1,71 @@
 # Riwayat perubahan
 
+## 3.4.0 — 24 Des 2026
+
+Hasil pemeriksaan besar oleh sepuluh robot pemeriksa dan sepuluh robot pembantah: 74 temuan, 73 terbukti, tidak ada yang
+kritis. Perbaikannya lalu diperiksa lagi oleh robot yang tidak ikut menulisnya; yang baru sebagian dan 24 hal baru yang mereka
+temukan dikerjakan juga. Daftar lengkap dan statusnya ada di `docs/QC.md`.
+
+### Ditambah
+- **Tanggal data dijelaskan di halaman.** Chip di kanan atas kini berbunyi "Penutupan …", dan di bawahnya tertulis kenapa
+  tanggal itu bisa lebih tua dari hari ini: bursa libur, sesi belum selesai, atau (kripto) harinya baru habis pukul 07.00
+  WIB besoknya. Libur biasa tidak lagi ditandai basi; tab yang dibiarkan terbuka menghitung ulang umurnya.
+- **Robot QC di tiap pengambilan data.** Empat belas pemeriksaan (hari kosong, harga beku, lompatan, kurs, dividen yang
+  luput, laporan yang janggal, kunci terselip, dan lain-lain) berjalan sebelum data disimpan. Hasilnya masuk ke repo di
+  `docs/qc/terakhir.md`, dan alurnya ditandai gagal bila ada yang gagal.
+- **Kripto diambil tiap hari pukul 15.37 WIB**, sesudah harinya lengkap di sumbernya. Sebelumnya selalu tertinggal sehari.
+- Alur data memastikan halaman di situs sudah sama dengan yang di repo, bukan hanya memicu penerbitannya.
+
+### Diperbaiki: angka
+- **Kurs rupiah untuk euro** meleset sekitar 3% karena sumbernya basi; kini diperiksa silang lewat dolar. Kurs rupee India yang
+  macet diisi dengan cara yang sama.
+- **Hari yang kosong di sumber** (22 Des 2026 di hampir semua saham AS dan Kanada) diisi dari hasil terbaca sebelumnya bila ada;
+  bila tidak, ditulis di halaman dan tidak dijadikan dasar "Hasil 1 bulan" yang salah hari.
+- **Harga palsu yang beku bertahun-tahun** di awal riwayat (ANTM, TPIA, Nestle India, dan lainnya) dibuang dari hitungan; zona
+  murahnya berubah.
+- Tabel "penutupan tiap akhir tahun" memakai penutupan hari bursa terakhir tahun itu, bukan harga awal Januari.
+- "Puncak" memakai penutupan harian, jadi tidak lagi lebih rendah daripada harga tertinggi 52 minggu.
+- "Masih turun sampai" menghitung seluruh penurunan sesudah masuk zona murah; "Lama di zona" hanya minggu di dalam zona.
+- Pengembalian modal dan dividen yang terselip di antara yang rutin dipisahkan (Reckitt, Qiagen, Thomson Reuters).
+- Tiga dividen yang tidak ada di sumber (ITMG, TOWR, MEDC) dan yang belum tercatat ditandai atau ditambahkan dengan tautan.
+- **Dividen khusus yang sudah diumumkan dipisahkan dari yang rutin**, dengan tautan pengumumannya: BlueScope, Suncorp, Thomson Reuters, dan
+  NEXT. Urutan "Dividen" memakai yang rutin saja.
+- PER dan PBV yang bertentangan dengan laporannya sendiri tidak ditulis, dan alasannya disebut; berlaku juga bila lompatan jumlah
+  sahamnya terjadi di tahun buku yang lebih lama.
+- "Jatuh terdalam" tidak lagi lebih dangkal daripada "dari puncak" bila puncaknya masih di rentang yang sama.
+- Kurs yang tidak bisa diperiksa silang tidak menimpa kurs lama yang sudah terperiksa, dan sebabnya ditulis di halaman.
+
+### Diperbaiki: Kripto langsung
+- Grafik tidak lagi kehilangan candle sesudah dijeda atau putus sebentar; yang terlewat diambil ulang, juga untuk pembanding.
+- Sesudah sambungan putus, grafik kembali ke aliran langsung; sebelumnya ia tetap memakai tanya berkala sampai halaman dimuat ulang.
+- Bila data fee atau data pasar belum masuk atau gagal, putusannya "Belum bisa diputuskan", bukan "Lemah di keduanya"; di Peta lingkarannya
+  putus-putus. Koin yang datanya kurang tidak digambar, dan jumlahnya ditulis.
+- **Aturan jual dan ajakan membeli bertahap dihapus**, karena bertentangan dengan aturan tanpa anjuran. Penggantinya catatan
+  sejarah penurunan Bitcoin yang dihitung dari harga mingguan, dan "Syarat gugur" yang Anda tulis sendiri di tab Catatan.
+- Asal dan tanggal kurs rupiah ditulis. Kunci CoinGecko bisa dihapus. Legenda candle mengikuti gambarnya. Bila semua sumber
+  gagal tertulis "Belum ada data".
+- Tanggal The Fed dan uji mundur tidak mundur sehari di zona waktu barat UTC. Biaya Haiku di atas 100 ribu token dihitung
+  menurut tarif jenjangnya.
+
+### Diperbaiki: harga langsung, agen, dan ponsel
+- Koin yang harganya berhenti diperbarui ditulis memakai harga lama, dan jamnya memakai tanggal bila bukan hari ini. Sambungan
+  yang putus sebentar disambung lagi tiap 15 detik. Bila USDT lepas lebih dari 1% dari USDC, halaman memperingatkan.
+- Agen: anjuran, target harga, dan hal pribadi disaring kode; butir tanpa tanggal dan alasan tanpa sumber dibuang; transaksi
+  yang hanya diberitakan media ditandai "menurut media". Bila saldo API habis di tengah jalan, yang sudah jadi tetap tersimpan.
+- PR yang digabung selagi data diambil tidak lagi membuat hasil pengambilan itu hilang.
+- Agen: tuduhan perdagangan orang dalam atau manipulasi hanya diterima dari bursa atau regulator; jumlah butir yang dibuang ditulis di
+  catatannya, dan tanggalnya memakai hari WIB.
+- Pasar yang diam selagi pasar lain maju menulis umurnya ("10 hari lalu"), dan titik "Data otomatis" tidak hijau. Tab yang lama terbuka
+  meminta dimuat ulang, bukan menuduh pembaruannya berhenti.
+- Tabel di rincian saham muat di layar 360 dan 390 piksel dan di jendela laptop 1100 piksel, tanpa kolom yang hilang di tepi kanan.
+- Kolom "Dividen 12 bln" di daftar menjadi "Dividen setahun", karena pada enam saham isinya satu putaran terakhir.
+- Ponsel: daftar saham tidak terpotong, angka grafik tetap tampil sesudah diketuk, tab yang aktif tidak keluar layar.
+- Sumbu grafik tidak lagi memuat angka kembar atau hanya satu angka.
+
+### Belum diuji
+- Penambalan candle dan sambung ulang baru diuji dengan Binance dan CoinGecko tiruan; agen dengan API tiruan.
+- Saringan anjuran agen sesudah polanya ditambah belum diuji buta lagi. Sebelum itu 20 dari 30 anjuran karangan lolos.
+
 ## 3.3.0 — 24 Des 2026
 
 ### Ditambah
@@ -18,9 +84,9 @@
   sekitar 7 jam. Sebelumnya tertulis "sekitar pukul 18.23 WIB", padahal nyatanya mulai sekitar 01.00 WIB.
 - Satu saham tidak bisa lagi mundur sendirian ketika sumber mengosongkan penutupan kemarin hanya untuk sebagian kode.
 
-### Belum diuji
-- Sambungan sungguhan dari browser ke Binance dan CoinGecko di halaman ini. Ujinya memakai sumber tiruan; langkah
-  pemeriksaannya ada di `docs/UJI-SAMBUNGAN.md`.
+### Sudah dan belum diuji
+- Sambungan sungguhan ke Binance dipastikan pemilik dari browsernya pada 24 Des 2026, sesudah versi ini terbit.
+- Cadangannya (semua harga dari CoinGecko saat Binance diblokir) baru diuji dengan sumber tiruan.
 
 ## 3.2.2 — 23 Des 2026
 

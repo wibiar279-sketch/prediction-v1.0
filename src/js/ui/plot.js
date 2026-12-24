@@ -31,10 +31,16 @@ export function timeTicks(rows, i0, i1, minMs, off = (t) => new Date(t).getTimez
 // Tanda sumbu logaritma: 1 dan 3 tiap dekade; bila rentangnya sempit (kurang dari tiga tanda), dipakai langkah yang lebih rapat.
 function logTicks(lo, hi) {
     const make = (ms) => { const out = []; for (let e = Math.floor(Math.log10(lo)); e <= Math.ceil(Math.log10(hi)); e++) ms.forEach((m) => { const v = m * Math.pow(10, e); if (v >= lo * 0.999 && v <= hi * 1.001) out.push(v); }); return out; };
-    const wide = make([1, 3]); return wide.length >= 3 ? wide : make([1, 1.5, 2, 3, 4, 5, 7]);
+    const wide = make([1, 3]); if (wide.length >= 3) return wide;
+    const close = make([1, 1.5, 2, 3, 4, 5, 7]); return close.length >= 3 ? close : niceTicks(lo, hi, 4).filter((v) => v > 0);
+}
+// Tanda sumbu tegak beserta jarak ke tanda terdekatnya; penulis label memakai jarak itu untuk menentukan jumlah desimal.
+export function axisTicks(lo, hi, log) {
+    const v = log ? logTicks(lo, hi) : niceTicks(lo, hi, 4);
+    return v.map((x, i) => ({ v: x, step: Math.min(i ? x - v[i - 1] : Infinity, i < v.length - 1 ? v[i + 1] - x : Infinity) }));
 }
 // o: { H, xs, series: [{ name, color, ys, dash, w, points }], bands: [{ lo, hi, color, alpha }], ends: [{ y, text }], ref (garis acuan mendatar),
-//      logX, logY, xTicks: [{ x, text }], yFmt(v), tip(i) → html, padR (diabaikan di kanvas sempit: label ujung masuk ke dalam) }
+//      logX, logY, xTicks: [{ x, text }], yFmt(v, jarak ke tanda terdekat), tip(i) → html, padR (diabaikan di kanvas sempit: label ujung masuk ke dalam) }
 export function plotXY(cv, o) {
     const G = prepCanvas(cv, o.H || 260); if (!G) return;
     const ctx = G.ctx, W = G.W, H = G.H, ink2 = cssVar('--ink2'), mute = cssVar('--mute'), line = cssVar('--line'), axis = cssVar('--axis'), surf = cssVar('--canvas');
@@ -47,12 +53,13 @@ export function plotXY(cv, o) {
     const X = (i) => padL + (x1 > x0 ? (tx(o.xs[i]) - x0) / (x1 - x0) : 0.5) * pw, Y = (v) => padT + (y1 - ty(v)) / (y1 - y0) * ph;
     ctx.font = "11.5px 'DM Mono', monospace"; ctx.textBaseline = 'middle'; ctx.lineWidth = 1;
     // kisi + label sumbu tegak (kiri)
-    (o.logY ? logTicks(lo, hi) : niceTicks(lo, hi, 4)).forEach((v) => { const yy = Math.round(Y(v)) + 0.5; if (yy < padT - 1 || yy > padT + ph + 1) return; ctx.strokeStyle = line; ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(padL + pw, yy); ctx.stroke(); ctx.fillStyle = mute; ctx.textAlign = 'right'; ctx.fillText(o.yFmt ? o.yFmt(v) : String(v), padL - 6, yy); });
+    axisTicks(lo, hi, o.logY).forEach(({ v, step }) => { const yy = Math.round(Y(v)) + 0.5; if (yy < padT - 1 || yy > padT + ph + 1) return; ctx.strokeStyle = line; ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(padL + pw, yy); ctx.stroke(); ctx.fillStyle = mute; ctx.textAlign = 'right'; ctx.fillText(o.yFmt ? o.yFmt(v, Number.isFinite(step) ? step : undefined) : String(v), padL - 6, yy); });
     if (o.ref != null) { const yy = Math.round(Y(o.ref)) + 0.5; ctx.strokeStyle = axis; ctx.beginPath(); ctx.moveTo(padL, yy); ctx.lineTo(padL + pw, yy); ctx.stroke(); }
-    { // Label sumbu x: yang pertama dan terakhir selalu tampil; yang di tengah dilewati bila menabrak tetangganya.
-        const tk = (o.xTicks || []).map((t, k, arr) => { const xx = padL + (x1 > x0 ? (tx(t.x) - x0) / (x1 - x0) : 0.5) * pw, tw = ctx.measureText(t.text).width, al = k === 0 ? 'left' : k === arr.length - 1 ? 'right' : 'center'; return { t, xx, al, a: al === 'left' ? xx : al === 'right' ? xx - tw : xx - tw / 2, b: al === 'left' ? xx + tw : al === 'right' ? xx : xx + tw / 2 }; });
+    { // Label sumbu x: yang pertama dan terakhir selalu tampil; yang di tengah dilewati bila menabrak tetangganya. Tiap label berdiri di tengah tandanya
+        //  dan digeser ke dalam secukupnya bila akan keluar dari bidang gambar: rata kanan membuat "Jan" tercetak di bawah data Desember.
+        const tk = (o.xTicks || []).map((t, k, arr) => { const xx = padL + (x1 > x0 ? (tx(t.x) - x0) / (x1 - x0) : 0.5) * pw, tw = ctx.measureText(t.text).width, mid = xx - tw / 2, a = k === 0 ? Math.max(mid, padL - 4) : k === arr.length - 1 ? Math.min(mid, W - 4 - tw) : mid; ctx.strokeStyle = axis; ctx.beginPath(); ctx.moveTo(xx, padT + ph); ctx.lineTo(xx, padT + ph + 4); ctx.stroke(); return { t, a, b: a + tw }; });
         const lastA = tk.length > 1 ? tk[tk.length - 1].a : Infinity; let edge = -Infinity;
-        tk.forEach((q, k) => { const end = k === tk.length - 1; if (!end && k > 0 && (q.a < edge + 8 || q.b > lastA - 8)) return; if (end && q.a < edge + 8 && k > 0) return; ctx.fillStyle = mute; ctx.textAlign = q.al; ctx.fillText(q.t.text, q.xx, H - padB / 2 + 2); edge = q.b; });
+        tk.forEach((q, k) => { const end = k === tk.length - 1; if (!end && k > 0 && (q.a < edge + 8 || q.b > lastA - 8)) return; if (end && q.a < edge + 8 && k > 0) return; ctx.fillStyle = mute; ctx.textAlign = 'left'; ctx.fillText(q.t.text, q.a, H - padB / 2 + 2); edge = q.b; });
     }
     (o.bands || []).forEach((bd) => { ctx.beginPath(); for (let i = 0; i < n; i++) { if (i) ctx.lineTo(X(i), Y(bd.hi[i])); else ctx.moveTo(X(i), Y(bd.hi[i])); } for (let i = n - 1; i >= 0; i--) ctx.lineTo(X(i), Y(bd.lo[i])); ctx.closePath(); ctx.fillStyle = hexA(bd.color, bd.alpha); ctx.fill(); });
     o.series.forEach((s) => {
@@ -83,6 +90,9 @@ export function plotXY(cv, o) {
             const t = tipEl(); if (t && P.o.tip) { t.innerHTML = P.o.tip(best); t.style.display = 'block'; const tw = t.offsetWidth, xx = P.X(best); t.style.left = clamp(xx + 12 + tw > P.W ? xx - tw - 12 : xx + 12, 0, Math.max(0, P.W - tw)) + 'px'; t.style.top = '8px'; }
         };
         cv.addEventListener('pointermove', move); cv.addEventListener('pointerdown', move);
-        cv.addEventListener('pointerleave', () => { cv.__hi = null; const t = tipEl(); if (t) t.style.display = 'none'; if (cv.__plot) plotXY(cv, cv.__plot.o); });
+        const hide = () => { if (cv.__hi == null) return; cv.__hi = null; const t = tipEl(); if (t) t.style.display = 'none'; if (cv.__plot && cv.isConnected) plotXY(cv, cv.__plot.o); };
+        // Di layar sentuh "pointerleave" datang begitu jari diangkat: angkanya dibiarkan sampai pengguna menggulir (pointercancel) atau mengetuk tempat lain.
+        cv.addEventListener('pointerleave', (e) => { if (e.pointerType !== 'touch') hide(); }); cv.addEventListener('pointercancel', hide);
+        const outside = (e) => { if (!cv.isConnected) document.removeEventListener('pointerdown', outside); else if (e.target !== cv) hide(); }; document.addEventListener('pointerdown', outside);
     }
 }

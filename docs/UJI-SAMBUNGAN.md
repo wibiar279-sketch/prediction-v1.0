@@ -21,7 +21,7 @@ Tidak ada langkah yang memakan biaya. Langkah 9 butuh kunci Claude API dan boleh
 | 4 | Di grafik yang sama, baca status di samping judul selama 20 detik | "langsung" (titik hijau), atau "diperbarui berkala" | Masih "menyambung…" sesudah 20 detik adalah cacat |
 | 5 | Klik **SOL**, pilih rentang **1 dtk** | Candle paling kanan bergerak tiap detik | Bila status "diperbarui berkala", gerak tiap 2 detik masih wajar |
 | 6 | Menu **Korelasi**, tabel "Tiap koin terhadap Bitcoin dan emas", baris **TON** dan **RENDER** | TON: kolom "vs BTC 1 th" berisi angka. RENDER: kolom "3 th" dan "5 th" berisi angka | Berisi "–" berarti Binance tidak lagi melayani pasangan lama. Bukan cacat, tetapi kabari saya |
-| 7 | Tekan **IDR** di kanan atas | Semua harga berubah ke rupiah | Cip status menulis "Kurs rupiah belum tersedia": isi kurs sendiri di Pengaturan |
+| 7 | Tekan **IDR** di kanan atas | Semua harga berubah ke rupiah | Judul tombol IDR dan Pengaturan menulis "cadangan di berkas ini" atau "dari simpanan" beserta tanggalnya: kurs langsungnya tidak terjangkau |
 | 8 | Menu **Makro & dana** | Kartu The Fed bercip "otomatis • NY Fed"; kartu emas berisi harga; "Bitcoin di kas perusahaan" berisi angka | Cip "catatan 17 Des 2026" berarti NY Fed tidak terjangkau dan halaman memakai catatan cadangan |
 | 9 | (Opsional) Cip **AI** di kanan atas → tempel kunci → **Tes sambungan (gratis)** | Kotak hijau bertanda ✓ | Baca tiga bagian pesannya: apa yang terjadi, biaya, yang bisa dilakukan |
 
@@ -38,6 +38,7 @@ Langkah tambahan ketiga (harga langsung, v3.3): buka halaman **Riset kripto**, t
 |---|---|
 | "Harga langsung dari Binance untuk … koin" | Lulus. Sebagian koin boleh tertulis "tiap menit dari CoinGecko" |
 | "Harga tiap menit dari CoinGecko … Binance tidak terjangkau" | Jaringan Anda memblokir Binance; halaman tetap bekerja, hanya lebih lambat |
+| "Harga langsung terputus, sedang disambung lagi" | Sambungan hilang; yang tampil harga terakhir yang diterima. Tersambung lagi sendiri |
 | "Harga langsung tidak terjangkau" | Kedua sumber terblokir; yang tampil penutupan harian. Coba dari jaringan lain |
 
 ## Tafsir baris ✕ di Uji diri
@@ -49,7 +50,7 @@ Langkah tambahan ketiga (harga langsung, v3.3): buka halaman **Riset kripto**, t
 | Binance (cermin) **dan** Binance | Tidak ada riwayat harga, grafik, korelasi, atau Meja risiko | Kritis |
 | Salah satu Binance saja | Tidak ada: alamat yang lain dipakai | Tidak ada |
 | DefiLlama (fee atau stablecoin) | Kriteria fee dan pendapatan tidak dinilai (bukan dianggap nol) | Sedang |
-| Kurs | Tampilan rupiah tidak tersedia sampai kurs diisi sendiri | Ringan |
+| Kurs | Rupiah memakai kurs simpanan atau kurs yang ditanam saat build; asal dan tanggalnya ditulis | Ringan |
 | GitHub | Kriteria "pengembang masih aktif" tidak bisa dicek | Ringan |
 | NY Fed | Suku bunga memakai catatan bertanggal | Ringan |
 | gold-api.com | Harga emas memakai PAXG di Binance; perak kosong | Ringan |

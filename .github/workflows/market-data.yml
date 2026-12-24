@@ -1,6 +1,7 @@
 name: Data pasar saham
 
-# Mengambil harga saham dua kali sehari, menanamnya ke halaman saham, lalu menyimpan hasilnya ke repositori.
+# Mengambil harga saham dan kripto dua kali sehari (kripto sekali lagi tiap sore), menanamnya ke halaman, memeriksa hasilnya dengan robot QC
+# (tools/qc/data.mjs → docs/qc/terakhir.md), lalu menyimpannya ke repositori dan memastikan situsnya ikut berubah.
 # Sumber datanya tidak resmi (lihat tools/market/fetch.mjs). Bila pengambilan gagal, data terakhir yang baik tetap dipakai.
 on:
   schedule:
@@ -11,6 +12,10 @@ on:
     # sampai jatuh di tengah sesi Amerika, saat sumber kadang mengosongkan penutupan kemarin; tanpa yang kedua ini AS dan Kanada tertinggal sehari.
     # Terlambat sampai belasan jam pun masih aman: sesi Amerika berikutnya baru buka 14.30 UTC (13.30 di musim panas).
     - cron: '37 21 * * 1-5'
+    # 08.37 UTC = 15.37 WIB, tiap hari termasuk Minggu, HANYA kripto. Hari kripto selesai 07.00 WIB, tetapi sumbernya baru mengisi penutupannya
+    # beberapa jam kemudian; dua jadwal di atas jatuh sebelum itu atau tidak ada di hari Minggu, sehingga kripto selalu tertinggal sehari.
+    # Terlambat sampai belasan jam pun masih aman: hari berikutnya baru selesai 24.00 UTC.
+    - cron: '37 8 * * *'
   workflow_dispatch:
   push:
     paths:
@@ -22,9 +27,15 @@ permissions:
   contents: write
   actions: write
 
+# Pengambilan khusus kripto punya antrean sendiri: dalam satu antrean GitHub hanya menyimpan SATU jalan yang menunggu, jadi jalan kripto bisa
+# membatalkan pengambilan sebelas pasar yang sedang antre. Bila keduanya jalan bersamaan, tools/ci/simpan.sh menggabungkan hasilnya per pasar.
 concurrency:
-  group: market-data-${{ github.ref }}
+  group: market-data-${{ github.ref }}${{ github.event.schedule == '37 8 * * *' && '-kripto' || '' }}
   cancel-in-progress: false
+
+env:
+  # Kosong = semua pasar di markets/.
+  PASAR: ${{ github.event.schedule == '37 8 * * *' && 'kripto' || '' }}
 
 jobs:
   refresh:
@@ -42,8 +53,7 @@ jobs:
         id: fetch
         run: |
           failed=""
-          for f in markets/*.json; do
-            id="$(basename "$f" .json)"
+          for id in ${PASAR:-$(basename -a -s .json markets/*.json)}; do
             node tools/market/fetch.mjs "$id" || failed="$failed $id"
           done
           echo "failed=$failed" >> "$GITHUB_OUTPUT"
@@ -51,33 +61,41 @@ jobs:
       # kira-kira seminggu sekali. Bila sumber menolak, alur tidak gagal: laporan terakhir tetap dipakai dan halaman menulis tanggalnya.
       - name: Ambil laporan keuangan tiap pasar
         run: |
-          for f in markets/*.json; do
-            node tools/market/fundamentals.mjs "$(basename "$f" .json)" || true
+          for id in ${PASAR:-$(basename -a -s .json markets/*.json)}; do
+            node tools/market/fundamentals.mjs "$id" || true
           done
       - name: Bangun ulang halaman
         run: npm run build
+      # Hasilnya masuk ke repo (docs/qc/terakhir.md) dan ke ringkasan jalan. Kode 3 = ada kunci terselip atau halamannya tidak cocok dengan datanya:
+      # alur berhenti di sini, dan yang tayang tetap halaman terakhir yang baik. Bila robotnya sendiri yang rusak, data tetap disimpan dan alur
+      # ditandai gagal di akhir: pemeriksa yang rusak tidak boleh menahan data yang sehat.
+      - name: Robot QC memeriksa data dan halaman
+        id: qc
+        run: |
+          node tools/qc/data.mjs || {
+            code=$?
+            if [ "$code" = 3 ]; then exit 1; fi
+            echo "gagal=robot QC berhenti dengan kode $code" >> "$GITHUB_OUTPUT"
+          }
       - name: Simpan bila ada perubahan
         id: save
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data dist
-          if git diff --cached --quiet; then
-            echo "changed=false" >> "$GITHUB_OUTPUT"
-          else
-            git commit -m "Perbarui data pasar saham"
-            git pull --rebase origin "${GITHUB_REF_NAME}"
-            git push origin "HEAD:${GITHUB_REF_NAME}"
-            echo "changed=true" >> "$GITHUB_OUTPUT"
-          fi
-      # Dorongan dari Actions tidak memicu alur lain, jadi penerbitan halaman dipanggil langsung.
-      - name: Terbitkan ulang halaman
+          export GABUNG="node tools/ci/pilih-data.mjs" PERIKSA="node tools/qc/data.mjs"
+          bash tools/ci/simpan.sh "Perbarui data pasar saham" data docs/qc
+      # Bila penerbitannya gagal, alur ini ikut gagal; datanya sudah tersimpan.
+      - name: Terbitkan ulang halaman dan pastikan tayang
+        id: terbit
         if: steps.save.outputs.changed == 'true' && github.ref == 'refs/heads/main'
-        run: gh workflow run pages.yml --ref main
+        run: bash tools/ci/terbit.sh
         env:
           GH_TOKEN: ${{ github.token }}
-      - name: Tandai gagal bila ada pasar yang tidak terambil
-        if: steps.fetch.outputs.failed != ''
+      # Alasannya diteruskan lewat variabel lingkungan, tidak disisipkan ke dalam perintah.
+      - name: Tandai gagal bila ada pasar yang tidak terambil atau pemeriksaan yang gagal
+        if: always() && (steps.fetch.outputs.failed != '' || steps.qc.outputs.gagal != '' || steps.save.outputs.gagal != '')
         run: |
-          echo "::error title=Pasar gagal diambil::${{ steps.fetch.outputs.failed }}"
+          if [ -n "$PASAR_GAGAL" ]; then echo "::error title=Pasar gagal diambil::$PASAR_GAGAL"; fi
+          if [ -n "$QC_GAGAL" ]; then echo "::error title=Pemeriksaan data gagal::$QC_GAGAL"; fi
           exit 1
+        env:
+          PASAR_GAGAL: ${{ steps.fetch.outputs.failed }}
+          QC_GAGAL: ${{ steps.save.outputs.gagal || steps.qc.outputs.gagal }}

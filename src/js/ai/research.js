@@ -29,7 +29,7 @@ export async function aiFormat(system, user, schema) {
 const snapOf = (A) => ({ st: A.status, s: A.surv.got, u: A.up.got });
 export const snapMoved = (at, A) => !!at && (at.st !== A.status || Math.abs(at.s - A.surv.got) >= 3 || Math.abs(at.u - A.up.got) >= 3);
 function komSheet(sym, now) {
-    const c = coinOf(sym), d = dataOf(sym, now), A = assess(c, d), R = readCoin(c, d, A, { th: S.th[sym] || THESIS0[sym] || {}, hasAi: true, inBkt: S.bkt.indexOf(sym) >= 0, now }), g = R.grafik, sh = coinSheet(sym, now);
+    const c = coinOf(sym), d = dataOf(sym, now), A = assess(c, d), R = readCoin(c, d, A, { th: S.th[sym] || THESIS0[sym] || {}, hasAi: true, inBkt: S.bkt.indexOf(sym) >= 0, now, feeSt: S.src.fee && S.src.fee.st }), g = R.grafik, sh = coinSheet(sym, now);
     sh.bacaanAturan = { putusan: R.v.title, penjelasan: R.v.text, poinDataTersediaDari100: R.lengkap.got, yangMenguatkan: R.kuat.map((i) => i.label + ': ' + i.val), yangMelemahkan: R.lemah.map((i) => i.label + ': ' + i.val), belumDinilai: R.kosong.map((i) => i.label),
         terhadapBitcoin: g ? { putusan: g.vs, beta2Tahun: g.beta, korelasi52Minggu: g.r52, persenGerakSearahBitcoin: g.r2, kekayaanRelatif1Tahun: g.rel ? g.rel[0] : null, kekayaanRelatif3Tahun: g.rel ? g.rel[1] : null, kekayaanRelatif5Tahun: g.rel ? g.rel[2] : null, saatBitcoinJatuh10Persen: g.down, mingguSejakPuncak: g.wkAth, kalimat: g.lines.map((l) => l.t) } : null };
     return sh;

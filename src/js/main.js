@@ -150,6 +150,7 @@ $('data-save').addEventListener('click', () => {
     S.cfg.fx = fx != null && fx > 5000 && fx < 100000 ? fx : null; saveCfg(); renderAll();
     if (k && (!S.tre.BTC || S.tre.BTC.err)) loadTreasury().then(() => renderAll());       // kunci CoinGecko baru: coba lagi kas perusahaan
 });
+$('cg-forget').addEventListener('click', () => { S.cgKey = ''; try { localStorage.removeItem(LS.cgk); } catch (e) { /* tidak ada yang dihapus */ } $('cg-key').value = ''; renderSettings(); $('cg-key').focus(); setText('live', 'Kunci CoinGecko dihapus.'); });
 $('data-export').addEventListener('click', () => {
     const data = { aplikasi: APP_VER, dibuat: new Date().toISOString(), isian: S.man, tesis: S.th, risetAI: S.ai, ramalan: S.fc, keranjang: S.bkt, rencana: S.cfg.plan, koinTambahan: S.coins.filter((c) => c.custom), faktaMakroAI: S.makro };
     const a = document.createElement('a'), d = new Date();

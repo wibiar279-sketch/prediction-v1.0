@@ -21,7 +21,7 @@
         {"code": "S58", "name": "SATS", "sector": "Industri & transportasi"},
         {"code": "C52", "name": "ComfortDelGro", "sector": "Industri & transportasi"},
         {"code": "S59", "name": "SIA Engineering", "sector": "Industri & transportasi"},
-        {"code": "5E2", "name": "Seatrium", "sector": "Industri & transportasi"},
+        {"code": "5E2", "name": "Seatrium", "sector": "Industri & transportasi", "shOk": true},
         {"code": "C07", "name": "Jardine Cycle & Carriage", "sector": "Industri & transportasi"},
         {"code": "V03", "name": "Venture Corporation", "sector": "Teknologi"},
         {"code": "C38U", "name": "CapitaLand Integrated Commercial Trust", "sector": "Properti"},

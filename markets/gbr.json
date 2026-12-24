@@ -38,7 +38,7 @@
         {"code": "BRBY", "name": "Burberry", "sector": "Barang konsumsi"},
         {"code": "TSCO", "name": "Tesco", "sector": "Ritel & jasa"},
         {"code": "SBRY", "name": "Sainsbury's", "sector": "Ritel & jasa"},
-        {"code": "NXT", "name": "Next", "sector": "Ritel & jasa"},
+        {"code": "NXT", "name": "Next", "sector": "Ritel & jasa", "khusus": [{"ex": "2026-01-16", "khusus": 1, "dari": 1, "url": "https://www.investegate.co.uk/announcement/rns/next--nxt/redemption-of-b-shares/9357589"}]},
         {"code": "MKS", "name": "Marks & Spencer", "sector": "Ritel & jasa"},
         {"code": "KGF", "name": "Kingfisher", "sector": "Ritel & jasa"},
         {"code": "JD", "name": "JD Sports Fashion", "sector": "Ritel & jasa"},

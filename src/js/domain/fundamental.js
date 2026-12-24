@@ -10,7 +10,7 @@
 import { fin } from '../core/util.js';
 import { EQ, at, lastW, median, pctlSeries } from './equity.js';
 
-export const FN = { LAG: 17, MIN_GROUP: 5, ROE: 0.08, DEBT: 1, KEEP: 0.7, TOL: 0.2, PER_MIN: 1.5, PER_MAX: 300, PBV_MIN: 0.05, SPLIT_DAYS: 90, STALE: 550, MIN_CHECKS: 3, PAYOUT: 1 };
+export const FN = { LAG: 17, MIN_GROUP: 5, ROE: 0.08, DEBT: 1, KEEP: 0.7, TOL: 0.2, PER_MIN: 1.5, PER_MAX: 300, PBV_MIN: 0.05, SPLIT_DAYS: 90, SPLIT_NEAR: 200, STALE: 550, MIN_CHECKS: 3, PAYOUT: 1, SH_JUMP: 1.5 };
 // Bank, asuransi, dan lembaga keuangan: utang adalah bahan baku usahanya dan arus kas bebas tidak bermakna sama, jadi dua pemeriksaan itu dilewati.
 export const isFinancial = (sector) => /^(bank|keuangan)/i.test(sector || '');
 export const isoDay = (iso) => Math.floor(Date.parse(iso + 'T00:00:00Z') / 864e5);
@@ -22,8 +22,17 @@ const mean = (a) => (a.length ? a.reduce((s, x) => s + x, 0) / a.length : null);
 //  PER dihitung dua jalan yang tidak saling bergantung: harga ÷ laba per saham, dan nilai pasar ÷ laba bersih. PER TIDAK ditulis bila:
 //    - keduanya ada tetapi berselisih lebih dari TOL (kelas saham ganda, perusahaan berbadan ganda, galat sumber),
 //    - hasilnya di bawah PER_MIN (hampir pasti salah satuan, bukan saham yang sangat murah),
+//    - jumlah sahamnya tidak bisa dipercaya: neraca kuartalan dan tahunan berbeda lebih dari 2×, atau pernah melompat lebih dari SH_JUMP× antara dua
+//      tahun buku tanpa stock split (Bombardier: kelas B terhitung dua kali). f.shOk = lompatannya memang nyata (dari profil pasar),
 //    - ada stock split dalam SPLIT_DAYS hari terakhir (sumber menyesuaikan angka per saham ke belakang, tetapi tidak seketika).
 //  Angka yang salah lebih buruk daripada kosong.
+// Lompatan jumlah saham terakhir yang tidak dijelaskan stock split: { d, x } atau null. SEMUA pasangan tahun buku dilihat, bukan hanya yang terakhir:
+//  angka yang salah biasanya salah terus, jadi setahun kemudian lompatannya sudah bukan di ujung, sedangkan angkanya tetap salah.
+export function shareLeap(f, splits) {
+    if (f.shOk) return null;
+    const last = f.fy[f.fy.length - 1], list = f.fy.map((y) => ({ d: y.d, sh: fin(y.sh) && y.sh > 0 ? y.sh : y === last && f.bs && fin(f.bs.sh) && f.bs.sh > 0 ? f.bs.sh : null })).filter((y) => y.sh);
+    return list.slice(1).map((y, i) => ({ d: y.d, from: list[i].d, x: y.sh / list[i].sh })).filter((q) => q.x > FN.SH_JUMP && !(splits || []).some((z) => z[0] > isoDay(q.from) - FN.SPLIT_NEAR && z[0] <= isoDay(q.d) + FN.SPLIT_NEAR)).pop() || null;
+}
 export function valuation(f, ctx) {
     const L = f.fy[f.fy.length - 1], flow = f.ttm && fin(f.ttm.ni) ? { ...f.ttm, kind: 'ttm' } : { ...L, kind: 'fy' }, bal = f.bs && fin(f.bs.eq) ? f.bs : L;
     const rate = f.cur === ctx.base ? 1 : ctx.fx && ctx.fx[f.cur] && fin(ctx.fx[f.cur].rate) && ctx.fx[f.cur].rate > 0 ? ctx.fx[f.cur].rate : null;
@@ -31,40 +40,44 @@ export function valuation(f, ctx) {
     const px = fin(ctx.price) && ctx.price > 0 && rate ? ctx.price * units / (ctx.scale || 1) / rate : null;   // harga satu saham dalam mata uang laporan
     // Jumlah saham: neraca kuartal terakhir, atau tahun buku terakhir bila kosong. Bila keduanya ada tetapi berbeda lebih dari 2×, salah satunya galat.
     const shQ = fin(bal.sh) && bal.sh > 0 ? bal.sh : null, shY = fin(L.sh) && L.sh > 0 ? L.sh : null, shOdd = shQ && shY && (shQ / shY > 2 || shQ / shY < 0.5);
-    const sh = shOdd ? null : shQ || shY, mcap = px != null && sh ? px * sh : null;
-    const out = { flow, bal, rate, units, converted: rate != null && rate !== 1, mcap, per: null, perWhy: null, pbv: null, ey: null };
-    if (px == null) { out.perWhy = 'kurs'; return out; }
-    if ((ctx.splits || []).some((x) => x[0] > ctx.lastDay - FN.SPLIT_DAYS)) { out.perWhy = 'split'; return out; }
+    const leap = !!shareLeap(f, ctx.splits), sh = shOdd || leap ? null : shQ || shY, noSh = leap ? 'lompat' : shOdd ? 'beda' : sh ? null : 'nihil', mcap = px != null && sh ? px * sh : null;
+    const out = { flow, bal, rate, units, converted: rate != null && rate !== 1, mcap, per: null, perWhy: null, pbv: null, pbvWhy: null, ey: null };
+    if (px == null) { out.perWhy = out.pbvWhy = 'kurs'; return out; }
+    if ((ctx.splits || []).some((x) => x[0] > ctx.lastDay - FN.SPLIT_DAYS)) { out.perWhy = out.pbvWhy = 'split'; return out; }
     if (fin(flow.ni) && flow.ni <= 0) out.perWhy = 'rugi';
+    else if (leap) out.perWhy = 'lompat';   // laba per sahamnya memakai jumlah saham yang sama: ikut tidak bisa dipercaya
     else {
         const a = fin(flow.eps) && flow.eps > 0 ? px / flow.eps : null, b = mcap != null && fin(flow.ni) && flow.ni > 0 ? mcap / flow.ni : null, per = a != null ? a : b;
-        if (per == null) out.perWhy = 'tanpa';
+        if (per == null) out.perWhy = noSh || 'tanpa';
         else if ((a != null && b != null && Math.abs(a / b - 1) > FN.TOL) || per < FN.PER_MIN) out.perWhy = 'ragu';
         else if (per > FN.PER_MAX) out.perWhy = 'tipis';
         else { out.per = per; out.ey = 1 / per; }
     }
     const pbv = mcap != null && fin(bal.eq) && bal.eq > 0 ? mcap / bal.eq : null;
     if (out.perWhy !== 'ragu' && pbv != null && pbv >= FN.PBV_MIN) out.pbv = pbv;
+    else out.pbvWhy = f.eqWhy ? 'ekuitas' : fin(bal.eq) && bal.eq <= 0 ? 'negatif' : noSh || 'ragu';
     return out;
 }
 
 // Enam pemeriksaan. ok = true (lolos), false (gagal), atau null (tidak berlaku / datanya tidak ada); null tidak dihitung ke mana pun.
 //  Ekuitas nol atau negatif (rugi menumpuk, atau pembelian kembali saham yang besar) menggagalkan pemeriksaan utang SAJA: ROE-nya
 //  tidak bisa dihitung, dan menghitung fakta yang sama dua kali akan menggolongkan perusahaan yang sangat untung sebagai "lemah".
+//  Neraca kuartalan sumbernya sering tanpa pos utang (kebanyakan emiten Jerman): pemeriksaan utang lalu memakai utang, kas, dan ekuitas dari neraca
+//  tahunan, ketiganya dari tanggal yang sama (`at` = tanggal itu).
 export function checks(f, sector) {
     const fy = f.fy, L = fy[fy.length - 1], flow = f.ttm && fin(f.ttm.ni) ? f.ttm : L, bal = f.bs && fin(f.bs.eq) ? f.bs : L, bank = isFinancial(sector);
     const nis = fy.map((y) => y.ni).filter(fin), prior = fy.slice(0, -1).map((y) => y.ni).filter(fin), pm = mean(prior);
     const revs = fy.filter((y) => fin(y.rev)), fcfs = fy.map((y) => y.fcf).filter(fin);
-    const nd = fin(bal.debt) ? bal.debt - (fin(bal.cash) ? bal.cash : 0) : null, roe = fin(flow.ni) && fin(bal.eq) && bal.eq > 0 ? flow.ni / bal.eq : null;
+    const debtOf = fin(bal.debt) || !fin(L.debt) || !fin(L.eq) ? bal : L, nd = fin(debtOf.debt) ? debtOf.debt - (fin(debtOf.cash) ? debtOf.cash : 0) : null, roe = fin(flow.ni) && fin(bal.eq) && bal.eq > 0 ? flow.ni / bal.eq : null;
     const list = [
         { key: 'laba', name: 'Laba di setiap tahun buku', ok: nis.length >= 2 && fin(flow.ni) ? nis.every((x) => x > 0) && flow.ni > 0 : null, years: nis.filter((x) => x > 0).length, of: nis.length },
         { key: 'tahan', name: `Laba terakhir paling sedikit ${FN.KEEP * 100}% dari rata-rata tahun-tahun sebelumnya`, ok: prior.length && fin(flow.ni) ? (pm > 0 ? flow.ni >= FN.KEEP * pm : flow.ni > pm) : null, ratio: pm > 0 && fin(flow.ni) ? flow.ni / pm : null },
         { key: 'rev', name: 'Pendapatan tidak menyusut', ok: revs.length >= 2 && revs[0].rev > 0 ? revs[revs.length - 1].rev >= revs[0].rev : null, change: revs.length >= 2 && revs[0].rev > 0 ? revs[revs.length - 1].rev / revs[0].rev - 1 : null, from: revs.length ? revs[0].d : null, to: revs.length ? revs[revs.length - 1].d : null },
         { key: 'kas', name: 'Arus kas bebas positif di lebih dari separuh tahun', ok: bank || fcfs.length < 2 ? null : fcfs.filter((x) => x > 0).length * 2 > fcfs.length, years: fcfs.filter((x) => x > 0).length, of: fcfs.length },
-        { key: 'utang', name: 'Utang bersih tidak melebihi ekuitas', ok: bank || !fin(bal.eq) ? null : bal.eq <= 0 ? false : nd == null ? null : nd <= FN.DEBT * bal.eq, ratio: nd != null && bal.eq > 0 ? nd / bal.eq : null, netDebt: nd },
+        { key: 'utang', name: 'Utang bersih tidak melebihi ekuitas', ok: bank || !fin(debtOf.eq) ? null : debtOf.eq <= 0 ? false : nd == null ? null : nd <= FN.DEBT * debtOf.eq, ratio: nd != null && debtOf.eq > 0 ? nd / debtOf.eq : null, netDebt: nd, at: debtOf === bal ? null : L.d },
         { key: 'roe', name: `Laba terhadap ekuitas (ROE) paling sedikit ${FN.ROE * 100}%`, ok: roe == null ? null : roe >= FN.ROE, ratio: roe },
     ];
-    return { list, bank, roe, netDebt: nd, ndEq: nd != null && bal.eq > 0 ? nd / bal.eq : null };
+    return { list, bank, roe, netDebt: debtOf === bal ? nd : null };
 }
 
 // Golongan: 'lolos' = semua pemeriksaan yang berlaku lolos; 'lemah' = 12 bulan terakhir rugi, atau separuh lebih gagal; 'campuran' = di antaranya;
@@ -82,7 +95,7 @@ export function fundamentals(f, st, env, dy = null) {
     const v = valuation(f, { price: st.last, scale: env.scale, base: env.base, fx: env.fx, splits: st.split || [], lastDay: env.lastDay }), c = checks(f, st.sector), g = gradeOf(c, f, env.lastDay);
     // Bagian laba yang dibagikan = imbal dividen × PER. Di atas 100% berarti dividennya lebih besar daripada labanya.
     const payout = fin(dy) && dy > 0 && v.per != null ? dy * v.per : null;
-    return { cur: f.cur, fy: f.fy, ...v, checks: c.list, bank: c.bank, roe: c.roe, netDebt: c.netDebt, ndEq: c.ndEq, grade: g.key, pass: g.pass, of: g.of, stale: g.stale, payout };
+    return { cur: f.cur, fy: f.fy, eqWhy: f.eqWhy || null, ...v, checks: c.list, bank: c.bank, roe: c.roe, netDebt: c.netDebt, grade: g.key, pass: g.pass, of: g.of, stale: g.stale, payout };
 }
 
 // Kalimat yang menggabungkan harga (zona) dengan laporan keuangan. Keterangan keadaan, bukan anjuran.

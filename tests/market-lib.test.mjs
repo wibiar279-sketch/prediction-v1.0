@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { dailyStats, despike, despikeWeekly, flagsOf, fundTypes, keepNewer, parseChart, parseTimeseries, toWeekly, weekMonday, weekOf } from '../tools/market/lib.mjs';
+import { dailyStats, despike, despikeWeekly, flagsOf, fundTypes, parseChart, parseTimeseries, toWeekly, weekMonday, weekOf } from '../tools/market/lib.mjs';
 
 const D = 86400, OFF = 25200;                                    // jam Jakarta = UTC+7
 const ts = (day) => day * D - OFF + 9 * 3600;                    // pukul 09.00 waktu bursa pada hari itu
@@ -48,7 +48,8 @@ test('parseChart menyebut alasan tiap hari sesudah batang terakhir yang terpakai
     j.chart.result[0].meta.currentTradingPeriod = { regular: { start: ts(103), end: ts(103) + 24 * 3600 } };
     const p = parseChart(j, ts(103) + 3600);
     assert.deepEqual(p.rows.map((r) => r.day), [101]);
-    assert.deepEqual(p.tail, [[102, 'penutupan kosong di sumber'], [103, 'sesi belum tutup']], 'hari kosong di tengah riwayat (100) tidak ikut disebut');
+    assert.deepEqual(p.tail, [[102, 'penutupan kosong di sumber'], [103, 'sesi belum tutup']]);
+    assert.deepEqual(p.empty, [100], 'hari kosong sebelum batang terakhir dilaporkan terpisah, supaya bisa ditambal atau ditulis di halaman');
 });
 
 test('parseChart menolak jawaban tanpa deret harga', () => {
@@ -135,7 +136,7 @@ test('technical: tren naik lurus → di atas semua rata-rata, RSI 100, potong ke
     const t = technical(bars(300, (i) => ({ c: 100 + i })));
     assert.ok(t.ma20 > t.ma50 && t.ma50 > t.ma200 && 399 > t.ma20);
     assert.equal(t.rsi, 100); assert.ok(t.macd > 0); assert.equal(t.cross, null, 'MA50 selalu di atas MA200: tidak ada perpotongan');
-    assert.ok(Math.abs(t.r21 - (399 / 378 - 1)) < 1e-3); assert.ok(t.atr > 0.015 && t.atr < 0.03); assert.equal(t.vr, 1);
+    assert.ok(Math.abs(t.r21 - (399 / 369 - 1)) < 1e-3, 'hasil 1 bulan = 30 hari kalender ke belakang'); assert.ok(t.atr > 0.015 && t.atr < 0.03); assert.equal(t.vr, 1);
     assert.equal(technical(bars(59, (i) => ({ c: 100 + i }))), null, 'kurang dari 60 hari bursa: tidak dihitung');
     assert.equal(technical(bars(100, (i) => ({ c: 100 + i }))).ma200, null);
 });
@@ -172,12 +173,4 @@ test('parseChart membawa tertinggi dan terendah harian; batang yang ditambal keh
     assert.equal(tail.c.length, 130); assert.equal(tail.t1, 1199); assert.equal(tail.t0, 1070); assert.equal(tail.t.length, 130); assert.equal(tail.t[0], 0); assert.equal(tail.t[129], tail.t1 - tail.t0); assert.equal(dailyTail(bars(10, () => ({ c: 1 }))), null);
     assert.equal(dailyStats([{ day: 1, c: 10, v: 500 }], true).mdv, 500, 'volume yang sudah dalam mata uang tidak dikalikan harga');
     assert.equal(dailyStats([{ day: 1, c: 10, v: 500 }]).mdv, 5000);
-});
-
-test('satu kode tidak mundur: isi lama dipakai hanya bila lebih baru dan masih segar terhadap indeks', () => {
-    const fresh = { code: 'A', name: 'Baru', sector: 'S2', lastDay: 100, last: 5 }, old = { code: 'A', name: 'Lama', sector: 'S1', lastDay: 101, last: 6 };
-    assert.deepEqual(keepNewer(fresh, old, 101), { code: 'A', name: 'Baru', sector: 'S2', lastDay: 101, last: 6 });
-    assert.equal(keepNewer(fresh, { ...old, lastDay: 100 }, 101), fresh);   // hari yang sama: yang baru diambil
-    assert.equal(keepNewer(fresh, old, 107), fresh);                        // sudah basi terhadap indeks: jangan ditahan
-    assert.equal(keepNewer(fresh, undefined, 101), fresh);
 });

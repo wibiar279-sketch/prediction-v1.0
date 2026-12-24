@@ -40,9 +40,10 @@ export function aiBudLoad() {
     if (isObj(b.avg)) Object.keys(b.avg).slice(0, 40).forEach((k) => { const a = b.avg[k]; if (/^[a-z]+:[a-z]+$/.test(k) && isObj(a) && fin(a.n) && a.n > 0 && fin(a.usd) && a.usd > 0 && a.usd < 50) aiBud.avg[k] = { n: Math.min(50, Math.round(a.n)), usd: a.usd }; });
 }
 export function aiCostOf(model, usage) {
-    const p = CFG.PRICE[famOf(model)];
-    if (!p || !isObj(usage)) return null;
-    const n = (x) => Number(x) || 0, st = usage.server_tool_use;
+    const fam = famOf(model), dasar = CFG.PRICE[fam], big = CFG.PRICE_BIG[fam];
+    if (!dasar || !isObj(usage)) return null;
+    const n = (x) => Number(x) || 0, st = usage.server_tool_use, masuk = n(usage.input_tokens) + n(usage.cache_creation_input_tokens) + n(usage.cache_read_input_tokens);
+    const p = big && masuk > big[0] ? [big[1], big[2]] : dasar;                    // jenjang dihitung dari SELURUH token masuk, termasuk simpanan
     // Token simpanan (cache): menulis 1,25× tarif masuk, membaca 0,1×. Halaman ini tidak memakai cache, tetapi hitungannya tetap benar bila API melaporkannya.
     return (n(usage.input_tokens) + 1.25 * n(usage.cache_creation_input_tokens) + 0.1 * n(usage.cache_read_input_tokens)) * p[0] / 1e6 + n(usage.output_tokens) * p[1] / 1e6 + n(st && st.web_search_requests) * CFG.SEARCH_USD;
 }

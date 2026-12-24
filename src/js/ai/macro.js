@@ -5,7 +5,7 @@ import { aiBusy, aiErr, aiErrLine, aiFail, aiPaint, aiWaitStart, aiWaitStep, aiW
 import { CFG, DAY } from '../config.js';
 import { emit } from '../core/bus.js';
 import { hostOf, setText } from '../core/dom.js';
-import { nf, tgl, usd } from '../core/format.js';
+import { nf, tglUtc, usd } from '../core/format.js';
 import { S } from '../core/state.js';
 import { LS, lsSet } from '../core/storage.js';
 import { fin, isObj, str } from '../core/util.js';
@@ -63,8 +63,8 @@ export function aiCheckMakro(o, sources, nCited, now) {
         const sp = S.ref.spot || {}, gold = sp.XAU ? sp.XAU.px : S.ref.gold ? S.ref.gold.px : null, fed = S.ref.fed;
         if (it.k === 'emas_usd_per_ons' && gold && Math.abs(val / gold - 1) > 0.05) it.beda = 'Berbeda ' + nf(Math.abs(val / gold - 1) * 100, 0) + '% dari harga otomatis (' + usd(gold) + '): periksa.';
         if (it.k === 'perak_usd_per_ons' && sp.XAG && Math.abs(val / sp.XAG.px - 1) > 0.05) it.beda = 'Berbeda ' + nf(Math.abs(val / sp.XAG.px - 1) * 100, 0) + '% dari harga otomatis (' + usd(sp.XAG.px) + '): periksa.';
-        if (it.k === 'fed_batas_atas' && fed && fin(fed.hi) && Math.abs(val - fed.hi) > 0.001) it.beda = 'Data NY Fed per ' + tgl(fed.date) + ' menunjukkan ' + nf(fed.hi, 2) + '%. Bisa karena keputusan baru yang belum berlaku; halaman tetap memakai data NY Fed.';
-        if (it.k === 'fed_batas_bawah' && fed && fin(fed.lo) && Math.abs(val - fed.lo) > 0.001) it.beda = 'Data NY Fed per ' + tgl(fed.date) + ' menunjukkan ' + nf(fed.lo, 2) + '%.';
+        if (it.k === 'fed_batas_atas' && fed && fin(fed.hi) && Math.abs(val - fed.hi) > 0.001) it.beda = 'Data NY Fed per ' + tglUtc(fed.date) + ' menunjukkan ' + nf(fed.hi, 2) + '%. Bisa karena keputusan baru yang belum berlaku; halaman tetap memakai data NY Fed.';
+        if (it.k === 'fed_batas_bawah' && fed && fin(fed.lo) && Math.abs(val - fed.lo) > 0.001) it.beda = 'Data NY Fed per ' + tglUtc(fed.date) + ' menunjukkan ' + nf(fed.lo, 2) + '%.';
         ok.push(it);
     });
     const got = {}; ok.forEach((x) => { got[x.k] = true; }); tolak.forEach((x) => { got[x.k] = true; });

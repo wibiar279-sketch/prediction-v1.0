@@ -54,7 +54,7 @@ export function valueCase(c, d, A) {
         // 1. pemakaian berbayar
         add('pakai', 'Ada yang membayar untuk memakainya?', 'Ada pemakaian berbayar yang nyata', 'Pemakaian berbayarnya kecil',
             f1 == null ? 'kosong' : f1 <= 0 ? 'putus' : f1 >= 1e8 ? 'kuat' : f1 >= 5e6 ? 'sedang' : 'lemah',
-            f1 == null ? 'Data fee tidak ditemukan di DefiLlama.' : f1 <= 0 ? 'Fee 12 bulan terakhir nol: belum ada yang membayar.' : 'fee 12 bulan ' + big(f1) + (fe.fEst ? ' (taksiran dari 30 hari terakhir)' : ''), 'sedang',
+            f1 == null ? (d.fees ? 'Data fee tidak ditemukan di DefiLlama.' : 'Data fee dari DefiLlama belum masuk atau gagal diambil.') : f1 <= 0 ? 'Fee 12 bulan terakhir nol: belum ada yang membayar.' : 'fee 12 bulan ' + big(f1) + (fe.fEst ? ' (taksiran dari 30 hari terakhir)' : ''), 'sedang',
             'Pemakaian berbayar tumbuh sampai fee setahun melewati ' + big(1e8) + '.', f1 > 0 ? 'Fee setahun turun di bawah separuh angka sekarang (' + big(f1 / 2) + ').' : 'Pemakaian berbayarnya berhenti.');
         // 2. pemakaian bertambah: laju fee 30 hari terhadap rata-rata setahun. Stablecoin di jaringannya hanya ditulis sebagai keterangan:
         //    uji mundur membantah bahwa stablecoin yang bertambah diikuti hasil yang lebih baik, jadi ia tidak lagi menentukan status (v2.3).

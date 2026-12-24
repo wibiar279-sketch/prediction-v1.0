@@ -1,4 +1,4 @@
-import { $, cssVar, esc } from '../core/dom.js';
+import { $, cssVar, esc, setText } from '../core/dom.js';
 import { mnyBig, nf } from '../core/format.js';
 import { S, coinOf } from '../core/state.js';
 import { clamp } from '../core/util.js';
@@ -21,15 +21,20 @@ export function drawMap(rows) {
     const nar = W < 460, qd = nar ? ['yang dicari', 'rawan mati', 'lemah', 'tahan, sempit'] : ['bertahan dan masih punya ruang', 'ruang lebar, rawan mati', 'lemah di keduanya', 'bertahan, ruang sempit'];   // layar sempit: keterangan pendek supaya tidak bertumpuk
     ctx.textAlign = 'right'; ctx.fillStyle = acc; ctx.fillText(qd[0], W - pr - 6, pt + 10);
     ctx.fillStyle = mute; ctx.textAlign = 'left'; ctx.fillText(qd[1], pl + 6, pt + 10); ctx.fillText(qd[2], pl + 6, H - pb - 10); ctx.textAlign = 'right'; ctx.fillText(qd[3], W - pr - 6, H - pb - 10);
-    mapPts = rows.filter((r) => r.A.surv.max || r.A.up.max).map((r) => { const cap = S.mk[r.c.sym] && S.mk[r.c.sym].cap; return { sym: r.c.sym, st: r.A.status, x: x(r.A.surv.got), y: y(r.A.up.got), r: cap ? clamp(4 + 2.6 * Math.log10(cap / 1e8), 5, 17) : 5, s: r.A.surv.got, u: r.A.up.got }; }).sort((a, b) => b.r - a.r);
+    // Koin yang datanya kurang tidak punya tempat di peta, jadi tidak digambar; yang data fee atau data pasarnya belum masuk digambar putus-putus karena tempatnya masih bisa bergeser
+    const ada = rows.filter((r) => r.A.status !== 'data' && (r.A.surv.max || r.A.up.max)), kurang = rows.length - ada.length;
+    setText('map-kurang', kurang ? nf(kurang) + ' koin tidak digambar: data kurang.' : '');
+    mapPts = ada.map((r) => { const cap = S.mk[r.c.sym] && S.mk[r.c.sym].cap; return { sym: r.c.sym, st: r.A.status === 'lolos' && !(S.fees[r.c.sym] && S.mk[r.c.sym]) ? 'tunggu' : r.A.status, x: x(r.A.surv.got), y: y(r.A.up.got), r: cap ? clamp(4 + 2.6 * Math.log10(cap / 1e8), 5, 17) : 5, s: r.A.surv.got, u: r.A.up.got }; }).sort((a, b) => b.r - a.r);
     const boxes = [];
     mapPts.forEach((p) => {
         const selP = p.sym === S.sel, hov = p.sym === mapHover;
         ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         if (p.st === 'gugur') { ctx.fillStyle = cssVar('--canvas'); ctx.fill(); ctx.strokeStyle = dn; ctx.lineWidth = 1.8; ctx.stroke(); }
+        else if (p.st === 'tunggu') { ctx.fillStyle = cssVar('--canvas'); ctx.fill(); ctx.setLineDash([3, 2.5]); ctx.strokeStyle = acc; ctx.lineWidth = 1.8; ctx.stroke(); ctx.setLineDash([]); }
         else { ctx.globalAlpha = selP || hov ? 0.95 : 0.6; ctx.fillStyle = acc; ctx.fill(); ctx.globalAlpha = 1; ctx.strokeStyle = cssVar('--canvas'); ctx.lineWidth = 2; ctx.stroke(); }
         if (selP || hov) { ctx.beginPath(); ctx.arc(p.x, p.y, p.r + 3.5, 0, Math.PI * 2); ctx.strokeStyle = ink; ctx.lineWidth = 1.6; ctx.stroke(); }
     });
+    $('map-tunggu').hidden = !mapPts.some((p) => p.st === 'tunggu');
     ctx.font = "600 12px 'Plus Jakarta Sans', sans-serif"; ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
     // nama: yang terpilih dulu, lalu yang besar; dicoba di kanan, kiri, atas, bawah, dan dilewati bila semuanya menabrak nama atau lingkaran lain
     const hit = (b, p) => boxes.some((q) => !(b[2] < q[0] || b[0] > q[2] || b[3] < q[1] || b[1] > q[3])) || mapPts.some((o) => o !== p && Math.hypot(o.x - clamp(o.x, b[0], b[2]), o.y - clamp(o.y, b[1], b[3])) < o.r);
@@ -50,7 +55,7 @@ export function mapTip(p) {
     const tip = $('map-tip'), cv = $('map');
     if (!p) { tip.style.display = 'none'; return; }
     const c = coinOf(p.sym), mk = S.mk[p.sym];
-    tip.innerHTML = '<b>' + esc(c ? c.name : p.sym) + '</b> (' + esc(p.sym) + ')' + (p.st === 'gugur' ? ' • gugur saringan' : '') + '<br>daya tahan ' + nf(p.s) + ' • ruang naik ' + nf(p.u) + (mk && mk.cap ? '<br>nilai pasar ' + esc(mnyBig(mk.cap)) : '');
+    tip.innerHTML = '<b>' + esc(c ? c.name : p.sym) + '</b> (' + esc(p.sym) + ')' + (p.st === 'gugur' ? ' • gugur saringan' : p.st === 'tunggu' ? (mk ? ' • data fee belum masuk' : ' • data pasar belum masuk') : '') + '<br>daya tahan ' + nf(p.s) + ' • ruang naik ' + nf(p.u) + (mk && mk.cap ? '<br>nilai pasar ' + esc(mnyBig(mk.cap)) : '');
     tip.style.display = 'block';
     const tw = tip.offsetWidth || 160;
     tip.style.left = clamp(p.x - tw / 2, 4, (cv.clientWidth || 400) - tw - 4) + 'px'; tip.style.top = Math.max(4, p.y - p.r - 66) + 'px';
