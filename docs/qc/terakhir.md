@@ -1,6 +1,6 @@
 # Hasil robot QC data
 
-Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting. Data terbaru di sini diambil 2026-12-24 10:58 UTC.
+Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting. Data terbaru di sini diambil 2026-12-24 11:52 UTC.
 
 **11 lulus, 3 catatan, 0 awas, 0 gagal.** “Catatan” = wajar, tetapi hanya manusia yang bisa memastikan. “Awas” = tidak wajar, halaman tetap terbit. “Gagal” = alur ditandai gagal.
 
@@ -15,8 +15,8 @@ Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting.
 | Lompatan harga yang belum bertanda | 🟢 lulus | semua lompatan sudah bertanda |
 | Gerak sehari yang besar, 10 hari bursa terakhir | 🟢 lulus | tidak ada |
 | Kurs rupiah | 🟢 lulus | 7 kurs cocok dengan kurs silangnya |
-| Dividen yang tahun ini belum tercatat | 🔵 catatan | 10 dari 669 pembagi dividen; pastikan di pengumuman emiten. 8 pembagian dalam setahun terakhir bertanda khusus |
-| Laporan keuangan | 🔵 catatan | 0 pasar tua, 0 ekuitas janggal, 1 jumlah saham melompat (PER dan PBV-nya dikosongkan bila tahun terakhir) |
+| Dividen yang belum tercatat atau melompat | 🔵 catatan | 9 dari 669 pembagi dividen belum mengulang pembagian tahun lalu, 4 melompat lebih dari dua kali; pastikan di pengumuman emiten. 10 pembagian dalam setahun terakhir bertanda khusus |
+| Laporan keuangan | 🔵 catatan | 0 pasar tua, 0 pasar tidak lengkap atau salah satuan, 0 ekuitas janggal, 1 jumlah saham melompat (PER dan PBV-nya dikosongkan) |
 | Catatan agen riset | 🔵 catatan | agen belum menyala (secret ANTHROPIC_API_KEY belum dipasang) |
 | Isi halaman sama dengan datanya | 🟢 lulus | 11 pasar terbaca balik dari dist/ |
 | Kunci atau rahasia yang terselip | 🟢 lulus | 24 berkas bersih |
@@ -26,29 +26,32 @@ Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting.
 | Pasar | Penutupan terakhir | Seri | Gagal diambil | Bertanda mutu | Diambil (UTC) |
 |---|---|---|---|---|---|
 | IDX | 2026-12-23 | 61 | – | 8 | 2026-12-24 10:55 |
-| Australia | 2026-12-24 | 68 | – | 1 | 2026-12-24 10:52 |
-| Hong Kong | 2026-12-24 | 68 | – | 1 | 2026-12-24 10:55 |
-| India | 2026-12-24 | 69 | – | 4 | 2026-12-24 10:56 |
-| Inggris | 2026-12-23 | 77 | – | 1 | 2026-12-24 10:54 |
-| Jepang | 2026-12-24 | 72 | – | – | 2026-12-24 10:57 |
-| Jerman | 2026-12-23 | 67 | – | – | 2026-12-24 10:53 |
-| Kanada | 2026-12-23 | 72 | – | – | 2026-12-24 10:53 |
+| Australia | 2026-12-24 | 68 | – | 1 | 2026-12-24 11:47 |
+| Hong Kong | 2026-12-24 | 68 | – | 1 | 2026-12-24 11:50 |
+| India | 2026-12-24 | 69 | – | 4 | 2026-12-24 11:51 |
+| Inggris | 2026-12-23 | 77 | – | 1 | 2026-12-24 11:49 |
+| Jepang | 2026-12-24 | 72 | – | – | 2026-12-24 11:52 |
+| Jerman | 2026-12-23 | 67 | – | – | 2026-12-24 11:48 |
+| Kanada | 2026-12-23 | 72 | – | – | 2026-12-24 11:47 |
 | Kripto | 2026-12-23 | 28 | – | 2 | 2026-12-24 10:57 |
-| Singapura | 2026-12-24 | 41 | – | – | 2026-12-24 10:57 |
+| Singapura | 2026-12-24 | 41 | – | – | 2026-12-24 11:52 |
 | USA | 2026-12-23 | 103 | – | 2 | 2026-12-24 10:58 |
 
-## Dividen yang tahun ini belum tercatat
+## Dividen yang belum tercatat atau melompat
 
 - TPIA (IDX): 2025-11-11, 3.8427
 - EMTK (IDX): 2025-11-20, 5
 - 1024 (Hong Kong): 2025-09-09, 0.46
 - 1288 (Hong Kong): 2025-07-09, 0.137534
 - 0762 (Hong Kong): 2025-09-02, 0.31241
-- RELIANCE (India): 2025-08-14, 5.5
 - BPCL (India): 2025-11-07, 7.5
 - ITRK (Inggris): 2025-09-11, 57.3
 - DCC (Inggris): 2025-11-20, 69.5
 - K71U (Singapura): 2025-10-15, 0.016269
+- AADI (IDX): jumlah rutin 12 bulan 3.1× tahun sebelumnya; ada dividen khusus yang tidak bertanda?
+- NCKL (IDX): jumlah rutin 12 bulan 2.4× tahun sebelumnya; ada dividen khusus yang tidak bertanda?
+- JPFA (IDX): jumlah rutin 12 bulan 3.3× tahun sebelumnya; ada dividen khusus yang tidak bertanda?
+- AJBU (Singapura): jumlah rutin 12 bulan 2.2× tahun sebelumnya; ada dividen khusus yang tidak bertanda?
 - MRO (Inggris): nominal sebelum 2016-01-28 tampaknya belum disesuaikan
 
 ## Laporan keuangan
