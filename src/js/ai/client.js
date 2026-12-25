@@ -7,10 +7,11 @@ import { safeUrl } from '../core/dom.js';
 import { nf } from '../core/format.js';
 import { S } from '../core/state.js';
 import { isObj, str } from '../core/util.js';
+import { tandaiKalimat } from '../domain/pagar.js';
 
 // Penanda sumber [S1], [S2] … hanya ditulis kode dari kutipan API. Yang diketik model sendiri (atau disuruh halaman web) dihapus dari teks utuhnya, juga bila
-//  terpotong di dua blok, supaya tidak dianggap kutipan. Selama itu penanda yang asli dititipkan sebagai karakter privat.
-const TITIP = /[\uE000\uE001]/g, titip = (n) => '\uE000' + n + '\uE001', bersih = (t) => t.replace(/\s?\[S\d+\]/g, ''), pasang = (t) => bersih(t).replace(/\uE000(\d+)\uE001/g, '[S$1]');
+//  terpotong di dua blok atau disarangkan ("[S[S1]1]"), supaya tidak dianggap kutipan. Selama itu penanda yang asli dititipkan sebagai karakter privat.
+const TITIP = /[\uE000\uE001]/g, titip = (n) => '\uE000' + n + '\uE001', bersih = (t) => { for (;;) { const u = t.replace(/\s?\[\s*S\s*\d+\s*\]/gi, ''); if (u === t) return t; t = u; } }, pasang = (t) => bersih(t).replace(/\uE000(\d+)\uE001/g, '[S$1]');
 const aiHead = (key) => ({ 'x-api-key': key, 'anthropic-version': CFG.AI_VER, 'anthropic-dangerous-direct-browser-access': 'true' });
 // Satu permintaan ke API. Dikirim beraliran (stream) bila bisa; jawaban dirakit menjadi bentuk yang sama dengan jawaban biasa.
 //  Dua jam pasir: batas total (CFG.AI_TIMEOUT) dan batas diam (CFG.AI_IDLE: tidak ada data sama sekali selama itu = sambungan dianggap mati).
@@ -96,9 +97,9 @@ export async function aiCall(system, user, opt) {
                 const add = (s) => { if (!idx[s.u] && sources.length < 40) { sources.push(s); idx[s.u] = sources.length; } };
                 cited.forEach(add); const nCited = sources.length; found.forEach(add);
                 const mark = (c) => c.filter((u, i) => idx[u] && c.indexOf(u) === i).map((u) => titip(idx[u])).join('');
-                if (S.key === key) S.aiSt = 'siap';
+                if (S.key === key) { S.aiSt = 'siap'; emit('kunci:sah'); }
                 aiAvgAdd(opt.kind, model, spent);
-                return { text: bersih(segs.map((s) => s.t).join('')), noted: pasang(segs.map((s) => (s.c.length ? s.t.replace(/\s*$/, (w) => mark(s.c) + w) : s.t)).join('')), sources, nCited, searched, gagalCari, jeda: j.stop_reason === 'pause_turn', cut: j.stop_reason === 'max_tokens', refused: j.stop_reason === 'refusal', model, served: str(j.model, 60) || model, usd: spent };
+                return { text: bersih(segs.map((s) => s.t).join('')), noted: pasang(segs.map((s) => (s.c.length ? tandaiKalimat(s.t, mark(s.c)) : s.t)).join('')), sources, nCited, searched, gagalCari, jeda: j.stop_reason === 'pause_turn', cut: j.stop_reason === 'max_tokens', refused: j.stop_reason === 'refusal', model, served: str(j.model, 60) || model, usd: spent };
             } catch (e) {
                 e.model = model;
                 if (e.usage) { charge(e.served, e.usage); e.usage = null; }               // putus, dihentikan, atau kehabisan waktu: yang sempat terbaca tetap dicatat
@@ -135,7 +136,7 @@ export async function aiTest(uji = ['tanya', '✦ Tanya']) {
         if (e.status === 401) status = 'tolak';
         hasil = { ok: false, x: e.status ? aiErr(e, 0) : { a: e.name === 'AbortError' ? 'Tes terlalu lama dan dihentikan.' : 'Tes tidak bisa dijalankan dari browser ini (alamat daftar model tidak terjangkau).', u: 'Tidak ada biaya.', l: 'Ini belum berarti kuncinya salah. Cara lain mengetes: tekan tombol ' + uji[1] + ' (' + aiEstTxt(uji[0]) + ').' } };
     }
-    if (S.key === key) { S.aiSt = status; S.aiTestRes = hasil; }                       // kunci diganti saat menunggu: hasil untuk kunci lama tidak ditampilkan
+    if (S.key === key) { S.aiSt = status; S.aiTestRes = hasil; if (hasil.ok) emit('kunci:sah'); }                       // kunci diganti saat menunggu: hasil untuk kunci lama tidak ditampilkan
     clearTimeout(t); S.busy.test = false; emit('render');
 }
 // Langkah 2 riset (menyalin catatan menjadi isian berskema). Bila model perapi tidak dikenal kunci ini (404, tidak ditagih), dipakai model pilihan pengguna.

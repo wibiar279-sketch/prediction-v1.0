@@ -5,13 +5,13 @@ import { aiBusy, aiErr, aiErrLine, aiFail, aiPaint, aiWaitStart, aiWaitStep, aiW
 import { CFG } from '../config.js';
 import { BASE, THESIS0 } from '../content/coins.js';
 import { emit } from '../core/bus.js';
-import { setText } from '../core/dom.js';
+import { hostOf, setText } from '../core/dom.js';
 import { big, nf, usd } from '../core/format.js';
 import { S, coinOf, dataOf } from '../core/state.js';
 import { LS, lsGet, lsSet } from '../core/storage.js';
-import { fin, isObj, low, str } from '../core/util.js';
+import { fin, isObj, low, potong, str } from '../core/util.js';
 import { numsInSheet, numsMissing } from '../domain/numcheck.js';
-import { lolos, saring } from '../domain/pagar.js';
+import { forum, lolos, saring } from '../domain/pagar.js';
 import { pathExists, readCoin } from '../domain/reading.js';
 import { simpanFc } from '../domain/scorecard.js';
 import { assess } from '../domain/scoring.js';
@@ -29,7 +29,7 @@ const pilah = (list) => { let n = 0; const ok = list.map((x) => { const s = sari
 //  Di dalam satu koin, tiga bagian itu punya waktunya sendiri; yang lebih baru menang.
 function simpanAi(sym) {
     const ada = lsGet(LS.ai, {}), semua = isObj(ada) ? ada : {}, x = isObj(semua[sym]) ? semua[sym] : {}, y = S.ai[sym] || {}, ts = (o) => (isObj(o) && fin(o.ts) ? o.ts : 0);
-    const a = Object.assign({}, ts(x) > ts(y) ? x : y);
+    const a = Object.assign({}, ts(x) > ts(y) || (ts(x) === ts(y) && x.v && !y.v) ? x : y);      // riset yang sama, dan tab lain sudah merapikannya
     ['kom', 'free'].forEach((k) => { const v = ts(x[k]) > ts(y[k]) ? x[k] : y[k]; if (v) a[k] = v; else delete a[k]; });
     semua[sym] = a; lsSet(LS.ai, semua);
 }
@@ -44,6 +44,11 @@ export function saringLama(a) {
         if (v.sk) v.sk.forEach((x) => { if (x.t && !sah(x.t)) x.t = 'uraiannya dibuang saringan isi'; });
         v.buang = n;
     }
+    if (a.kom && a.kom.v && !fin(a.kom.v.saring)) {
+        const v = a.kom.v; let n = 0; const bersih = (t) => { const c = saring(String(t || '')); n += c.n; return c.teks; }, pilih = (xs) => xs.map(bersih).filter((x) => str(x, 5));
+        v.why = bersih(v.why); v.poin = v.poin.filter((x) => { x.isi = bersih(x.isi); return !!str(x.isi, 5); }); v.lawan = pilih(v.lawan); v.cek = pilih(v.cek); v.saring = n;
+    }
+    if (a.lama) saringLama(a.lama);
     if (a.free && !fin(a.free.dibuang)) { const c = saring(String(a.free.raw || a.free.a || ''), a.free.sources); a.free.raw = c.teks; a.free.dibuang = c.n; }
     return a;
 }
@@ -85,7 +90,7 @@ export function aiParseKom(text, sheet) {
         if (ref.length) poin.push({ judul, isi, ref, asing: numsMissing(isi, set) }); else buang.push(judul);
     });
     // Disaring per kalimat: satu kalimat yang melanggar tidak membuang seluruh poinnya. Habis karena saringan bukan salah rujukan, jadi galatnya sendiri.
-    let nP = 0; const p = poin.filter((x) => { const s = saring(x.isi); nP += s.n; x.isi = s.teks; return !!str(s.teks, 5); }), lw = pilah(strList(o.bertentangan, 4, 260)), ck = pilah(strList(o.cekDulu, 5, 200)), why = saring(str(o.alasanSikap, 260));
+    let nP = 0; const p = poin.filter((x) => { const s = saring(x.isi); nP += s.n; x.isi = s.teks; if (s.n) x.asing = numsMissing(x.isi, set); return !!str(s.teks, 5); }), lw = pilah(strList(o.bertentangan, 4, 260)), ck = pilah(strList(o.cekDulu, 5, 200)), why = saring(str(o.alasanSikap, 260));
     if (p.length < 2 && poin.length >= 2) throw aiFail('saring');
     if (p.length < 2) return null;                                   // kurang dari dua poin yang merujuk data = komentar tidak bisa dipercaya
     p.sort((a, b) => KOM_JUDUL.indexOf(a.judul) - KOM_JUDUL.indexOf(b.judul));
@@ -109,16 +114,17 @@ export async function aiComment(sym) {
 }
 
 // Tanggal hanya diterima bila memang berbentuk tanggal; kalimat yang diselipkan di isian ini tidak ikut tampil.
-const tglOk = (t) => { t = str(t, 30); return /^[0-9A-Za-z .,/-]{4,30}$/.test(t) && /\b(?:19|20)\d{2}\b/.test(t) && lolos(t) ? t : ''; };
+const tglOk = (t) => { t = str(t, 30); return /^[0-9A-Za-z .,/()±–—’'-]{4,30}$/.test(t) && /\b(?:19|20)\d{2}\b/.test(t) && lolos(t) ? t : ''; };
 // Memeriksa isian riset (hasil langkah 2) terhadap daftar sumber langkah 1. Mengembalikan null bila tidak bisa dipakai.
 export function aiCheckCoin(o, sources, nCited, ref) {
     if (!isObj(o) || !str(o.ringkasan, 10)) return null;
     let buang = 0; const sah = (t, u = []) => { const x = lolos(t + u.map((_, i) => ' [S' + (i + 1) + ']').join(''), u); if (!x) buang++; return x; };
-    const src = Array.isArray(sources) ? sources : [], tak = strList(o.tidak_terverifikasi, 8, 300).filter((x) => sah(x)), fakta = [], bare = (t, n) => str(String(t == null ? '' : t).replace(/\s*\[S\d+\]/g, ''), n);
+    const src = Array.isArray(sources) ? sources : [], tak = strList(o.tidak_terverifikasi, 8, 300).filter((x) => sah(x)), fakta = [], dariForum = [], bare = (t, n) => potong(String(t == null ? '' : t).replace(/\s*\[S\d+\]/g, ''), n);
     (Array.isArray(o.fakta) ? o.fakta : []).slice(0, 12).forEach((f) => {
         const isi = bare(f && f.isi, 320), ss = srcPick(f && f.sumber, src);
         if (!isi || /^tidak ada\.?$/i.test(isi) || !sah(isi, ss)) return;
-        if (!ss.length) tak.push(isi + ' (AI tidak menunjuk sumber untuk kalimat ini)');
+        if (ss.length && ss.every((s) => forum(s.u))) dariForum.push({ isi, asal: hostOf(ss[0].u) });      // forum dan media sosial tidak pernah menjadi sandaran fakta
+        else if (!ss.length) tak.push(isi + ' (AI tidak menunjuk sumber untuk kalimat ini)');
         else fakta.push({ isi, u: ss[0].u, us: ss.map((s) => s.u), tgl: tglOk(f.tanggal), cek: ss.some((s) => src.indexOf(s) < nCited) });
     });
     const sk = isObj(o.skenario) ? o.skenario : {}, P = ['buruk', 'dasar', 'baik'].map((k) => ({ k, p: Number(sk[k] && sk[k].peluang), t: bare(sk[k] && sk[k].uraian, 240) }));
@@ -133,7 +139,7 @@ export function aiCheckCoin(o, sources, nCited, ref) {
     const ring = saring(bare(o.ringkasan, 600)), gagal = saring(bare(o.andai_gagal, 500)); buang += ring.n + gagal.n;
     const out = {
         ring: ring.teks || 'Ringkasannya dibuang saringan isi.', fakta, analisis: (Array.isArray(o.analisis) ? o.analisis : []).map((x) => bare(x, 320)).filter((x) => x && sah(x)).slice(0, 6),
-        rumor: (Array.isArray(o.rumor) ? o.rumor : []).map((x) => ({ isi: bare(x && x.isi, 320), asal: str(x && x.asal, 120) })).filter((x) => x.isi && !/^tidak ada\.?$/i.test(x.isi) && sah(x.isi)).map((x) => (lolos(x.asal) ? x : { isi: x.isi, asal: '' })).slice(0, 6),
+        rumor: (Array.isArray(o.rumor) ? o.rumor : []).map((x) => ({ isi: bare(x && x.isi, 320), asal: str(x && x.asal, 120) })).filter((x) => x.isi && !/^tidak ada\.?$/i.test(x.isi) && sah(x.isi)).map((x) => (lolos(x.asal) ? x : { isi: x.isi, asal: '' })).concat(dariForum).slice(0, 8),
         tak: tak.slice(0, 12), sk: okSk ? P : null, fc: fc.every((x) => fin(x) && x >= 1 && x <= 99) ? fc.map((x) => Math.round(x)) : null,      // 0 = tidak ada di catatan
         kill: (Array.isArray(o.syarat_gugur) ? o.syarat_gugur : []).map((x) => bare(x, 240)).filter((x) => x && sah(x)).slice(0, 6), gagal: gagal.teks,
         usul: { etf: us.etfSpotAS === true || etf === 'ya' ? true : us.etfSpotAS === false || etf === 'tidak' ? false : null, unlock: fin(us.unlock12BulanPersen) && us.unlock12BulanPersen >= 0 && us.unlock12BulanPersen <= 100 ? +Number(us.unlock12BulanPersen).toFixed(1) : null,
@@ -166,7 +172,7 @@ async function aiTidyRun(sym) {
     if (r2.refused) throw aiFail('refused');
     const v = aiCheckCoin(jsonOf(r2.text), a.sources, a.nCited || 0, S.mk[sym] || null);
     if (!v) throw aiFail(r2.cut ? 'cut2' : 'shape');
-    S.ai[sym] = Object.assign({}, S.ai[sym], { v, err: null });
+    S.ai[sym] = Object.assign({}, S.ai[sym], { v, err: null, lama: null });
     if (v.fc && a.px && !a.fcDone) { S.fc.push({ id: a.ts + ':' + sym, sym, ts: a.ts, px: a.px, btc: a.btc || null, p: v.fc, model: a.model, res: [null, null, null] }); simpanFc(); S.ai[sym].fcDone = true; }
     simpanAi(sym);
 }
@@ -181,7 +187,7 @@ export async function aiResearch(sym) {
         // Catatan yang sudah dibayar disimpan DULU, sebelum langkah 2: apa pun yang terjadi sesudahnya, catatannya tidak hilang. Kalimat yang melanggar
         //  saringan isi sudah dibuang di sini, jadi tidak tampil dan tidak ikut disalin ke langkah 2.
         const c = saring(r1.noted, r1.sources, bagianCatatan(NOTE_HEADS));
-        S.ai[sym] = { ts: Date.now(), model: r1.model, searched: r1.searched, sources: r1.sources.slice(0, 30), nCited: Math.min(30, r1.nCited), note: c.teks.slice(0, 20000), buangCatatan: c.n, cut: r1.cut, jeda: !!r1.jeda, usd: r1.usd, v: null, err: null, free: prev.free, kom: prev.kom, at: snapOf(assess(coinOf(sym), d)), px, btc };
+        S.ai[sym] = { ts: Date.now(), model: r1.model, searched: r1.searched, sources: r1.sources.slice(0, 30), nCited: Math.min(30, r1.nCited), note: c.teks.slice(0, 20000), buangCatatan: c.n, cut: r1.cut, jeda: !!r1.jeda, usd: r1.usd, v: null, err: null, lama: prev.v ? { ts: prev.ts, model: prev.model, searched: prev.searched, sources: prev.sources, nCited: prev.nCited, buangCatatan: prev.buangCatatan, usd: prev.usd, at: prev.at, v: prev.v } : prev.lama || null, free: prev.free, kom: prev.kom, at: snapOf(assess(coinOf(sym), d)), px, btc };
         simpanAi(sym);
         if (!r1.searched && r1.gagalCari > 0) throw aiFail('cari');
         if (r1.cut) throw aiFail('cut1');
@@ -191,7 +197,7 @@ export async function aiResearch(sym) {
     setText('live', S.ai[sym].err ? 'Riset AI untuk ' + sym + ' gagal. ' + aiErrLine(S.ai[sym].err) : 'Riset AI untuk ' + sym + ' selesai.');
 }
 export async function aiTidy(sym) {
-    if (aiBusy() || !S.ai[sym] || !S.ai[sym].note) return;
+    if (aiBusy() || !S.ai[sym] || !S.ai[sym].note || !(S.ai[sym].sources || []).length) return;
     S.busy.tidy = sym; aiWaitStart('Merapikan catatan menjadi isian'); S.ai[sym] = Object.assign({}, S.ai[sym], { err: null }); aiPaint();
     try { await aiTidyRun(sym); } catch (e) { S.ai[sym] = Object.assign({}, S.ai[sym], { err: aiErr(e, S.aiRun.usd) }); }
     S.busy.tidy = ''; aiWaitStop(); emit('render', true);
@@ -220,7 +226,7 @@ export async function aiCandidates() {
         if (r1.refused) throw aiFail('refused');
         if (!str(r1.text, 20)) throw aiFail(r1.cut ? 'cut' : 'empty');
         const c1 = saring(r1.noted, r1.sources);
-        S.cand = { ts: Date.now(), model: r1.model, searched: r1.searched, note1: c1.teks.slice(0, 8000), buang: c1.n, sources: r1.sources.slice(0, 30), usd: r1.usd, err: null };
+        S.cand = { ts: Date.now(), model: r1.model, searched: r1.searched, jeda: !!r1.jeda, note1: c1.teks.slice(0, 8000), buang: c1.n, sources: r1.sources.slice(0, 30), usd: r1.usd, err: null };
         if (!r1.searched && r1.gagalCari > 0) throw aiFail('cari');
         aiWaitStep('Langkah 2 dari 2: merapikan usulan');
         const r2 = await aiFormat(AI_CAND_FMT, 'CATATAN usulan koin:\n' + S.cand.note1 + '\n\nDAFTAR SUMBER:\n' + (srcList(S.cand.sources) || '(tidak ada)'), CAND_SCHEMA);

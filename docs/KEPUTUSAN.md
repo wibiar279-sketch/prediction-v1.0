@@ -75,7 +75,8 @@ sudah selesai. Diperbarui terakhir: 25 Des 2026 (v3.5.0).
 |---|---|---|---|
 | Berjalan di GitHub Actions dengan Claude API, bukan Hermes Agent | Rancangan, atas pertanyaan pemilik | Harus jalan saat halaman dan komputer mati; Hermes Agent harus hidup di mesin yang selalu menyala | Butuh kunci API berbayar |
 | Model `claude-haiku-5-5`, 4 target per jalan (IDX dan kripto) | Pemilik | Taksiran ±US$5 per bulan | Model hemat lebih mungkin salah merangkum; ramalannya dinilai kode setelah 13 dan 52 minggu |
-| Gosip dan orang penting hanya yang menyangkut usaha dan bersumber | Rancangan | Risiko fitnah dan privasi; halamannya publik | Dijaga di perintah **dan** di kode. Penjaga di kode adalah saringan pola dan bisa meleset: pada uji buta 24 Des 2026, 20 dari 30 anjuran lolos; polanya lalu ditambah dan belum diuji buta lagi |
+| Gosip dan orang penting hanya yang menyangkut usaha dan bersumber | Rancangan | Risiko fitnah dan privasi; halamannya publik | Dijaga di perintah **dan** di kode. Penjaga di kode adalah saringan pola dan bisa meleset: pada uji buta terakhir (25 Des 2026) 26 dari 40 kalimat terlarang lolos. Celahnya ditambal, versi sesudahnya belum diuji buta. Menambah pola terus-menerus hasilnya makin kecil; bila kelak perlu lebih kuat, jalannya pemeriksaan kedua oleh model, yang berarti biaya tambahan per riset |
+| Peringkat dan target harga analis tidak ditampilkan, juga sebagai berita ("menaikkan peringkat menjadi beli") | Rancangan | Bagi pembaca, "analis bilang beli" berfungsi sama dengan anjuran | Berita yang sah tentang perubahan peringkat ikut hilang; jumlah yang dibuang ditulis di catatan |
 | Transaksi yang hanya diberitakan media ditampilkan dengan label "menurut media", bukan dibuang (v3.4) | Rancangan | Situs resmi bursa sering tidak terbaca mesin pencari; membuangnya berarti hampir selalu kosong | Label itu harus dibaca |
 
 ## AI klik
@@ -87,17 +88,19 @@ sudah selesai. Diperbarui terakhir: 25 Des 2026 (v3.5.0).
 | Satu kunci, satu mode, dan satu hitungan belanja untuk ketiga halaman (v3.5) | Rancangan | Alamatnya sama; memasangnya tiga kali hanya merepotkan | Bila dibuka sebagai berkas unduhan, sebagian browser memisahkan tiap berkas |
 | Perintah, bentuk hasil, dan saringan isi satu kode dengan agen (v3.5) | Rancangan | Dua salinan akan berbeda pelan-pelan, dan yang longgar yang akan lolos | Mengubah saringannya mengubah dua AI sekaligus |
 | Alamat sumber diambil kode dari hasil pencarian; model hanya menunjuk nomor (v3.5) | Rancangan | Alamat karangan tidak bisa masuk | Salah membaca isi halamannya tetap mungkin |
-| Bawaannya mode Teliti (Sonnet 5.5) dengan batas US$3 sebulan | Rancangan, sama dengan Kripto langsung | Dipanggil jarang dan dibaca langsung, jadi mutu lebih berharga daripada hemat | ±US$0,31 per riset, lima kali mode Hemat; batasnya hitungan halaman, bukan rem dari Anthropic |
-| Batas belanja diperiksa sebelum riset dimulai, bukan di antara dua langkahnya (v3.5) | Rancangan | Berhenti sesudah langkah 1 membuang yang sudah dibayar (±US$0,25) demi menghemat langkah termurahnya (±US$0,01) | Panggilan terakhir sebulan bisa melewati batas. Rem yang keras hanya batas belanja di Claude Console |
-| Peluang yang tidak masuk akal dibuang, tidak diperbaiki (v3.5; berlaku juga untuk agen) | Rancangan | 150% dan angka 1 sama-sama pernah tampil 98%; skenario 60/60/60 tampil 33/33/33 | Kadang skenarionya tampil tanpa angka |
-| Forum dan media sosial hanya untuk rumor, juga bila itu kanal resmi proyek kripto (x.com, medium.com) (v3.5) | Rancangan | Kode tidak bisa membedakan akun resmi dari tiruannya | Pengumuman proyek yang hanya ada di X tidak masuk Berita |
+| Bawaannya mode Teliti (Sonnet 5.5) dengan batas US$3 sebulan | Rancangan, sama dengan Kripto langsung | Dipanggil jarang dan dibaca langsung, jadi mutu lebih berharga daripada hemat | ±US$0,31 per riset, 4–5 kali mode Hemat; batasnya hitungan halaman, bukan rem dari Anthropic |
+| Batas belanja diperiksa sebelum riset dimulai, bukan di antara dua langkahnya (v3.5) | Rancangan | Berhenti sesudah langkah 1 membuang yang sudah dibayar (±US$0,30) demi menghemat langkah termurahnya (±US$0,01) | Panggilan terakhir sebulan bisa melewati batas. Rem yang keras hanya batas belanja di Claude Console |
+| Peluang yang tidak masuk akal dibuang, tidak diperbaiki (v3.5; berlaku juga untuk agen) | Rancangan | 150% dan angka 1 sama-sama pernah tampil 98%; skenario 60/60/60 tampil 33/33/33 | Skenario atau peluangnya kadang tidak tampil sama sekali; halaman menulis bahwa itu dibuang |
+| Forum dan media sosial hanya untuk rumor, juga bila itu kanal resmi proyek kripto (x.com, medium.com) (v3.5) | Rancangan | Kode tidak bisa membedakan akun resmi dari tiruannya | Pengumuman proyek yang hanya ada di X tidak masuk Berita, alasan, pemilik, atau arus; ia hanya bisa muncul sebagai rumor, atau di kolom orang dengan tanda rumor |
 | Ramalan tidak dicatat bila data harganya lebih tua dari 11 hari (kripto 3 hari) (v3.5) | Rancangan | Ramalannya akan mencakup masa yang sudah lewat, dan rapornya jadi bohong | Berkas unduhan yang lama tetap bisa meriset, hanya tidak menambah rapor |
 | Titik awal ramalan = penutupan saat tombol ditekan; dua patokan pembanding (v3.5; berlaku juga untuk agen) | Rancangan | Harga awal yang bergeser ke akhir minggu membalik 1 dari 5 putusan koin. Patokan 0,25 saja dilewati AI yang selalu menjawab "30%" | Rapor lebih sulit terlihat bagus. Itu maksudnya |
+| Ramalan dinilai sesudah minggu terakhirnya lewat, bukan begitu minggunya tiba (v3.5; berlaku juga untuk agen) | Rancangan | Selama minggu itu berjalan harganya masih berubah, jadi putusannya bergantung hari halamannya dibuka | Angka rapor pertama muncul sampai seminggu lebih lambat |
+| Sesudah layar digambar ulang, fokus papan ketik pindah ke judul, tidak pernah ke tombol (v3.5) | Rancangan | Perbaikan pertama saya memindahkannya ke tombol terdekat, dan Spasi berikutnya memulai riset berbayar | Pemakai papan ketik perlu menekan Tab sekali untuk kembali ke tombol. Diikat uji asap |
 | "Hapus semua" hanya untuk halaman yang sedang dibuka (v3.5) | Rancangan | Empat robot menemukan tombol di halaman saham ikut menghapus riset kripto yang sudah dibayar | Mengosongkan semuanya butuh dua halaman |
 
 ## Masih terbuka
 
-| Hal | Keadaan per 24 Des 2026 | Pilihan |
+| Hal | Keadaan per 25 Des 2026 | Pilihan |
 |---|---|---|
 | Kunci API agen | Belum dipasang; agen belum pernah berjalan terhadap API sungguhan | Pemilik memasang secret `ANTHROPIC_API_KEY` setelah menetapkan batas belanja |
 | AI klik terhadap API sungguhan | Baru diuji dengan API tiruan di Chromium. Sesudah pemeriksaan v3.5 jalurnya lebih aman, tetapi tetap belum pernah bertemu API sungguhan | Pemilik memasang kunci khusus, menekan Tes sambungan, lalu satu riset mode Hemat (±US$0,07) |

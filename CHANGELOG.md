@@ -3,8 +3,8 @@
 ## 3.5.0 — 25 Des 2026
 
 AI yang dipanggil lewat klik kini ada di ketiga halaman, dengan tempat kuncinya sendiri. Lima belas robot memeriksanya dan lima belas robot
-lain mencoba membantah temuannya; yang terbukti dibetulkan sebelum terbit, lalu diperiksa ulang robot yang tidak ikut menulisnya. Daftar
-lengkap dan statusnya ada di `docs/QC.md`.
+lain mencoba membantah temuannya. Yang terbukti dibetulkan sebelum terbit, lalu delapan robot memeriksa ulang dan tiga robot lagi mencoba
+merusak perbaikannya. Daftar lengkap dan statusnya ada di `docs/QC.md`.
 
 ### Ditambah
 - **✦ AI klik di Saham dunia dan Riset kripto.** Buka satu saham atau koin, tekan "Riset AI": berita, orang, transaksi orang dalam
@@ -17,20 +17,23 @@ lengkap dan statusnya ada di `docs/QC.md`.
 - Catatan AI klik tersimpan di browser (paling banyak 40). Bisa diunduh, dihapus satu per satu, atau dihapus semuanya untuk halaman yang
   sedang dibuka; catatan halaman lain tidak ikut.
 - Peluang yang ditulis AI klik dicatat dan dinilai kode dari harga 13 dan 52 minggu kemudian, terpisah dari rapor agen. Tidak dicatat bila
-  data harganya sudah lebih tua dari 11 hari (kripto 3 hari), karena AI akan "meramal" masa yang sebagian sudah lewat.
+  data harganya sudah lebih tua dari 11 hari (kripto 3 hari), karena AI akan "meramal" masa yang sebagian sudah lewat, atau bila harga awalnya
+  tidak terbaca. Dinilai sesudah minggu terakhirnya lewat, bukan selagi harganya masih bergerak.
 
 ### Berubah
 - **Saringan isi agen kini berlaku untuk semua AI**, termasuk yang sudah ada di Kripto langsung dan catatan lamanya: anjuran, target harga, hal
   pribadi, dan tuduhan tanpa sumber resmi dibuang, dan jumlah yang dibuang ditulis. Polanya ditambah untuk mata uang kesepuluh bursa. Saringannya
-  pencocokan pola, jadi masih bisa meleset.
+  mencocokkan pola kalimat, bukan memahami maknanya: pada uji buta terakhir 26 dari 40 kalimat terlarang lolos. Celah itu lalu ditambal, tetapi
+  kalimat yang disusun halus tetap bisa lolos.
 - Halaman saham tidak lagi `connect-src 'none'`: `api.anthropic.com` diizinkan, dan hanya dihubungi sesudah tombol AI ditekan.
 - Batas dan hitungan belanja AI berlaku bersama untuk ketiga halaman dan semua tab yang terbuka. Batas diperiksa sebelum riset dimulai; riset yang
   sudah berjalan diselesaikan, jadi panggilan terakhir bisa sedikit melewatinya.
 - **Rapor ramalan memakai dua patokan**, untuk agen maupun AI klik: menebak 50% terus (0,25), dan menebak angka dasarnya terus, yang lebih sulit
   dikalahkan. Jumlah kode yang berbeda juga ditulis.
 - **Agen terjadwal:** jadwal, model, dan jumlah sasarannya tetap. Yang berubah: tanggal harga dan tanda "angka meragukan" ikut di perintahnya,
-  peluang yang tidak masuk akal dibuang (dulu diubah diam-diam), sumber forum hanya untuk rumor, dan harga awal ramalannya penutupan
-  saat ramalan dibuat.
+  peluang yang tidak masuk akal dibuang dan disebut (dulu diubah diam-diam), peluang yang ditulis "55" dibaca 0,55, sumber forum hanya untuk
+  rumor, harga awal ramalannya penutupan saat ramalan dibuat, penilaiannya menunggu minggu terakhirnya lewat, dan biayanya dihitung menurut
+  model yang benar-benar menjawab.
 
 ### Diperbaiki: sudah ada sebelum v3.5, di Kripto langsung
 - Sambungan yang putus atau dihentikan di tengah jawaban tidak lagi ditulis "tidak ditagih", dan yang sempat terbaca masuk hitungan belanja.
@@ -39,7 +42,9 @@ lengkap dan statusnya ada di `docs/QC.md`.
 - Dua tab yang terbuka bersamaan tidak lagi saling menghapus riset dan ramalan.
 - Keputusan The Fed yang menahan suku bunga tidak lagi hilang dari Fakta makro.
 - Alamat web panjang di pertanyaan tidak melebarkan halaman ponsel, dan pertanyaan yang sedang diketik tidak hilang saat halaman digambar ulang.
-- Kunci Claude yang salah tempel di kotak CoinGecko ditolak dan tidak dikirim.
+- Kunci Claude yang salah tempel di kotak CoinGecko ditolak dan tidak dikirim; yang telanjur tersimpan di sana dihapus saat halaman dibuka.
+- "Fakta" yang sumbernya hanya forum ditulis sebagai rumor beserta asalnya.
+- Riset ulang yang gagal tidak lagi menghapus riset sebelumnya; yang lama tetap tampil dengan judul "Hasil riset sebelumnya".
 - Browser bertanya dulu bila halaman ditutup atau dimuat ulang saat AI sedang bekerja.
 
 ### Belum diuji

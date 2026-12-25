@@ -260,6 +260,13 @@ test('permintaan bermasukan panjang dicatat terpisah, supaya biayanya tidak dita
     assert.deepEqual(r.usage, { in: 151000, out: 3200, search: 2, big: { in: 150000, out: 3000 } });
 });
 
+test('biaya agen dihitung menurut model yang benar-benar menjawab; model tanpa tarif membuatnya "tidak diketahui", bukan nol', async () => {
+    const tool = (model) => ({ stop_reason: 'tool_use', model, usage, content: [{ type: 'tool_use', id: 't', name: 'simpan_laporan', input: good }] }), jeda = (model) => ({ stop_reason: 'pause_turn', model, usage, content: [] }), u = { in: 1000, out: 200, search: 2 };
+    const biaya = async (...x) => (await research(fake(x), cfg, { system: 'S', user: 'U' })).usd;
+    assert.ok(Math.abs(await biaya(tool('claude-opus-4-8')) - costOf(u, 'claude-opus-4-8')) < 1e-12); assert.ok(Math.abs(await biaya(jeda('claude-opus-5-5'), tool('claude-sonnet-5')) - costOf(u, 'claude-opus-5-5') - costOf(u, 'claude-sonnet-5')) < 1e-12);
+    assert.equal(await biaya(jeda('claude-opus-5-5'), tool('model-asing')), null); assert.ok((await research(fake([{ stop_reason: 'refusal', model: 'claude-opus-5-5', usage, content: [] }]), cfg, { system: 'S', user: 'U' })).usd > 0, 'yang ditolak tetap dihitung');
+});
+
 test('perkiraan biaya menurut harga daftar', () => {
     assert.ok(Math.abs(costOf({ in: 1e6, out: 1e5, search: 10 }, 'claude-opus-5-5') - 6.1) < 1e-9);
     assert.equal(costOf({ in: 1, out: 1, search: 1 }, 'model-lain'), null);

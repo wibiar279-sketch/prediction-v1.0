@@ -5,7 +5,7 @@
 //  Batas isinya sama untuk keduanya: ditulis di perintah DAN dijaga kode (domain/pagar.js). Berkas ini murni: tanpa jaringan, tanpa DOM.
 // ====================================================================
 import { FMT_RULES, srcPick } from './sumber.js';
-import { fin, isObj } from '../core/util.js';
+import { fin, isObj, potong } from '../core/util.js';
 import { clampP } from '../domain/agentlog.js';
 import { analyze, doubtful, lastW } from '../domain/equity.js';
 import { anjuran, forum, gosip, kalimat, pribadi, resmi, tuduhan } from '../domain/pagar.js';
@@ -110,7 +110,7 @@ export function buildAskPrompt(m, st, today, q, { fundGrade = null, extra = [], 
     const K = m.kind === 'kripto', unit = K ? 'aset kripto' : 'emiten';
     const system = `Kamu analis riset untuk i2, alat bantu berpikir bagi investor perorangan yang memegang saham atau aset kripto bertahun-tahun. Jawab satu pertanyaan tentang satu ${unit} dengan teks biasa berbahasa Indonesia, paling banyak 250 kata, untuk orang awam. Boleh memakai paling banyak ${uses} pencarian web.
 
-Susun dalam tiga bagian pendek berjudul "Fakta", "Analisis", dan "Yang belum pasti", masing-masing judul di baris sendiri. Fakta hanya yang ada di angka konteks atau yang benar-benar kamu baca di hasil pencarian, dengan tanggalnya. Jangan menulis alamat: kutipan ditandai otomatis. Bila tidak tahu, katakan tidak tahu. Bila yang ditanyakan adalah apakah harus membeli, menjual, atau menahan, jangan memutuskannya: jelaskan hal apa saja yang menentukan jawabannya.
+Susun dalam tiga bagian pendek berjudul "Fakta", "Analisis", dan "Yang belum pasti", masing-masing judul di baris sendiri. Fakta hanya yang ada di angka konteks atau yang benar-benar kamu baca di hasil pencarian, dengan tanggalnya. Jangan menulis alamat: kutipan ditandai otomatis. Bila tidak tahu, katakan tidak tahu. Forum dan media sosial bukan sumber fakta: bila hanya itu yang ada, tulis di "Yang belum pasti" dan sebut asalnya. Bila yang ditanyakan adalah apakah harus membeli, menjual, atau menahan, jangan memutuskannya: jelaskan hal apa saja yang menentukan jawabannya.
 
 ${DATA}
 
@@ -145,11 +145,7 @@ export const REPORT_TOOL = {
 // ---------- pembersihan: tidak ada yang dipercaya begitu saja ----------
 const CAP = { news: 8, people: 8, trades: 8, rumor: 6, reasons: 5 };
 // Karakter kendali dan karakter tak terlihat (pembalik arah tulisan, spasi nol-lebar) dibuang: \p{Cc} = kendali, \p{Cf} = pemformat.
-//  Yang lebih panjang dari batas dipotong di batas kata dan diberi "…": tanpa tanda itu "…membantah kabar" bisa terbaca terbalik.
-export function text(v, max) {
-    const s = typeof v === 'string' ? v.replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, ' ').replace(/\s+/g, ' ').trim() : ''; if (s.length <= max) return s;
-    const p = s.slice(0, max - 1), i = p.lastIndexOf(' '); return (i > max * 0.6 ? p.slice(0, i) : p).trimEnd() + '…';
-}
+export const text = (v, max) => (typeof v === 'string' ? potong(v.replace(/[\p{Cc}\p{Cf}\u2028\u2029]/gu, ' '), max) : '');
 export const urlOk = (u) => (typeof u === 'string' && u.length <= 500 && /^https:\/\/[a-z0-9.-]+\.[a-z]{2,}(?::\d+)?(?:\/[^\s"'<>\\]*)?$/i.test(u) ? u : '');
 const dateOk = (d, today) => { if (typeof d !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(d)) return ''; const t = Date.parse(d + 'T00:00:00Z'); return Number.isFinite(t) && iso(t / 864e5) === d && t / 864e5 <= today + 1 && t / 864e5 > today - 3660 ? d : ''; };
 const pick = (v, list, d) => (list.includes(v) ? v : d);
@@ -160,24 +156,26 @@ const peluangOk = (p) => clampP(!fin(p) ? null : p > 0 && p < 1 ? p : p >= 2 && 
 //  butir (ringkasan, skenario, pemilik, arus) hanya kalimatnya yang dibuang.
 export function cleanReport(raw, today) {
     const r = raw && typeof raw === 'object' ? raw : {}; let dropped = 0;
-    const bad = (s, { orang = false, laporan = false, diumumkan = false, url = '' } = {}) => kalimat(s).some((k) => anjuran(k, laporan) || pribadi(k, orang, diumumkan) || (tuduhan(k) && !resmi(url)));
+    const bad = (s, { orang = false, laporan = false, diumumkan = false, url = '' } = {}) => kalimat(s).some((k) => anjuran(k, laporan) || pribadi(k, orang, diumumkan) || (tuduhan(k, orang) && !resmi(url)));
     const prose = (v, max, url = '') => { const all = kalimat(text(v, max)), ok = all.filter((k) => !bad(k, { url })); dropped += all.length - ok.length; return ok.join(' '); };
     const list = (v, cap, f) => { const out = []; for (const x of Array.isArray(v) ? v : []) { const y = x && typeof x === 'object' ? f(x) : null; if (y) out.push(y); else dropped++; } dropped += Math.max(0, out.length - cap); return out.slice(0, cap); };
     const bukanForum = (u) => { const url = urlOk(u); return forum(url) ? '' : url; };
     const one = (v) => { const url = bukanForum(v && v.url), isi = prose(v && v.isi, 500, url); if (isi && !url) dropped++; return isi && url ? { isi, url } : null; };
     const reasons = (v) => list(v, CAP.reasons, (x) => { const isi = text(x.isi, 500), url = bukanForum(x.url); return isi && url && !bad(isi, { url }) ? { isi, url } : null; });
     const berita = list(r.berita, CAP.news, (b) => { const judul = text(b.judul, 200), isi = text(b.isi, 500), sumber = text(b.sumber, 80), url = bukanForum(b.url), tanggal = dateOk(b.tanggal, today); return judul && isi && url && tanggal && !bad(`${judul}. ${isi} ${sumber}`, { diumumkan: resmi(url), url }) ? { judul, isi, url, tanggal, sumber, dampak: pick(b.dampak, ['positif', 'negatif', 'netral'], 'netral') } : null; });
-    const orang = list(r.orang, CAP.people, (o) => { const nama = text(o.nama, 120), peran = text(o.peran, 120), isi = text(o.isi, 500), url = urlOk(o.url), tanggal = dateOk(o.tanggal, today); return nama && isi && url && tanggal && !anjuran(nama) && !bad(`${peran}. ${isi}`, { orang: true, url }) ? { nama, peran, isi, url, tanggal, jenis: forum(url) || gosip(isi) ? 'rumor' : pick(o.jenis, ['fakta', 'rumor'], 'rumor') } : null; });
+    const orang = list(r.orang, CAP.people, (o) => { const nama = text(o.nama, 120), peran = text(o.peran, 120), isi = text(o.isi, 500), url = urlOk(o.url), tanggal = dateOk(o.tanggal, today); return nama && isi && url && tanggal && !bad(`${nama}. ${peran}. ${isi}`, { orang: true, url }) ? { nama, peran, isi, url, tanggal, jenis: forum(url) || gosip(isi) ? 'rumor' : pick(o.jenis, ['fakta', 'rumor'], 'rumor') } : null; });
     // Transaksi: "dilaporkan resmi" hanya bila alamatnya milik bursa atau regulator. Kabar, dan yang bersumber forum, bukan laporan: dibuang.
-    const transaksi = list(r.transaksi_orang_dalam, CAP.trades, (t) => { const siapa = text(t.siapa, 120), jabatan = text(t.jabatan, 120), isi = text(t.isi, 500), url = urlOk(t.url), tanggal = dateOk(t.tanggal, today); return siapa && isi && url && tanggal && !forum(url) && !gosip(isi) && !anjuran(siapa) && !bad(`${jabatan}. ${isi}`, { orang: true, laporan: true, url }) ? { siapa, jabatan, isi, url, tanggal, aksi: pick(t.aksi, ['beli', 'jual', 'lain'], 'lain'), status: resmi(url) ? 'dilaporkan-resmi' : 'menurut-media' } : null; });
+    const transaksi = list(r.transaksi_orang_dalam, CAP.trades, (t) => { const siapa = text(t.siapa, 120), jabatan = text(t.jabatan, 120), isi = text(t.isi, 500), url = urlOk(t.url), tanggal = dateOk(t.tanggal, today); return siapa && isi && url && tanggal && !forum(url) && !gosip(isi) && !bad(siapa, { orang: true, url }) && !bad(`${jabatan}. ${isi}`, { orang: true, laporan: true, url }) ? { siapa, jabatan, isi, url, tanggal, aksi: pick(t.aksi, ['beli', 'jual', 'lain'], 'lain'), status: resmi(url) ? 'dilaporkan-resmi' : 'menurut-media' } : null; });
     // Rumor hanya bisa "terkonfirmasi" oleh bursa atau regulator, dan "dibantah" tidak bisa oleh forum; selain itu tetap ditulis belum terkonfirmasi.
     const rumor = list(r.rumor, CAP.rumor, (x) => { const isi = text(x.isi, 500), url = urlOk(x.url), tanggal = dateOk(x.tanggal, today); return isi && url && tanggal && !bad(isi, { orang: true, url }) ? { isi, url, tanggal, status: (x.status === 'dibantah' && !forum(url)) || (x.status === 'terkonfirmasi' && resmi(url)) ? x.status : 'belum-terkonfirmasi' } : null; });
     // Skenario: tepat satu untuk tiap nama, peluang tidak negatif, jumlahnya kira-kira 1 (atau 100), lalu dinormalkan supaya tepat 1. Kalau tidak: tidak ditampilkan.
     const sc = ['turun', 'dasar', 'naik'].map((n) => (Array.isArray(r.skenario) ? r.skenario : []).find((s) => s && s.nama === n && Number.isFinite(s.peluang) && s.peluang >= 0)), sum = sc.every(Boolean) ? sc.reduce((a, s) => a + s.peluang, 0) : 0;
     const skenario = (sum >= 0.9 && sum <= 1.1) || (sum >= 90 && sum <= 110) ? sc.map((s) => { const isi = prose(s.isi, 500); return { nama: s.nama, peluang: +(s.peluang / sum).toFixed(3), isi, ...(!isi && text(s.isi, 300) ? { dibuang: true } : {}) }; }) : [];
     const pu = r.peluang_unggul || {}, peluang = { m13: peluangOk(pu.m13), m52: peluangOk(pu.m52) };
+    // Yang ditulis model tetapi tidak masuk akal tidak ditampilkan, dan itu dikatakan. -1 = memang tidak tertulis di catatannya.
+    const ditolak = [!skenario.length && (Array.isArray(r.skenario) ? r.skenario : []).some((s) => s && Number.isFinite(s.peluang) && s.peluang >= 0) ? 'skenario' : '', ['m13', 'm52'].some((k) => peluang[k] == null && Number.isFinite(pu[k]) && pu[k] >= 0) ? 'peluang' : ''].filter(Boolean);
     return {
-        report: { ringkas: prose(r.ringkas, 1000), alasan_naik: reasons(r.alasan_naik), alasan_turun: reasons(r.alasan_turun), berita, orang, transaksi, pemilik: one(r.pemilik), arus: one(r.arus), rumor, skenario, peluang, keyakinan: pick(r.keyakinan, ['rendah', 'sedang', 'tinggi'], ''), tidak_ditemukan: prose(r.yang_tidak_ditemukan, 500) },
+        report: { ringkas: prose(r.ringkas, 1000), alasan_naik: reasons(r.alasan_naik), alasan_turun: reasons(r.alasan_turun), berita, orang, transaksi, pemilik: one(r.pemilik), arus: one(r.arus), rumor, skenario, peluang, keyakinan: pick(r.keyakinan, ['rendah', 'sedang', 'tinggi'], ''), tidak_ditemukan: prose(r.yang_tidak_ditemukan, 500), ...(ditolak.length ? { ditolak } : {}) },
         dropped,
     };
 }
@@ -185,7 +183,9 @@ export function cleanReport(raw, today) {
 export const hasContent = (rep) => !!(rep && rep.ringkas && (rep.berita.length || rep.alasan_naik.length || rep.alasan_turun.length || rep.orang.length || rep.transaksi.length || rep.rumor.length || rep.pemilik || rep.arus));
 // awal = { w, rs, rb } dari awalRamalan() (domain/agentlog.js), dihitung SAAT risetnya dijalankan, bukan saat catatannya dirapikan belakangan.
 export function forecastsOf(market, st, report, awal = null) {
-    const w = awal && fin(awal.w) ? awal.w : lastW(st), nisbah = awal && fin(awal.rs) && fin(awal.rb) ? { rs: awal.rs, rb: awal.rb } : {}, p = report.peluang || {};
+    // Tanpa nisbah, harga awalnya baru akan dibaca belakangan (penutupan akhir minggu itu), jadi bukan harga yang dibaca saat meramal: tidak dicatat.
+    if (awal && !(fin(awal.rs) && fin(awal.rb))) return [];
+    const w = awal && fin(awal.w) ? awal.w : lastW(st), nisbah = awal ? { rs: awal.rs, rb: awal.rb } : {}, p = report.peluang || {};
     return [[13, p.m13], [52, p.m52]].filter(([, v]) => Number.isFinite(v)).map(([h, v]) => ({ market, code: st.code, w, h, p: +v.toFixed(3), ...nisbah, ...(st.self ? { abs: true } : {}), x: null, y: null }));
 }
 
@@ -204,15 +204,15 @@ export const KLIK_FMT = [
 ].join('\n');
 // Nomor → alamat dari daftar sumber yang dikutip API. note = catatan langkah 1 yang sudah disaring. Dibuang: nomor di luar daftar, dan nomor yang tidak
 //  menempel pada satu kalimat pun di catatan itu. Bila sebuah butir punya beberapa sumber, yang resmi didahulukan, dengan dua syarat tambahan supaya
-//  nomor resmi milik kalimat lain tidak dipinjam: transaksi harus sebaris dengan nama atau tanggalnya, dan tuduhan harus sebaris dengan tuduhannya.
-const PENANDA = /\s?\[S\d+\]/g;
+//  nomor resmi milik kalimat lain tidak dipinjam: transaksi harus sebaris dengan nama pelakunya, dan tuduhan harus sebaris dengan tuduhannya.
+const PENANDA = /\s?\[S\d+\]/g, kataNama = (s) => (s.match(/[\p{L}\p{N}]{3,}/gu) || []).filter((x) => !/^(?:tbk|inc|ltd|corp|plc|the)$/.test(x));
 export function dariNomor(o, sources, note = null) {
     const baris = typeof note === 'string' ? note.split('\n') : null, dgn = (n) => baris.filter((b) => b.includes('[S' + n + ']')), rendah = (s) => (typeof s === 'string' ? s.trim().toLowerCase() : '');
     const cocok = (n, q) => {
         if (!baris) return true;
         const b = dgn(n), u = (sources[n - 1] || {}).u; if (!b.length) return false; if (!resmi(u)) return true;
-        const nama = rendah(q.siapa), tgl = rendah(q.tanggal), isi = [q.judul, q.isi].filter((x) => typeof x === 'string').join('. ');
-        if (nama) return b.some((x) => rendah(x).includes(nama) || (tgl && x.includes(tgl)));
+        const nama = rendah(q.siapa), kata = kataNama(nama), isi = [q.judul, q.isi].filter((x) => typeof x === 'string').join('. ');
+        if (nama) return b.some((x) => { const y = rendah(x); return kata.length ? kata.every((k) => y.includes(k)) : y.includes(nama); });
         return !tuduhan(isi) || b.some(tuduhan);
     };
     const url = (ns, q) => { const p = srcPick((Array.isArray(ns) ? ns : []).filter((n) => cocok(Number(String(n).replace(/^S/i, '')), q)), sources).map((s) => urlOk(s.u)).filter(Boolean); return p.find(resmi) || p[0] || ''; };

@@ -37,7 +37,7 @@ export function loadAi() {
 }
 // Digabungkan ke pengaturan yang sudah ada: halaman saham hanya mengenal model dan batas, sisanya milik halaman Kripto langsung.
 function saveAi() { const cfg = lsGet(LS.cfg, {}); lsSet(LS.cfg, Object.assign(isObj(cfg) ? cfg : {}, { model: S.cfg.model, cap: S.cfg.cap })); }
-const sesi = (k) => { try { if (k) { sessionStorage.setItem(LS.key, k); sessionStorage.setItem(LS.keyDel, String(Date.now())); } else { sessionStorage.removeItem(LS.key); sessionStorage.removeItem(LS.keyDel); } } catch (e) { /* tetap di memori */ } };      // di sessionStorage, keyDel = waktu dipasang
+const sesi = (k) => { try { if (k) { sessionStorage.setItem(LS.key, k); sessionStorage.setItem(LS.keyDel, String(Math.max(Date.now(), (Number(lsGet(LS.keyDel, 0)) || 0) + 1))); } else { sessionStorage.removeItem(LS.key); sessionStorage.removeItem(LS.keyDel); } } catch (e) { /* tetap di memori */ } };      // di sessionStorage, keyDel = waktu dipasang; selalu sesudah "Hapus kunci" terakhir, juga bila jam komputernya sempat maju
 const lupaTersimpan = () => { try { localStorage.removeItem(LS.key); } catch (e) { /* tidak tersimpan */ } };
 const PUTUS = 'Kuncinya terputus spasi atau baris baru. Salin ulang sekali utuh.', KOSONG = 'Tempel kuncinya dulu.';
 // Memasang kunci (dipakai laci ini dan isian kunci di tempat AI dipakai). Mengembalikan pesan bila ditolak, '' bila berhasil.
@@ -62,7 +62,7 @@ const tolak = (inp, err) => { if (!inp) return; if (err !== PUTUS && err !== KOS
 // ---------- laci: <dialog> bawaan browser (fokus terkurung, Esc menutup, fokus kembali ke tombol pembukanya) ----------
 export function openSet() {
     const d = $('set'); if (!d) return;
-    emit('render:settings');
+    emit('render:settings'); renderAiChip();
     try { if (typeof d.showModal === 'function') { if (!d.open) d.showModal(); } else d.setAttribute('open', ''); } catch (e) { d.setAttribute('open', ''); }
     const f = $(S.key ? 'set-close' : 'ai-key'); if (f) { try { f.focus(); } catch (e) { /* tidak apa-apa */ } }
 }
@@ -71,16 +71,19 @@ export function closeSet() { const d = $('set'); if (!d) return; try { if (typeo
 function sesudahTutup() {
     if ($('ai-key')) $('ai-key').value = '';
     if (S.aiTestRes && S.aiTestRes.simpan) S.aiTestRes = null;
-    const a = document.activeElement; if (a && a !== document.body) return;
+    ISIAN.forEach((id) => { if ($(id)) $(id).__v = undefined; });             // yang diketik tetapi tidak disimpan tidak terbawa ke pembukaan berikutnya
+    const a = document.activeElement; if (a && a !== document.body && !$('set').contains(a)) return;      // saat peristiwa ini datang, fokusnya bisa masih di dalam laci
     const f = [document.querySelector('#klik [data-set-open]'), $('ai-chip')].filter((x) => x && x.offsetParent)[0]; if (f) f.focus({ preventScroll: true });
 }
 
 // ---------- gambar ----------
-export const keyTxt = () => { const st = aiState(); return st === 'belum' ? 'Kunci belum dipasang.' : 'Kunci terpasang' + (lsGet(LS.key, '') ? ' dan tersimpan di browser ini' : ' untuk tab ini saja') + (st === 'siap' ? '; sudah pernah berhasil dipakai.' : st === 'tolak' ? '; DITOLAK Anthropic pada percobaan terakhir.' : '; belum dites sejak halaman ini dibuka. Tekan "Tes sambungan".'); };
+const ISIAN = ['ai-model', 'ai-cap'], isiPaksa = (id, v) => { const el = $(id); if (el) { el.value = v; el.__v = v; } };
+export const keyTxt = () => { const st = aiState(); return st === 'belum' ? 'Kunci belum dipasang.' : 'Kunci terpasang' + (lsGet(LS.key, '') ? ' dan tersimpan di browser ini' : ' untuk tab ini saja') + (st === 'siap' ? '; sudah pernah berhasil dipakai.' : st === 'tolak' ? '; DITOLAK Anthropic pada percobaan terakhir.' : '; belum dites sejak halaman ini dibuka (tombol Tes sambungan ada di Pengaturan AI klik).'); };
 export function renderAiSet() {
     if (!$('ai-key')) return;
     aiBudSync();
-    const set = (id, v) => { const el = $(id); if (el && document.activeElement !== el) el.value = v; };
+    // Laci bisa digambar ulang selagi diisi (AI selesai, tab lain berbelanja): angka yang sudah diketik tetapi belum disimpan tidak ditimpa.
+    const set = (id, v) => { const el = $(id); if (el && document.activeElement !== el && (el.__v === undefined || el.value === el.__v)) isiPaksa(id, v); };
     const cur = S.cfg.model || CFG.AI_MODEL, md = CFG.AI_MODES.filter((m) => m[0] === cur)[0], cap = S.cfg.cap >= 0 ? S.cfg.cap : CFG.BUDGET_USD, tr = S.aiTestRes;
     set('ai-model', cur); set('ai-cap', String(cap));
     setText('ai-note', keyTxt());
@@ -118,18 +121,18 @@ export function wireAiSet(h) {
         const md = low($('ai-model').value), cap = numOr($('ai-cap').value.trim().replace(',', '.')), salah = [];
         if (MODEL.test(md)) S.cfg.model = md; else salah.push('Model tidak diubah: namanya hanya huruf kecil, angka, titik, dan strip.');
         if (okCap(cap)) S.cfg.cap = cap; else salah.push('Batas tidak diubah: isi angka 0 sampai 500.');
-        saveAi(); $('ai-model').value = S.cfg.model || CFG.AI_MODEL; $('ai-cap').value = String(aiCap());
+        saveAi(); isiPaksa('ai-model', S.cfg.model || CFG.AI_MODEL); isiPaksa('ai-cap', String(aiCap()));
         S.aiTestRes = { ok: !salah.length, simpan: true, t: salah.length ? salah.join(' ') : 'Tersimpan. ' + (S.key ? '' : 'Kunci belum diisi. ') + 'Batas bulan ini US$' + nf(aiCap(), 2) + '.' };
         H.after(); renderAiSet();
     });
     $('ai-mode').addEventListener('click', (e) => {
         const b = e.target.closest('[data-m]'); if (!b) return;
-        S.cfg.model = b.getAttribute('data-m'); $('ai-model').value = S.cfg.model; S.aiTestRes = null; saveAi(); H.after(); renderAiSet();
+        S.cfg.model = b.getAttribute('data-m'); isiPaksa('ai-model', S.cfg.model); S.aiTestRes = null; saveAi(); H.after(); renderAiSet();
         const x = document.querySelector('#ai-mode [data-m="' + S.cfg.model + '"]'); if (x) x.focus({ preventScroll: true });
     });
     $('ai-test').addEventListener('click', () => { if ($('ai-key').value.trim()) { if (!pasang()) return; H.after(); } aiTest(H.uji); });      // yang dites selalu kunci yang tampak di isian
-    // Dikosongkan dulu, baru dihapus: tab lain yang sedang terbuka membedakan "kunci dihapus" dari "kunci tidak lagi disimpan".
-    $('ai-forget').addEventListener('click', () => { forgetKey(); lsSet(LS.keyDel, Date.now()); lsSet(LS.key, ''); lupaTersimpan(); H.after(); renderAiSet(); $('ai-key').focus(); setText('live', 'Kunci AI dihapus dari browser ini.'); });
+    // Kuncinya dulu, baru waktu hapusnya: penyimpanan yang penuh tidak boleh menggagalkan penghapusan. Dikosongkan dulu, baru dihapus: tab lain yang sedang terbuka membedakan "kunci dihapus" dari "kunci tidak lagi disimpan".
+    $('ai-forget').addEventListener('click', () => { forgetKey(); lsSet(LS.key, ''); lupaTersimpan(); lsSet(LS.keyDel, Date.now()); H.after(); renderAiSet(); $('ai-key').focus(); setText('live', 'Kunci AI dihapus dari browser ini.'); });
     $('set-close').addEventListener('click', closeSet);
     $('set').addEventListener('close', sesudahTutup);
     // Klik di luar laci menutupnya, tetapi hanya bila tekanannya juga dimulai di luar: menyeret untuk memilih teks tidak boleh menutup laci.
@@ -150,6 +153,7 @@ export function wireAiSet(h) {
         if (e.target.id === 'ai-key' || e.target.id === 'ai-cap') { e.preventDefault(); $('ai-save').click(); return; }
         if (e.target.hasAttribute && e.target.hasAttribute('data-key-in')) { e.preventDefault(); const b = document.querySelector('[data-key-save="' + e.target.id + '"]'); if (b) b.click(); }
     });
+    document.addEventListener('input', (e) => { const x = e.target; if (x && (x.id === 'klik-q' || x.id === 'ai-q')) setText(x.id + '-n', x.value.length >= x.maxLength ? 'Sudah ' + nf(x.maxLength) + ' huruf; sisanya terpotong.' : ''); });
     // Halaman i2 lain yang terbuka di tab lain mengubah kunci, mode, batas, atau hitungan belanja: tab ini ikut.
     window.addEventListener('storage', (e) => {
         if (e.key === LS.bud) { aiBudLoad(); renderAiSet(); renderAiChip(); return; }
@@ -163,5 +167,5 @@ export function wireAiSet(h) {
         else return;
         H.after(); renderAiSet();
     });
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderAiSet(); renderAiChip(); } });      // belanja tab lain, atau bulan yang berganti
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderAiSet(); renderAiChip(); emit('render:klik'); } });      // belanja tab lain, atau bulan yang berganti
 }

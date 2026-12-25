@@ -55,7 +55,7 @@ export const MAX_TURNS = 6;
 // Permintaan yang masukannya di atas BIG_IN dicatat terpisah (u.big): Haiku 5.5 memakai harga lebih mahal di atas ukuran itu.
 const BIG_IN = 1e5;
 const addUsage = (u, m) => { const x = (m && m.usage) || {}, i = (x.input_tokens || 0) + (x.cache_creation_input_tokens || 0) + (x.cache_read_input_tokens || 0), o = x.output_tokens || 0; u.in += i; u.out += o; if (i > BIG_IN) u.big = { in: ((u.big && u.big.in) || 0) + i, out: ((u.big && u.big.out) || 0) + o }; u.search += (x.server_tool_use && x.server_tool_use.web_search_requests) || 0; };
-// client = klien SDK resmi (atau tiruannya di uji). Mengembalikan { ok, raw, model, usage } atau { ok: false, why, usage }. Galat API dilempar ke pemanggil.
+// client = klien SDK resmi (atau tiruannya di uji). Mengembalikan { ok, raw, model, usage, usd } atau { ok: false, why, usage, usd }; usd dihitung per jawaban menurut model yang benar-benar menjawab (bisa model cadangan). Galat API dilempar ke pemanggil.
 //  Putaran: pencarian web berjalan di server Anthropic; bila putarannya dijeda (pause_turn) jawaban dikirim balik apa adanya supaya dilanjutkan.
 //  simpan_laporan memakai strict: true supaya bentuknya dijamin server; karena itu masukan alat sengaja TIDAK dialirkan lebih awal.
 // Model cadangan sisi-server hanya ada untuk model di daftar ini; model lain (misalnya Haiku 5.5) dikirim tanpa parameter itu.
@@ -64,23 +64,24 @@ export async function research(client, cfg, prompt) {
     const fb = FALLBACK_OK.includes(cfg.model) ? { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' } : {};
     const tools = [{ type: 'web_search_20260318', name: 'web_search', max_uses: cfg.searchesPerItem }, REPORT_TOOL];
     const messages = [{ role: 'user', content: prompt.user }], usage = { in: 0, out: 0, search: 0 };
-    let container = null, nudged = false;
+    let container = null, nudged = false, usd = 0;                             // usd = null begitu ada jawaban dari model yang tarifnya tidak dikenal
     for (let turn = 0; turn < MAX_TURNS; turn++) {
         const msg = await client.beta.messages.stream({
             model: cfg.model, max_tokens: cfg.maxTokens, ...fb,
             ...(cfg.effort ? { output_config: { effort: cfg.effort } } : {}), ...(container ? { container } : {}), system: prompt.system, tools, messages,
         }).finalMessage();
         addUsage(usage, msg);
+        const satu = { in: 0, out: 0, search: 0 }; addUsage(satu, msg); const c = costOf(satu, msg.model || cfg.model); usd = usd == null || c == null ? null : usd + c;
         if (msg.container && msg.container.id) container = msg.container.id;
-        if (msg.stop_reason === 'refusal') return { ok: false, why: 'ditolak model', usage };
+        if (msg.stop_reason === 'refusal') return { ok: false, why: 'ditolak model', usage, usd };
         if (msg.stop_reason === 'pause_turn') { messages.push({ role: 'assistant', content: msg.content }); continue; }
-        if (msg.stop_reason === 'max_tokens') return { ok: false, why: 'terpotong batas token', usage };
+        if (msg.stop_reason === 'max_tokens') return { ok: false, why: 'terpotong batas token', usage, usd };
         const call = (msg.content || []).find((b) => b.type === 'tool_use' && b.name === REPORT_TOOL.name);
-        if (call) return { ok: true, raw: call.input, model: msg.model || cfg.model, usage };
-        if (nudged) return { ok: false, why: 'model tidak menyimpan laporan', usage };
+        if (call) return { ok: true, raw: call.input, model: msg.model || cfg.model, usage, usd };
+        if (nudged) return { ok: false, why: 'model tidak menyimpan laporan', usage, usd };
         nudged = true; messages.push({ role: 'assistant', content: msg.content }, { role: 'user', content: 'Simpan catatanmu sekarang dengan memanggil simpan_laporan tepat satu kali.' });
     }
-    return { ok: false, why: 'terlalu banyak putaran', usage };
+    return { ok: false, why: 'terlalu banyak putaran', usage, usd };
 }
 
 // Arti sebuah galat API: { text, stop, fatal }. stop = sasaran berikutnya pasti kena juga, jadi berhenti; fatal = perlu dibereskan pemilik. Pesan asli API
@@ -96,7 +97,7 @@ export function apiFailure(e) {
 }
 
 // Perkiraan biaya menurut harga daftar (USD per sejuta token masuk dan keluar; pencarian web US$10 per 1.000). Model lain: tidak ditaksir.
-export const PRICE = { 'claude-opus-5-5': [4, 20], 'claude-sonnet-5-5': [2, 10], 'claude-haiku-5-5': [0.1, 0.5], 'claude-fable-5-2': [8, 40], 'claude-opus-5': [5, 25] };
+export const PRICE = { 'claude-opus-5-5': [4, 20], 'claude-sonnet-5-5': [2, 10], 'claude-haiku-5-5': [0.1, 0.5], 'claude-fable-5-2': [8, 40], 'claude-opus-5': [5, 25], 'claude-opus-4-8': [5, 25], 'claude-sonnet-5': [2, 10] };
 // Tambahan per sejuta token untuk permintaan bermasukan panjang (usage.big): Haiku 5.5 menjadi US$0,50 dan US$2,50 di atas 100 ribu token.
 const EXTRA = { 'claude-haiku-5-5': [0.4, 2] };
 export function costOf(usage, model) { const p = PRICE[model], e = EXTRA[model], b = usage.big; return p ? usage.in / 1e6 * p[0] + usage.out / 1e6 * p[1] + usage.search * 0.01 + (e && b ? b.in / 1e6 * e[0] + b.out / 1e6 * e[1] : 0) : null; }

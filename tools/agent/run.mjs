@@ -16,7 +16,7 @@ import { fileURLToPath } from 'node:url';
 import { addForecasts, awalRamalan, resolveLog } from '../../src/js/domain/agentlog.js';
 import { fundamentals } from '../../src/js/domain/fundamental.js';
 import { regularYield } from '../../src/js/domain/dividend.js';
-import { apiFailure, buildPrompt, cleanReport, costOf, forecastsOf, gradeTxt, hasContent, pickTargets, readConfig, research, tidy } from './lib.mjs';
+import { apiFailure, buildPrompt, cleanReport, forecastsOf, gradeTxt, hasContent, pickTargets, readConfig, research, tidy } from './lib.mjs';
 
 const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const file = (...p) => path.join(ROOT, ...p), json = (...p) => readFile(file(...p), 'utf8').then(JSON.parse, () => null);
@@ -49,7 +49,7 @@ const client = new Anthropic({ maxRetries: 1, timeout: 8 * 60 * 1000 });
 // Alurnya dimatikan GitHub sesudah 45 menit, dan yang belum tersimpan ikut hilang. Karena itu tiap catatan ditulis begitu jadi, dan sesudah
 // LAMA menit tidak ada sasaran baru yang dimulai.
 const LAMA = 20, mulai = Date.now();
-const total = { in: 0, out: 0, search: 0 }, fresh = []; let ok = 0, failed = 0, fatal = null, last = '';
+const total = { in: 0, out: 0, search: 0 }, fresh = []; let cost = 0, ok = 0, failed = 0, fatal = null, last = '';
 for (const t of targets) {
     if (Date.now() - mulai > LAMA * 6e4) { await note(`- Berhenti sesudah ${LAMA} menit; sasaran berikutnya menunggu jadwal besok.`); break; }
     const m = byId.get(t.market), st = m.stocks.find((s) => s.code === t.code), fund = await json('data', 'fund', t.market + '.json');
@@ -58,7 +58,7 @@ for (const t of targets) {
     try {
         const res = await research(client, cfg, buildPrompt(m, st, today, grade));
         total.in += res.usage.in; total.out += res.usage.out; total.search += res.usage.search;
-        if (res.usage.big) total.big = { in: ((total.big && total.big.in) || 0) + res.usage.big.in, out: ((total.big && total.big.out) || 0) + res.usage.big.out };
+        cost = cost == null || res.usd == null ? null : cost + res.usd;
         if (!res.ok) { failed++; last = `${t.code}: ${res.why}`; await note(`- ${t.market}:${t.code}: tidak tersimpan (${res.why}).`); continue; }
         const { report, dropped } = cleanReport(res.raw, today);
         if (!hasContent(report)) { failed++; last = `${t.code}: tidak ada butir bersumber atau ringkasan yang lolos saringan`; await note(`- ${t.market}:${t.code}: tidak tersimpan (tidak ada butir bersumber atau ringkasan yang lolos saringan; ${dropped} butir dibuang).`); continue; }
@@ -75,7 +75,6 @@ for (const t of targets) {
         if (f.stop) break;
     }
 }
-const cost = costOf(total, cfg.model);
 await note(`Agen: ${ok} catatan tersimpan, ${failed} gagal, dari ${targets.length} sasaran. Token masuk ${total.in}, keluar ${total.out}, pencarian ${total.search}.${cost == null ? '' : ` Perkiraan biaya menurut harga daftar: US$${cost.toFixed(2)}.`}`);
 const why = fatal ? `${fatal} ${ok} catatan yang sudah jadi tetap disimpan.` : ok ? '' : `Tidak satu pun dari ${targets.length} sasaran tersimpan. Yang terakhir, ${last}`;
 if (why && process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `failed=${tidy(why, 600)}\n`);

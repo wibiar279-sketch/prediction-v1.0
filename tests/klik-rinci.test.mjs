@@ -49,8 +49,8 @@ test('nomor sumber: penanda di catatan dan tautannya menunjuk halaman yang benar
 });
 test('teks AI tidak pernah menjadi HTML, dan penanda minggu ramalan mengikuti catatannya', async () => {
     assert.doesNotMatch(noteHtml('<img src=x onerror=1>', []), /<img/); await klikRiset(ctx); const w = KL.items[id].awal.w;
-    KL.items[id].report = { ...KL.items[id].report, ringkas: '<img src=x>' }; assert.doesNotMatch(klikSection(m, false, 1, [m.market]), /<img/);
-    assert.ok(!klikSection(m, false, 1, ['lain']).includes('Rapor ramalan'), 'rapor mencampur pasar halaman lain');
+    KL.items[id].report = { ...KL.items[id].report, ringkas: '<img src=x>' }; const h = klikSection(m, false, [{ market: m.market, short: 'U' }]); assert.doesNotMatch(h, /<img/); assert.match(h, /&lt;img src=x&gt;/); assert.match(h, /Rapor ramalan AI klik/);
+    const l = klikSection(m, false, [{ market: 'lain', short: 'L' }]); assert.match(l, /AI klik: riset/); assert.ok(!l.includes('Rapor ramalan') && !l.includes('&lt;img'), 'rapor atau catatan mencampur pasar halaman lain');
     mem.delete(LS.klog); const maju = { ...st, w0: st.w0, c: [...st.c, st.last] }; await klikRapikan({ ...ctx, st: maju }); assert.ok(KL.log.length && KL.log.every((e) => e.w === w));
     klikHapusSemua(); klikLoad(); assert.equal(KL.log.length, 0); assert.equal(klikNilai(() => null), 0);
 });
@@ -116,6 +116,9 @@ test('kunci: yang tersimpan didahulukan dari milik tab, dan yang sudah dihapus d
     const lain = 'sk-ant-kunci-lain-untuk-uji-11111'; saveKey(KUNCI, false); mem.set(LS.key, JSON.stringify(lain)); loadAi(); assert.equal(S.key, lain);
     mem.delete(LS.key); saveKey(KUNCI, false); loadAi(); assert.equal(S.key, KUNCI, 'muat ulang di tab yang sama');
     mem.set(LS.keyDel, String(Date.now() + 5)); loadAi(); assert.equal(S.key, ''); assert.ok(![...ses.values()].join().includes('sk-ant'));
+});
+test('kunci: jam komputer yang sempat maju saat "Hapus kunci" tidak membuang kunci baru waktu halaman dimuat ulang', () => {
+    mem.set(LS.keyDel, String(Date.now() + 864e5)); assert.equal(saveKey(KUNCI, false), ''); loadAi(); assert.equal(S.key, KUNCI);
 });
 test('tes sambungan: tidak mengirim teks apa pun, dan hasil untuk kunci lama tidak ditampilkan pada kunci baru', async () => {
     const minta = []; globalThis.fetch = async (url, o = {}) => { minta.push([url, o.method, o.body]); S.key = 'sk-ant-kunci-lain-untuk-uji-11111'; return new Response('{"error":{"message":"x"}}', { status: 401 }); };

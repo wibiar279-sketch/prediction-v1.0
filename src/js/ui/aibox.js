@@ -10,6 +10,7 @@ import { clamp, str } from '../core/util.js';
 
 // Kalimat atau butir yang dibuang saringan isi (domain/pagar.js) selalu disebut jumlahnya: pembaca berhak tahu ada yang hilang.
 export const dibuang = (n, alasan = 'anjuran, target harga, hal pribadi, atau tuduhan tanpa sumber resmi') => (n > 0 ? ' Dibuang saringan isi: ' + nf(n) + ' butir atau kalimat (' + alasan + ').' : '');
+export const HABIS = '<p>Seluruh jawabannya dibuang saringan isi. Yang memang tidak dijawab halaman ini: harus beli, jual, atau tahan; target harga; hal pribadi seseorang; dan tuduhan tanpa sumber resmi.</p>';
 const HEADS = new Set([...NOTE_HEADS, ...KLIK_HEADS]);
 export const link = (u, t) => { const s = safeUrl(u); return s ? '<a href="' + esc(s) + '" target="_blank" rel="noopener noreferrer">' + esc(t || hostOf(s)) + '</a>' : esc(t || ''); };
 export const meter = (frac, cls) => '<div class="meter"><i class="' + cls + '" style="width:' + Math.round(clamp(frac, 0, 1) * 100) + '%"></i></div>';
@@ -43,11 +44,14 @@ export function srcKutip(teks, sources, r = {}) {
 }
 // Menggambar ulang sebuah wadah tanpa merusak yang sedang dikerjakan pembacanya: ketikan, letak kursor, rincian yang dibuka, dan fokus. `kunci` = kode yang
 //  sedang tampil; bila berganti, hanya isian kunci API yang dipertahankan.
-const nama = (d) => { const s = d.querySelector('summary'); return s ? s.textContent : ''; };
+//  Bila yang sedang difokus hilang, fokusnya pindah ke judul terdekat di atasnya, TIDAK PERNAH ke tombol: Spasi atau Enter berikutnya tidak boleh memulai
+//  panggilan berbayar atau menghentikan yang sedang berjalan.
+const nama = (d) => { const s = d.querySelector('summary'); return s ? s.textContent : ''; }, JUDUL = 'h2, h3, h4';
+const judulDekat = (w, a) => { let j = ''; w.querySelectorAll(JUDUL).forEach((h) => { if (h === a || (h.compareDocumentPosition(a) & 4)) j = h.textContent; }); return j; };
 export function jagaIsian(id, kunci, gambar) {
-    const w = $(id), a = document.activeElement, sama = !!w && (w.__k === undefined || w.__k === kunci), dalam = !!w && !!a && w.contains(a), isi = [], buka = new Set(); let sel = null;
+    const w = $(id), a = document.activeElement, sama = !!w && (w.__k === undefined || w.__k === kunci), dalam = !!w && !!a && w.contains(a), isi = [], buka = new Set(), judul = dalam ? judulDekat(w, a) : '', y = dalam ? a.getBoundingClientRect().top : 0; let sel = null;
     if (w) {
-        w.querySelectorAll('[data-key-in], input[id$="-keep"]' + (sama ? ', #klik-q, #ai-q' : '')).forEach((x) => { if (x.id) isi.push([x.id, x.type === 'checkbox' ? x.checked : x.value]); });
+        w.querySelectorAll('[data-key-in], input[id$="-keep"]' + (sama ? ', #klik-q, #ai-q, #m-unlock' : '')).forEach((x) => { if (x.id) isi.push([x.id, x.type === 'checkbox' ? x.checked : x.value]); });
         if (sama) w.querySelectorAll('details[open]').forEach((d) => buka.add(nama(d)));
         if (dalam) try { sel = [a.selectionStart, a.selectionEnd, a.scrollLeft]; } catch (e) { sel = null; }
     }
@@ -56,8 +60,11 @@ export function jagaIsian(id, kunci, gambar) {
     isi.forEach(([k, x]) => { const el = $(k); if (!el || !v.contains(el)) return; if (typeof x === 'boolean') el.checked = x; else if (x && el.value !== x) el.value = x; });
     v.querySelectorAll('details').forEach((d) => { if (buka.has(nama(d))) d.open = true; });
     if (!dalam || document.activeElement === a) return;
-    const f = (a.id && $(a.id) && v.contains($(a.id)) && !$(a.id).disabled ? $(a.id) : null) || v.querySelector('[data-ai-stop]') || v.querySelector('#klik-go:not([disabled]), #ai-go:not([disabled])');
+    const el = a.id ? $(a.id) : null, tetap = !!el && v.contains(el) && !el.disabled, hs = tetap ? [] : [...v.querySelectorAll(JUDUL)].filter((h) => h.offsetParent), f = tetap ? el : hs.find((h) => h.textContent === judul) || hs[0];
     if (!f) return;
+    if (!tetap) f.setAttribute('tabindex', '-1');
     f.focus({ preventScroll: true });
-    if (f.id === a.id && sel && sel[0] != null) try { f.setSelectionRange(sel[0], sel[1]); f.scrollLeft = sel[2]; } catch (e) { /* bukan isian teks */ }
+    // Isi di atasnya bisa bertambah atau berkurang: yang sedang dipakai tetap di tempatnya di layar.
+    const geser = tetap && y >= 0 && y < window.innerHeight ? f.getBoundingClientRect().top - y : 0; if (Math.abs(geser) > 1) window.scrollBy({ top: geser, behavior: 'instant' });
+    if (tetap && sel && sel[0] != null) try { f.setSelectionRange(sel[0], sel[1]); f.scrollLeft = sel[2]; } catch (e) { /* bukan isian teks */ }
 }

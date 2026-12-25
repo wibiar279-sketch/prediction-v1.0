@@ -1,10 +1,10 @@
-import { okMakro } from '../ai/macro.js';
+import { okMakro, saringMakroLama } from '../ai/macro.js';
 import { okKom, saringLama } from '../ai/research.js';
 import { THEMES } from '../config.js';
 import { $, keAtas, safeUrl } from '../core/dom.js';
 import { S, coinOf } from '../core/state.js';
 import { LS, lsGet, lsSet } from '../core/storage.js';
-import { fin, isObj, low, pickKeys, str } from '../core/util.js';
+import { fin, isObj, low, miripKunciClaude, pickKeys, str } from '../core/util.js';
 import { TF } from '../data/klines.js';
 import { loadAll } from '../data/load.js';
 import { okFc } from '../domain/scorecard.js';
@@ -33,6 +33,7 @@ function cleanCoin(o) {
         ll: (Array.isArray(o.ll) ? o.ll : []).map((x) => low(str(x, 40))).filter(Boolean).slice(0, 4), sek: 'koin tambahan', custom: true };
 }
 const okAi = (a) => isObj(a) && (!a.v || (isObj(a.v) && Array.isArray(a.v.fakta) && (a.v.sk === null || Array.isArray(a.v.sk)) && Array.isArray(a.v.analisis) && Array.isArray(a.v.rumor) && Array.isArray(a.v.tak) && Array.isArray(a.v.kill) && Array.isArray(a.v.cek) && isObj(a.v.usul) && Array.isArray(a.v.usul.src)));
+const bersihSrc = (xs, n, t = 0) => (Array.isArray(xs) ? xs : []).filter((x) => isObj(x) && safeUrl(x.u)).slice(0, n).map((x) => (t ? { u: x.u, t: str(x.t, t) } : x));
 export function loadState() {
     (Array.isArray(lsGet(LS.custom, [])) ? lsGet(LS.custom, []) : []).slice(0, 30).forEach((o) => { const c = cleanCoin(o); if (c && !coinOf(c.sym)) S.coins.push(c); });
     const syms = S.coins.map((c) => c.sym), man = pickKeys(lsGet(LS.man, {}), syms), th = pickKeys(lsGet(LS.th, {}), syms), ai = pickKeys(lsGet(LS.ai, {}), syms);
@@ -40,11 +41,12 @@ export function loadState() {
         S.ai[s] = ai[s]; if (S.ai[s].kom && !okKom(S.ai[s].kom)) delete S.ai[s].kom;
         ['err', 'komErr', 'qErr'].forEach((k) => { delete S.ai[s][k]; });                       // galat tidak dibawa ke kunjungan berikutnya
         if (typeof S.ai[s].note !== 'string') delete S.ai[s].note; else S.ai[s].note = S.ai[s].note.slice(0, 20000);
-        S.ai[s].sources = (Array.isArray(S.ai[s].sources) ? S.ai[s].sources : []).filter((x) => isObj(x) && safeUrl(x.u)).slice(0, 30).map((x) => ({ u: x.u, t: str(x.t, 120) }));
-        if (isObj(S.ai[s].free)) { if (typeof S.ai[s].free.q !== 'string') delete S.ai[s].free; else S.ai[s].free.sources = (Array.isArray(S.ai[s].free.sources) ? S.ai[s].free.sources : []).filter((x) => isObj(x) && safeUrl(x.u)).slice(0, 20); } else delete S.ai[s].free;
+        S.ai[s].sources = bersihSrc(S.ai[s].sources, 30, 120);
+        S.ai[s].lama = okAi(S.ai[s].lama) && S.ai[s].lama.v && fin(S.ai[s].lama.ts) ? S.ai[s].lama : null; if (S.ai[s].lama) S.ai[s].lama.sources = bersihSrc(S.ai[s].lama.sources, 30, 120);
+        if (isObj(S.ai[s].free)) { if (typeof S.ai[s].free.q !== 'string') delete S.ai[s].free; else S.ai[s].free.sources = bersihSrc(S.ai[s].free.sources, 20); } else delete S.ai[s].free;
         saringLama(S.ai[s]);
     } });
-    const mk = lsGet(LS.makro, null); if (okMakro(mk)) { S.makro = mk; delete S.makro.err; }
+    const mk = lsGet(LS.makro, null); if (okMakro(mk)) { S.makro = saringMakroLama(mk); delete S.makro.err; }
     const fc = lsGet(LS.fc, []);
     S.fc = (Array.isArray(fc) ? fc : []).filter(okFc).slice(-400);
     const cfg = lsGet(LS.cfg, {});
@@ -62,6 +64,8 @@ export function loadState() {
     const bkt = lsGet(LS.bkt, []);
     S.bkt = (Array.isArray(bkt) ? bkt : []).filter((s) => typeof s === 'string' && coinOf(s) && s !== 'BTC' && s !== 'ETH').slice(0, 15);
     S.cgKey = String(lsGet(LS.cgk, '') || '');
+    // Versi lama sempat menerima kunci Claude yang salah tempel di kotak CoinGecko: tidak dikirim ke CoinGecko, dan dihapus dari simpanan.
+    if (miripKunciClaude(S.cgKey)) { S.cgKey = ''; try { localStorage.removeItem(LS.cgk); } catch (e) { /* tidak tersimpan */ } }
 }
 export const saveCfg = () => lsSet(LS.cfg, S.cfg);
 let thT = 0;

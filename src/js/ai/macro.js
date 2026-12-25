@@ -59,7 +59,7 @@ export function aiCheckMakro(o, sources, nCited, now) {
         if (now - t > CFG.MAKRO_MAX_DAYS * DAY) return no('sudah lebih dari ' + CFG.MAKRO_MAX_DAYS + ' hari (' + b.per_tanggal + ')');
         if (num && (!fin(val) || val < def[3] || val > def[4])) return no('angkanya di luar rentang wajar (' + nf(val, 2) + ')');
         if (!num && teks.length < 8) return no('keterangannya kosong');
-        if (teks && saring(teks, ss, () => ({ laporan: def[0] === 'fed_keputusan_terakhir' })).n) return no('kalimatnya ditolak saringan isi');
+        if (teks && saring(teks, ss, () => ({ laporan: /^fed_/.test(def[0]) })).n) return no('kalimatnya ditolak saringan isi');
         const it = { k: def[0], label: def[1], unit: def[2], val: num ? val : null, teks, t, src: ss.map((s) => s.u), cek: ss.some((s) => src.indexOf(s) < nCited), prim: ss.some((s) => MAKRO_PRIMER.some((d) => { const h = hostOf(s.u); return h === d || h.endsWith('.' + d); })), beda: '' };
         // dibandingkan dengan data otomatis bila ada
         const sp = S.ref.spot || {}, gold = sp.XAU ? sp.XAU.px : S.ref.gold ? S.ref.gold.px : null, fed = S.ref.fed;
@@ -72,6 +72,16 @@ export function aiCheckMakro(o, sources, nCited, now) {
     const got = {}; ok.forEach((x) => { got[x.k] = true; }); tolak.forEach((x) => { got[x.k] = true; });
     return { ok, tolak, miss: MAKRO_KEYS.filter((k) => !got[k[0]]).map((k) => k[1]) };
 }
+// Baris The Fed: "The Fed menahan suku bunga" adalah laporan, bukan anjuran menahan aset. Tanda pembuka seperti - atau ` tidak mengubahnya.
+const barisFed = (b) => ({ laporan: /^[\s`"'*•-]*fed_/i.test(b) });
+// Simpanan dari versi sebelum saringan isi ada (tanpa hitungan buangannya) disaring saat dibaca.
+export function saringMakroLama(m) {
+    if (!isObj(m.vInfo)) m.vInfo = null;
+    if (fin(m.buang)) return m;
+    const c = saring(typeof m.note === 'string' ? m.note : '', m.sources, barisFed); m.note = c.teks; m.buang = c.n;
+    if (m.v) m.v.ok = m.v.ok.filter((x) => { const s = x.teks ? saring(String(x.teks), [], () => ({ laporan: /^fed_/.test(x.k) })).n : 0; m.buang += s; return !s; });
+    return m;
+}
 export const okMakro = (m) => isObj(m) && fin(m.ts) && (!m.v || (isObj(m.v) && Array.isArray(m.v.ok) && Array.isArray(m.v.tolak) && Array.isArray(m.v.miss) && m.v.ok.every((x) => isObj(x) && typeof x.label === 'string' && Array.isArray(x.src))));
 export async function aiMakro() {
     if (aiBusy()) return;
@@ -81,9 +91,8 @@ export async function aiMakro() {
         const now = Date.now(), r1 = await aiCall(AI_MAKRO_SYSTEM, 'Tanggal hari ini: ' + new Date(now).toISOString().slice(0, 10) + '. Cari butir-butir itu sekarang.', { search: true, uses: 4, max: CFG.AI_TOK.makro, effort: CFG.AI_EFFORT, kind: 'makro' });
         if (r1.refused) throw aiFail('refused');
         if (!str(r1.text, 20)) throw aiFail(r1.cut ? 'cut' : 'empty');
-        // "The Fed menahan suku bunga" adalah laporan, bukan anjuran menahan aset: hanya baris keputusan The Fed yang dibaca begitu.
-        const c = saring(r1.noted, r1.sources, (b) => ({ laporan: /^fed_keputusan/.test(b) }));
-        S.makro = { ts: now, model: r1.model, searched: r1.searched, note: c.teks.slice(0, 8000), buang: c.n, sources: r1.sources.slice(0, 30), nCited: Math.min(30, r1.nCited), usd: r1.usd, v: prev && prev.v ? prev.v : null, vTs: prev && prev.v ? prev.vTs || prev.ts : null, err: null };
+        const c = saring(r1.noted, r1.sources, barisFed), lama = prev && prev.v ? prev : null;
+        S.makro = { ts: now, model: r1.model, searched: r1.searched, jeda: !!r1.jeda, note: c.teks.slice(0, 8000), buang: c.n, sources: r1.sources.slice(0, 30), nCited: Math.min(30, r1.nCited), usd: r1.usd, v: lama ? lama.v : null, vTs: lama ? lama.vTs || lama.ts : null, vInfo: lama ? lama.vInfo || { model: lama.model, searched: lama.searched, usd: lama.usd, buang: lama.buang } : null, err: null };
         lsSet(LS.makro, S.makro);
         if (!r1.searched && r1.gagalCari > 0) throw aiFail('cari');
         aiWaitStep('Langkah 2 dari 2: merapikan dan memeriksa');
@@ -91,7 +100,7 @@ export async function aiMakro() {
         S.makro.usd += r2.usd;
         const v = aiCheckMakro(jsonOf(r2.text), S.makro.sources, S.makro.nCited, now);
         if (!v) throw aiFail(r2.cut ? 'cut' : 'shape');
-        S.makro.v = v; S.makro.vTs = now; lsSet(LS.makro, S.makro);
+        S.makro.v = v; S.makro.vTs = now; S.makro.vInfo = null; lsSet(LS.makro, S.makro);
     } catch (e) { S.makro = Object.assign({}, S.makro, { err: aiErr(e, S.aiRun.usd) }); }
     S.busy.makro = false; aiWaitStop(); emit('render');
     setText('live', S.makro.err ? 'Fakta makro lewat AI gagal. ' + aiErrLine(S.makro.err) : 'Fakta makro lewat AI selesai: ' + S.makro.v.ok.length + ' diterima, ' + S.makro.v.tolak.length + ' ditolak.');

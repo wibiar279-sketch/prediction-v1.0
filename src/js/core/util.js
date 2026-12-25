@@ -13,3 +13,10 @@ export async function pool(items, n, fn) {
     const run = async () => { while (i < items.length) { const it = items[i++]; try { await fn(it); } catch (e) { /* tiap tugas mencatat galatnya sendiri */ } } };
     await Promise.all(Array.from({ length: Math.min(n, items.length) }, run));
 }
+// Kunci Claude yang salah tempel ke isian lain dikenali di mana pun letaknya (berkutip, atau sesudah "ANTHROPIC_API_KEY=").
+export const miripKunciClaude = (s) => /sk-ant-/i.test(String(s || '')) || /^["'\s]*sk-/i.test(String(s || ''));
+// Yang lebih panjang dari batas dipotong di batas kata dan diberi "…": tanpa tanda itu "…membantah kabar" bisa terbaca terbalik.
+export function potong(t, max) {
+    const s = String(t == null ? '' : t).replace(/\s+/g, ' ').trim(); if (s.length <= max) return s;
+    const p = s.slice(0, max - 1), i = p.lastIndexOf(' '); return (i > max * 0.6 ? p.slice(0, i) : p).trimEnd() + '…';
+}

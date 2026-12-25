@@ -334,12 +334,14 @@ sumbernya, rumor, tiga skenario 12 bulan, dan peluang mengalahkan patokan dalam 
   hanya `https`, dan halaman tidak pernah menghubungi agen.
 - Saran beli, jual, tahan, dan target harga dilarang di prompt dan disaring kode. Tuduhan perdagangan orang dalam atau manipulasi hanya
   diterima bila sumbernya bursa atau regulator. Jumlah butir yang dibuang ditulis di catatannya.
-- **Batasnya:** saringan anjuran dan hal pribadi (`src/js/domain/pagar.js`, dipakai agen dan AI klik) mencocokkan pola kalimat, jadi susunan kalimat baru bisa
-  lolos. Pada uji buta 24 Des 2026, 20 dari 30 anjuran karangan lolos; polanya sudah ditambah, tetapi belum diuji buta lagi. Bacalah
-  catatannya dengan kemungkinan itu di kepala.
+- **Batasnya:** saringan anjuran dan hal pribadi (`src/js/domain/pagar.js`, dipakai agen dan AI klik) mencocokkan pola kalimat, bukan memahami
+  maknanya. Pada uji buta terakhir (25 Des 2026, kalimatnya ditulis tanpa melihat polanya), **26 dari 40 kalimat terlarang lolos** dan 5 dari
+  40 kalimat wajar ikut terbuang (3 di antaranya peringkat analis, yang memang sengaja dibuang). Celahnya lalu ditambal, tetapi versi
+  yang sudah ditambal belum diuji buta lagi, jadi anggap kalimat yang disusun halus masih sering lolos. Lapis pertamanya perintah
+  kepada model; saringan ini lapis kedua, dan pembacanya lapis ketiga.
 
-**Agen menilai dirinya sendiri.** Tiap peluang yang ditulis agen dicatat di `data/agent/log.json`. Setelah 13 dan 52
-minggu, kode (bukan agen) membandingkannya dengan harga yang terjadi dan menghitung skor Brier, lalu membandingkannya
+**Agen dinilai kode.** Tiap peluang yang ditulis agen dicatat di `data/agent/log.json`. Setelah 13 dan 52
+minggu penuh, kode (bukan agen) membandingkannya dengan harga yang terjadi dan menghitung skor Brier, lalu membandingkannya
 dengan dua patokan: menebak 50% terus (0,25), dan menebak angka dasarnya terus. Bagian "Agen" di halaman menampilkan rekam jejak itu apa adanya, dan menulis "belum
 bisa dinilai" sampai ada sedikitnya 20 ramalan yang jatuh tempo.
 
@@ -394,8 +396,8 @@ pencarian yang dikirim API, jadi alamat karangan tidak bisa masuk (salah membaca
 sebelum langkah kedua, jadi yang sudah dibayar tidak hilang bila langkah itu gagal. Perintah, bentuk hasil, dan saringan isinya
 satu kode dengan agen (`src/js/ai/laporan.js`, `src/js/domain/pagar.js`).
 
-Ramalan AI klik dicatat di browser dan dinilai kode dari harga 13 dan 52 minggu kemudian, terpisah dari rapor agen; tidak dicatat bila data
-harganya lebih tua dari 11 hari (kripto 3 hari). Hasil AI tidak pernah mengubah zona, skor, saringan, atau grafik.
+Ramalan AI klik dicatat di browser dan dinilai kode dari penutupan akhir minggu ke-13 dan ke-52, saat halaman pasarnya dibuka sesudah minggu itu
+lewat, terpisah dari rapor agen. Tidak dicatat bila data harganya lebih tua dari 11 hari (kripto 3 hari) atau harga awalnya tidak terbaca. Hasil AI tidak pernah mengubah zona, skor, saringan, atau grafik.
 
 **Yang belum terbukti:** alur utamanya diuji di Chromium dengan API tiruan. Terhadap API sungguhan belum, karena tidak ada kunci di
 lingkungan pengembangan. Klik pertama Anda adalah ujian sebenarnya; langkahnya ada di `docs/UJI-SAMBUNGAN.md`.
@@ -508,7 +510,7 @@ open.er-api.com (kurs), GitHub (aktivitas pengembang, atas klik).
   hasil pencarian (bukan dari tulisan AI), angka yang tidak ada di lembar data ditandai, fakta tanpa sumber dipisah.
 - Dana investasi dan keranjang hanya disimpan di browser; tidak dikirim ke mana pun, termasuk ke AI. **Catatan tesis** yang Anda tulis di Kripto
   langsung ikut dikirim ke Anthropic saat Anda menekan tombol AI untuk koin itu, sebagai bahan jawabannya.
-- **Agen riset** memakai kunci terpisah yang hanya ada sebagai secret GitHub Actions (`ANTHROPIC_API_KEY`); kunci itu
+- **Agen terjadwal** memakai kunci terpisah yang hanya ada sebagai secret GitHub Actions (`ANTHROPIC_API_KEY`); kunci itu
   tidak pernah masuk ke halaman.
 - **Halaman saham tidak menghubungi siapa pun saat dibuka.** Satu-satunya alamat yang diizinkan (`KLIK` di `build.mjs`) adalah
   `api.anthropic.com`, dan hanya dihubungi sesudah tombol AI klik ditekan. Sampai v3.4 halaman ini `connect-src 'none'`; itu

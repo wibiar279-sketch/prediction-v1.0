@@ -536,7 +536,7 @@ export function init(list, get, makeLive = null) {
         kirim: 'Yang dikirim ke AI: angka saham atau koin yang sedang dibuka dan pertanyaan Anda.',
     });
     on('render:settings', renderAiSet); on('render', () => { renderAiSet(); klikGambar(); renderHead(); renderAiChip(); paint(); });
-    wireKlik({ ctx: klikCtx, gambar: renderKlik, tab: () => { openTab('klik'); keTab(); }, pasar: () => LIST.map((m) => m.market), buka: (id) => { const [m, c] = id.split(':'); if (m !== D.market) { if (!has(m)) return false; go(m, true); } if (!info(c)) return false; pilih(c); return true; } });
+    wireKlik({ ctx: klikCtx, gambar: () => { renderKlik(); put('auto', autoLine()); }, tab: () => { openTab('klik'); keTab(); }, pasar: () => LIST.map((m) => m.market), buka: (id) => { const [m, c] = id.split(':'); if (m !== D.market) { if (!has(m)) return false; go(m, true); } if (!info(c)) return false; pilih(c); return true; } });
     window.addEventListener('storage', (e) => { if (e.key === LS.klik || e.key === LS.klog) { klikLoad(); klikGambar(); } });
     go(G.market, false); renderAiChip();
     // Tombol Kembali sesudah tautan bagian (#…) bisa mengembalikan alamat pasar sebelumnya: isinya ikut.

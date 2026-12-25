@@ -49,7 +49,8 @@ npm run qc                    # robot QC atas data/ dan dist/; menulis docs/qc/t
 - Aturan lapisan: `config/content → core → domain/quantum/risk → data → ai → ui → main/saham` (`npm run layers`).
 - Alamat jaringan baru didaftarkan di `build.mjs` (CSP): `CONNECT` untuk Kripto langsung, `LIVE` untuk Riset kripto, `KLIK`
   untuk AI klik. Halaman saham hanya boleh `KLIK` dan tidak menghubungi siapa pun saat dibuka: titik masuknya `saham.js`, bukan
-  `kripto.js`, dan satu-satunya kode jaringannya `ai/client.js`. Dua-duanya diikat uji (`tests/quotes.test.mjs`).
+  `kripto.js`, dan satu-satunya kode jaringannya `ai/client.js`. Titik masuknya diikat `tests/quotes.test.mjs`, daftar alamatnya
+  `tests/klik-rinci.test.mjs`, dan "tidak menghubungi siapa pun" diikat `npm run smoke:saham`.
 - Dua AI, dua kunci: AI klik (`ai/klik.js`, `ui/klik.js`, kunci di browser lewat laci `ui/aiset.js`) dan agen (`tools/agent/`, secret
   GitHub). Perintah, bentuk hasil, dan saringannya satu kode: `ai/laporan.js` dan `domain/pagar.js`. Mengubahnya mengubah keduanya.
 - Harga langsung hanya menimpa angka harga (`ui/live.js`). Zona, skor, dan grafik tetap dari penutupan harian.

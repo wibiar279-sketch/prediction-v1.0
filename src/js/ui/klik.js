@@ -3,20 +3,20 @@
 //  bedanya dengan agen, catatan yang tersimpan, dan rapor ramalannya). Yang bekerja ada di ai/klik.js.
 //  Teks dari AI selalu lewat esc(); wadahnya data-raw supaya kata "saham" di dalamnya tidak ikut diganti di halaman kripto.
 // ====================================================================
-import { dibuang, errBox, jagaIsian, keyBox, modeName, noteHtml, srcKutip, srcLinks, waitBox } from './aibox.js';
+import { HABIS, dibuang, errBox, jagaIsian, keyBox, modeName, noteHtml, srcKutip, srcLinks, waitBox } from './aibox.js';
 import { keyTxt } from './aiset.js';
-import { chip, dayStr, share, tile, wibDay, wibTime } from './eqfmt.js';
+import { chip, dayStr, mingguIni, share, tile, wibDay, wibTime } from './eqfmt.js';
 import { reportBody } from './research.js';
 import { aiBud, aiBudSync, aiEstNote, aiEstShort, aiEstTxt, aiLeft, usdS } from '../ai/budget.js';
 import { KL, klikBasi, klikHapus, klikHapusSemua, klikId, klikRapikan, klikRiset, klikTanya } from '../ai/klik.js';
-import { aiBusy } from '../ai/status.js';
+import { aiBusy, ditolakKunci } from '../ai/status.js';
 import { APP_VER, CFG } from '../config.js';
 import { on } from '../core/bus.js';
 import { $, esc, setHtml, setText } from '../core/dom.js';
 import { nf } from '../core/numfmt.js';
 import { S } from '../core/state.js';
 import { fin, str } from '../core/util.js';
-import { AG, scoreSummary, takBisaDinilai } from '../domain/agentlog.js';
+import { AG, nasibRamalan, scoreSummary } from '../domain/agentlog.js';
 
 // H.ctx() → { m, st, grade, extra, K } untuk kode yang sedang dibuka; H.buka(id) membuka tab AI klik sebuah kode (false bila kodenya tidak ada lagi);
 //  H.gambar() menggambar bagian bawah; H.pasar() → id pasar yang ada di halaman ini.
@@ -25,7 +25,9 @@ const draf = {}, jam = (ts) => { if (!fin(ts)) return 'waktu tidak tercatat'; co
 const tombol = (id, txt, kind, off) => `<button type="button" id="${id}" class="btn ai-main"${off ? ' disabled' : ''} title="${esc(aiEstTxt(kind))}">✦ ${txt} <span class="cost">• ${esc(aiEstShort(kind))}</span></button>`;
 const ALASAN = 'tanpa sumber, tanpa tanggal, anjuran, target harga, hal pribadi, tuduhan tanpa sumber resmi, atau melebihi jumlah yang ditampilkan';
 const biaya = (x) => (fin(x) && x > 0 ? ` • biaya ±${usdS(x)}` : '');
-const hapusBtn = (r, mati) => `<div class="row wrapf mt12"><button type="button" id="klik-hapus" class="btn"${mati ? ' disabled' : ''}>${r.report || r.note || r.lama ? (r.q ? 'Hapus catatan dan tanya jawab ini' : 'Hapus catatan ini') : 'Hapus tanya jawab ini'}</button><span class="small mute">Hanya tersimpan di browser ini, tidak terlihat orang lain.${r.report && !r.basi ? ' Ramalannya tetap dinilai sesudah catatannya dihapus.' : ''}</span></div>`;
+const tercatat = (r) => !r.basi && !r.tak && ['m13', 'm52'].some((k) => fin((r.report.peluang || {})[k]));
+const TAK = { penuh: 'Angka ini tidak dicatat dan tidak akan dinilai: penyimpanan browser penuh saat riset ini selesai.', awal: 'Angka ini tidak dicatat: harga titik awalnya tidak tersedia di data.' };
+const hapusBtn = (r, mati) => `<div class="row wrapf mt12"><button type="button" id="klik-hapus" class="btn"${mati ? ' disabled' : ''}>${r.report || r.note || r.lama ? (r.q ? 'Hapus catatan dan tanya jawab ini' : 'Hapus catatan ini') : 'Hapus tanya jawab ini'}</button><span class="small mute">Hanya tersimpan di browser ini, tidak terlihat orang lain.${r.report && tercatat(r) ? ' Ramalannya tetap dinilai sesudah catatannya dihapus.' : ''}</span></div>`;
 
 // ---------- tab "AI klik" ----------
 // Satu laporan jadi. `r` = catatan sekarang, atau laporan sebelum "Riset ulang" yang gagal.
@@ -33,7 +35,7 @@ function laporan(c, r) {
     const umur = Math.floor((Date.now() - r.ts) / 864e5);
     return `${umur > CFG.KLIK.STALE ? `<div class="flag a mt12">Catatan ini sudah ${nf(umur)} hari. Berita dan rumor di bawah mungkin sudah basi.</div>` : ''}
         <p class="small mute mt12">${esc(jam(r.ts))} • ${esc(r.model || 'model tidak tercatat')} • ${nf(r.searched)} pencarian web${biaya(r.usd)}.${r.jeda ? ' Pencariannya belum selesai saat dihentikan: catatannya bisa kurang lengkap.' : ''}${dibuang(r.dibuang + r.buangCatatan, ALASAN)} Model bisa salah membaca sumbernya: buka tautannya sebelum percaya.</p>
-        ${reportBody(r.report, { siapa: 'AI', self: !!c.st.self, bn: c.m.bench.name, K: c.K, menilai: r.basi ? `Angka ini tidak dicatat: saat riset ini dibuat, data harganya sudah ${nf(r.basi)} hari.` : 'Angka ini dicatat di browser ini dan nanti dinilai kode terhadap harga yang benar-benar terjadi; rapornya ada di <a href="#sec-klik">bagian AI klik</a>.' })}
+        ${reportBody(r.report, { siapa: 'AI', self: !!c.st.self, bn: c.m.bench.name, K: c.K, menilai: r.basi ? `Angka ini tidak dicatat: saat riset ini dibuat, data harganya sudah ${nf(r.basi)} hari.` : r.tak ? TAK[r.tak] : 'Angka ini dicatat di browser ini dan nanti dinilai kode terhadap harga yang benar-benar terjadi; rapornya ada di <a href="#sec-klik">bagian AI klik</a>.' })}
         ${r.note ? `<details class="mt12"><summary>Catatan asli sebelum disalin ke isian, dan semua sumbernya</summary><div class="mt8">${noteHtml(r.note, r.sources)}</div>${r.sources.length ? `<p class="small mute mt8">Sumber (${nf(r.nCited)} pertama dikutip di catatan, sisanya hanya muncul di pencarian): ${srcLinks(r.sources, 40)}</p>` : ''}</details>` : ''}`;
 }
 function isi(c) {
@@ -46,17 +48,17 @@ function isi(c) {
     else if (!S.key) h += keyBox('ai-key6');
     else h += `<div class="row wrapf mt12">${tombol('klik-go', r.report || r.note ? 'Riset ulang ' + code : 'Riset ' + code + ' sekarang', 'klik', off)}<span class="small mute">${esc(aiEstNote('klik'))} • mode ${esc(modeName())} • sisa batas bulan ini ${usdS(aiLeft())} • <button type="button" class="taut" data-set-open>atur</button></span></div>
         ${basi ? `<div class="flag a mt8">Data harga ${code} sudah ${nf(basi)} hari. Risetnya tetap bisa, tetapi ramalannya tidak dicatat karena titik awalnya sudah basi.</div>` : ''}
-        <details class="mt8 small mute"><summary>Apa yang terjadi saat tombol ini ditekan</summary><p class="mt4">(1) AI mencari di web, paling banyak ${CFG.KLIK.USES} pencarian, lalu menulis catatan; catatannya langsung disimpan. (2) ${S.noFmt ? 'Model yang sama' : 'Model termurah'} menyalinnya menjadi isian. Kode lalu membuang butir tanpa sumber; berita, orang, transaksi, dan rumor tanpa tanggal; serta anjuran, target harga, dan hal pribadi (saringan pola, jadi bisa meleset). Alamat sumber diambil kode dari hasil pencarian, bukan dari tulisan AI. Yang dikirim: angka ${unit} ini dan pertanyaan Anda, tidak ada data tentang Anda. Zona, skor, dan grafik tidak berubah.</p></details>`;
+        <details class="mt8 small mute"><summary>Apa yang terjadi saat tombol ini ditekan</summary><p class="mt4">(1) AI mencari di web, paling banyak ${CFG.KLIK.USES} pencarian, lalu menulis catatan; catatannya langsung disimpan. (2) ${S.noFmt ? 'Model yang sama' : 'Model termurah'} menyalinnya menjadi isian. Kode lalu membuang butir tanpa sumber; berita, orang, transaksi, dan rumor tanpa tanggal; serta anjuran, target harga, hal pribadi, dan tuduhan tanpa sumber resmi (saringan pola kalimat, bukan pemahaman: yang disusun halus masih sering lolos, jadi baca dengan kritis). Alamat sumber diambil kode dari hasil pencarian, bukan dari tulisan AI. Yang dikirim: angka ${unit} ini dan pertanyaan Anda, tidak ada data tentang Anda. Zona, skor, dan grafik tidak berubah.</p></details>`;
+    const kb = KL.kabar; if (kb && kb.id !== id) h += `<div class="flag ${kb.gagal ? 'a' : 'k'} mt12">AI untuk ${esc(kb.id.split(':')[1])} ${kb.gagal ? 'gagal; sebab dan biayanya ada di sana.' : 'sudah selesai.'} <button type="button" class="btn" data-klik-buka="${esc(kb.id)}">Buka ${esc(kb.id.split(':')[1])}</button></div>`;
     h += errBox(r.err);
     if (KL.belum.has(id)) h += '<div class="flag a">Browser menolak menyimpan catatan ini (penyimpanannya penuh atau dimatikan). Catatan di bawah hilang saat tab ini ditutup.</div>';
-    if (KL.logGagal === id) h += '<div class="flag a">Ramalan dari riset ini tidak tersimpan karena penyimpanan browser penuh, jadi tidak akan dinilai.</div>';
     if (r.note && !r.report && !kerja) h += `<div class="soft mt12"><p class="b">Catatan riset tersimpan, belum dirapikan${r.cut ? ' (terpotong)' : ''}</p><p class="small ink2 mt4">Ini tulisan AI dari langkah 1, sesudah disaring. Angka kecil berwarna biru = sumber yang dikutipnya. Merapikan tidak mencari ulang di web.${r.jeda ? ' Pencariannya belum selesai saat dihentikan.' : ''}${dibuang(r.buangCatatan)}</p>${S.key && r.sources.length ? `<div class="row wrapf mt8">${tombol('klik-rapi', 'Rapikan lagi', 'rapi', off)}</div>` : ''}</div><div class="mt8">${noteHtml(r.note, r.sources)}</div>`;
     if (r.report) h += laporan(c, r);
     else if (r.lama && !kerja) h += `<div class="flag k mt12"><b>Laporan sebelumnya, ${esc(jam(r.lama.ts))}.</b> Disimpan sampai laporan yang baru jadi.</div>${laporan(c, r.lama)}`;
     if (r.report || r.note || r.q || r.lama) h += hapusBtn(r, kerja);
     h += `<hr class="hr"><h3>Tanya apa saja tentang ${code}</h3><label class="mt4"><span class="sr">Pertanyaan, paling banyak 500 huruf</span><input id="klik-q" type="text" maxlength="500" placeholder="${c.K ? 'mis. Apa saingan terberatnya dan kenapa?' : 'mis. Kenapa labanya turun tahun lalu?'}" value="${esc(draf[id] || '')}"></label>
-        ${kerja && S.busy.klikQ ? waitBox() : `<div class="row wrapf mt8">${tombol('klik-tanya', 'Tanya', 'tanya', off)}<span class="small mute">${S.key ? `paling banyak 500 huruf dan ${CFG.KLIK.ASK} pencarian web${r.q ? '; jawaban di bawah akan diganti' : ''}` : 'pasang kunci dulu di kotak di atas'}</span></div>`}${errBox(r.qErr)}`;
-    if (r.q) h += `<div class="soft mt12"><p class="small mute">Pertanyaan: ${esc(r.q.q)}</p><div class="mt4">${r.q.teks.trim() ? noteHtml(r.q.teks, r.q.sources) : '<p>Seluruh jawabannya dibuang saringan isi. Pertanyaan tentang harus beli, jual, atau tahan memang tidak dijawab halaman ini.</p>'}</div><p class="small mute mt8">${esc(jam(r.q.ts))} • ${esc(r.q.model)}${biaya(r.q.usd)}${r.q.cut ? ' • jawaban terpotong' : ''}.${dibuang(r.q.dibuang)} Bisa keliru.${r.q.teks.trim() ? srcKutip(r.q.teks, r.q.sources, r.q) : ''}</p></div>`;
+        ${kerja && S.busy.klikQ ? waitBox() : `<div class="row wrapf mt8">${tombol('klik-tanya', 'Tanya', 'tanya', off)}<span class="small mute">${S.key ? `paling banyak 500 huruf dan ${CFG.KLIK.ASK} pencarian web${r.q ? '; jawaban di bawah akan diganti' : ''}` : 'pasang kunci dulu di kotak di atas'}</span></div>`}<p class="small warn" id="klik-q-n"></p>${errBox(r.qErr)}`;
+    if (r.q) h += `<div class="soft mt12"><p class="small mute">Pertanyaan: ${esc(r.q.q)}</p><div class="mt4">${r.q.teks.trim() ? noteHtml(r.q.teks, r.q.sources) : HABIS}</div><p class="small mute mt8">${esc(jam(r.q.ts))} • ${esc(r.q.model)}${biaya(r.q.usd)}${r.q.cut ? ' • jawaban terpotong' : ''}.${dibuang(r.q.dibuang)} Bisa keliru.${r.q.teks.trim() ? srcKutip(r.q.teks, r.q.sources, r.q) : ''}</p></div>`;
     return h;
 }
 // Catatan yang isinya rusak tidak boleh mematikan halaman: yang tampil sebabnya dan tombol untuk membuangnya.
@@ -69,32 +71,22 @@ function terjawab(id, awal = false) {
     dijawab[id] = ts;
 }
 // aria-live="off": rincian di sekelilingnya aria-live, dan hitungan detik di penanda tunggu tidak perlu dibacakan. Awal dan akhirnya diumumkan lewat #live.
-export const klikBlock = () => { const c = H.ctx(); if (c) terjawab(klikId(c.m.market, c.st.code), true); return `<div id="klik" data-raw aria-live="off">${c ? aman(() => isi(c), klikId(c.m.market, c.st.code)) : ''}</div>`; };
+export const klikBlock = () => { const c = H.ctx(), id = c ? klikId(c.m.market, c.st.code) : ''; if (c) terjawab(id, true); if (KL.kabar && KL.kabar.id === id) KL.kabar = null; return `<div id="klik" data-raw aria-live="off">${c ? aman(() => isi(c), klikId(c.m.market, c.st.code)) : ''}</div>`; };
 function gambarTab() {
     const c = H.ctx(); if (!c || !$('klik')) return;
-    const id = klikId(c.m.market, c.st.code); terjawab(id); jagaIsian('klik', id, () => setHtml('klik', aman(() => isi(c), id)));
+    const id = klikId(c.m.market, c.st.code); if (KL.kabar && KL.kabar.id === id) KL.kabar = null; terjawab(id); jagaIsian('klik', id, () => setHtml('klik', aman(() => isi(c), id)));
 }
 
 // ---------- bagian "AI klik" di bawah halaman ----------
-// Ramalan yang belum dinilai, menurut sebabnya. Minggu yang sudah penuh dihitung dari tanggal hari ini.
-function nasib(log, D) {
-    const kini = Math.floor(((Date.now() + 7 * 36e5) / 864e5 + 3) / 7), out = { hilang: 0, lompat: 0, pasar: {} };
-    log.filter((e) => e.y == null).forEach((e) => {
-        const st = e.market === D.market ? D.stocks.find((s) => s.code === e.code) : null;
-        if (e.market === D.market && !st) out.hilang++; else if (st && takBisaDinilai(e, st)) out.lompat++;
-        else if (e.market !== D.market && e.w + e.h < kini) out.pasar[e.market] = (out.pasar[e.market] || 0) + 1;
-    });
-    return out;
-}
 export const klikSection = (...x) => aman(() => bagianKlik(...x), '');
 // list = [{ market, short }] pasar di berkas ini
 function bagianKlik(D, K, list) {
     aiBudSync();
     const pasar = list.map((m) => m.market), pendek = (m) => (list.find((x) => x.market === m) || {}).short || m, ada = (k) => { const [m, c] = k.split(':'); return m !== D.market || D.stocks.some((s) => s.code === c); };
     const unit = K ? 'koin' : 'saham', punya = Object.keys(KL.items).filter((k) => pasar.includes(k.split(':')[0]) && ['report', 'note', 'q', 'lama'].some((f) => KL.items[k][f])).sort((a, b) => KL.items[b].ts - KL.items[a].ts);
-    const log = KL.log.filter((e) => pasar.includes(e.market)), sum = scoreSummary(log), cap = S.cfg.cap >= 0 ? S.cfg.cap : CFG.BUDGET_USD, ns = nasib(log, D), buntu = ns.hilang + ns.lompat;
-    const tunggu = [buntu ? `${nf(buntu)} tidak bisa dinilai (${[ns.hilang ? 'kodenya keluar dari daftar' : '', ns.lompat ? 'harganya melompat tanpa sebab yang pasti' : ''].filter(Boolean).join('; ')})` : '', ...Object.entries(ns.pasar).map(([m, n]) => `${nf(n)} sudah jatuh tempo: buka pasar ${pendek(m)}`)].filter(Boolean);
-    const baris = [['Yang memanggil', 'Anda, dengan menekan tombol ✦', 'jadwal di GitHub Actions'], ['Kunci API', '<b>dipasang di halaman ini</b>, tinggal di browser Anda', 'secret di GitHub, tidak pernah ada di halaman'], [`Untuk ${unit} mana`, 'semua di halaman ini, satu per klik', 'beberapa sekali jalan, dipilih kode'], ['Saat halaman ditutup', 'berhenti; panggilan yang sedang berjalan bisa tetap ditagih dan tidak tercatat di sini', 'tetap jalan'], ['Hasilnya terlihat oleh', 'Anda saja, di browser ini', 'semua pembuka halaman'], ['Yang membayar', `akun Anthropic Anda; halaman tidak memulai panggilan baru sesudah hitungannya US$${nf(cap, 2)} sebulan, dan panggilan terakhir bisa melewatinya`, 'akun pemilik repositori']];
+    const log = KL.log.filter((e) => pasar.includes(e.market)), sum = scoreSummary(log), cap = S.cfg.cap >= 0 ? S.cfg.cap : CFG.BUDGET_USD, ns = nasibRamalan(log, D, mingguIni());
+    const tunggu = [ns.buntu ? `${nf(ns.buntu)} tidak bisa dinilai (${ns.sebab})` : '', ...Object.entries(ns.pasar).map(([m, n]) => `${nf(n)} sudah jatuh tempo: buka pasar ${pendek(m)}`)].filter(Boolean);
+    const baris = [['Yang memanggil', 'Anda, dengan menekan tombol ✦', 'jadwal di GitHub Actions'], ['Kunci API', '<b>dipasang di halaman ini</b>, tinggal di browser Anda', 'secret di GitHub, tidak pernah ada di halaman'], [`Untuk ${unit} mana`, 'semua di halaman ini, satu per klik', 'beberapa sekali jalan, dipilih kode'], ['Saat halaman ditutup', 'berhenti; panggilan yang sedang berjalan bisa tetap ditagih dan tidak tercatat di sini', 'tetap jalan'], ['Hasilnya terlihat oleh', 'Anda saja, di browser ini', 'semua pembuka halaman'], ['Yang membayar', `akun Anthropic Anda; halaman tidak memulai riset atau pertanyaan baru sesudah hitungannya US$${nf(cap, 2)} sebulan, dan yang terakhir bisa melewatinya`, 'akun pemilik repositori']];
     const brier = !sum.n ? 'belum ada' : `patokan: 0,25 = selalu menjawab 50%; ${nf(sum.naif, 3)} = selalu menjawab angka dasarnya (${share(sum.rate)} terjadi)${sum.n < AG.MIN_N ? '' : sum.verdict === 'lebih-baik' ? ' • lebih baik daripada keduanya' : ' • belum lebih baik daripada keduanya'} • arah benar ${sum.hit == null ? '–' : share(sum.hit)}`;
     return `<h2><span class="hico bg-ai" aria-hidden="true">✦</span> AI klik: riset yang Anda panggil sendiri</h2>
         <p class="sub">Halaman ini punya dua AI yang isinya setara tetapi jalurnya terpisah, termasuk kuncinya.</p>
@@ -103,10 +95,10 @@ function bagianKlik(D, K, list) {
             <div style="overflow-x:auto"><table class="plain-table small"><thead><tr><th></th><th>✦ AI klik</th><th>Agen terjadwal</th></tr></thead><tbody>${baris.map((b) => `<tr><th scope="row">${b[0]}</th><td>${b[1]}</td><td>${b[2]}</td></tr>`).join('')}</tbody></table></div>
         </div>
         ${pesan ? `<div class="flag a mt12">${esc(pesan)}</div>` : ''}
-        ${punya.length ? `<h3 class="mt16">Catatan AI klik untuk halaman ini (${nf(punya.length)})</h3><p class="sub">Tersimpan di browser ini saja. Paling banyak ${CFG.KLIK.MAX} catatan untuk semua halaman i2; yang paling lama dilepas lebih dulu.${KL.buang ? ` Sejak halaman ini dibuka ${nf(KL.buang)} catatan lama dilepas.` : ''} Menghapus data browser menghapus semuanya, jadi unduh yang penting.</p>
+        ${punya.length ? `<h3 class="mt16">Catatan AI klik untuk halaman ini (${nf(punya.length)})</h3><p class="sub">Tersimpan di browser ini saja. Paling banyak ${CFG.KLIK.MAX} catatan untuk semua halaman i2; yang paling lama dilepas lebih dulu.${KL.buang ? ` Sejak halaman ini dibuka ${nf(KL.buang)} catatan lama dilepas (${esc([...new Set(KL.lepas)].slice(-8).join(', '))}).` : ''} Menghapus data browser menghapus semuanya, jadi unduh yang penting.</p>
         <ul class="plain ink2">${punya.map((k) => { const r = KL.items[k], [m, c] = k.split(':'), a = ada(k); return `<li>${a ? `<button type="button" class="symb" data-klik-buka="${esc(k)}">${esc(c)}</button>` : `<b>${esc(c)}</b>`} ${list.length > 1 ? `<span class="chip wait">${esc(pendek(m))}</span> ` : ''}<span class="mute">${esc(jam(r.ts))}</span> ${r.report ? '' : r.note || r.lama ? chip('wrn', 'belum dirapikan') : chip('wait', 'tanya jawab')} <span data-raw>${esc(str((r.report && r.report.ringkas) || (r.q && r.q.q) || '', 180))}</span>${a ? '' : ` <span class="warn">sudah tidak ada di daftar.</span> <button type="button" class="btn" data-klik-hapus="${esc(k)}">Hapus</button>`}</li>`; }).join('')}</ul>` : ''}
-        ${log.length ? `<h3 class="mt16">Rapor ramalan AI klik Anda</h3><p class="sub">Dinilai kode dari harga 13 dan 52 minggu kemudian, saat halaman pasarnya dibuka. Titik awalnya harga penutupan yang dibaca saat tombol ditekan. Terpisah dari rapor agen.</p>
-        <div class="tiles t3 mt8">${tile('Menunggu', nf(sum.open), tunggu.length ? esc(tunggu.join(' • ')) : 'belum jatuh tempo')}${tile('Sudah dinilai', nf(sum.n), sum.n < AG.MIN_N ? `butuh ${AG.MIN_N} sebelum berarti` : `dari ${nf(sum.codes)} kode; yang berdekatan saling terkait, jadi buktinya lebih sedikit daripada jumlahnya`)}${tile('Skor Brier', sum.n ? nf(sum.brier, 3) : '–', brier)}</div>` : ''}
+        ${log.length ? `<h3 class="mt16">Rapor ramalan AI klik Anda</h3><p class="sub">Dinilai kode dari penutupan akhir minggu ke-13 dan ke-52, saat halaman pasarnya dibuka sesudah minggu itu lewat. Titik awalnya harga penutupan yang dibaca saat tombol ditekan. Terpisah dari rapor agen.</p>
+        <div class="tiles t3 mt8">${tile('Menunggu', nf(sum.open - ns.buntu), tunggu.length ? esc(tunggu.join(' • ')) : 'belum jatuh tempo')}${tile('Sudah dinilai', nf(sum.n), sum.n < AG.MIN_N ? `butuh ${AG.MIN_N} sebelum berarti` : `dari ${nf(sum.codes)} kode; yang berdekatan saling terkait, jadi buktinya lebih sedikit daripada jumlahnya`)}${tile('Skor Brier', sum.n ? nf(sum.brier, 3) : '–', brier)}</div>` : ''}
         ${punya.length || log.length ? `<div class="row wrapf mt12"><button type="button" class="btn" id="klik-unduh">Unduh catatan halaman ini (JSON)</button><button type="button" class="btn" data-klik-kosong${S.busy.klik ? ' disabled' : ''}>Hapus semua catatan dan ramalan ${K ? 'kripto' : 'saham'}</button></div>` : ''}`;
 }
 
@@ -124,6 +116,7 @@ const yakin = (b, f) => { if (b.dataset.yakin) { if (Date.now() - Number(b.datas
 export function wireKlik(h) {
     H = Object.assign(H, h);
     on('kunci:baru', () => { Object.values(KL.items).forEach((r) => { r.err = null; r.qErr = null; }); });
+    on('kunci:sah', () => { Object.values(KL.items).forEach((r) => { if (ditolakKunci(r.err)) r.err = null; if (ditolakKunci(r.qErr)) r.qErr = null; }); });
     on('render:klik', () => { gambarTab(); H.gambar(); });
     document.addEventListener('input', (e) => { if (e.target && e.target.id === 'klik-q') { const c = H.ctx(); if (c) draf[klikId(c.m.market, c.st.code)] = e.target.value.slice(0, 500); } });
     document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target && e.target.id === 'klik-q') { e.preventDefault(); const b = $('klik-tanya'); if (b && !b.disabled) b.click(); } });

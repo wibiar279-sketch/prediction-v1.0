@@ -20,15 +20,28 @@ export function awalRamalan(st, bench, day) {
     return { w, ...(fin(rs) && fin(rb) ? { rs: +rs.toPrecision(7), rb: +rb.toPrecision(7) } : {}) };
 }
 // Seri yang bertanda "lompat" dan melompat di dalam rentang ramalannya: selisihnya bisa galat data, jadi ramalannya tidak bisa dinilai.
-const melompat = (st, dari, sampai, kripto) => { const [up, dn] = JUMP[kripto ? 'kripto' : 'saham']; if (!(st.flags || []).some((f) => /^lompat/.test(f))) return false; for (let w = dari + 1; w <= sampai; w++) { const x = at(st, w) / at(st, w - 1); if (x > up || x < dn) return true; } return false; };
+const melompat = (st, dari, sampai, kripto) => { const [up, dn] = JUMP[kripto ? 'kripto' : 'saham']; if (!(st.flags || []).some((f) => /^lompat/.test(f))) return false; for (let w = dari + 1; w <= sampai; w++) { const a = at(st, w - 1), b = at(st, w); if (a > 0 && b > 0 && (b / a > up || b / a < dn)) return true; } return false; };
 export const takBisaDinilai = (e, st) => melompat(st, e.w - (fin(e.rs) ? 1 : 0), e.w + e.h, e.market === 'kripto');
+// Ramalan yang belum dinilai, menurut sebabnya. D = data pasar yang sedang terbuka; kini = nomor minggu hari ini. hilang = kodenya keluar dari daftar;
+//  lompat = harganya melompat tanpa sebab yang pasti; pasar = sudah jatuh tempo di pasar yang belum dibuka.
+export function nasibRamalan(log, D, kini) {
+    const out = { hilang: 0, lompat: 0, pasar: {} };
+    log.filter((e) => e.y == null).forEach((e) => {
+        const st = e.market === D.market ? D.stocks.find((s) => s.code === e.code) : null;
+        if (e.market === D.market && !st) out.hilang++; else if (st && takBisaDinilai(e, st)) out.lompat++;
+        else if (e.market !== D.market && e.w + e.h < kini) out.pasar[e.market] = (out.pasar[e.market] || 0) + 1;
+    });
+    out.buntu = out.hilang + out.lompat; out.sebab = [out.hilang ? 'kodenya keluar dari daftar' : '', out.lompat ? 'harganya melompat tanpa sebab yang pasti' : ''].filter(Boolean).join('; ');
+    return out;
+}
 // Menilai ramalan yang sudah jatuh tempo. series(market, code) → { st, bench } atau null. Mengembalikan catatan baru dan jumlah yang baru dinilai.
 export function resolveLog(log, series) {
     let done = 0;
     const out = (Array.isArray(log) ? log : []).map((e) => {
         if (!e || e.y != null) return e;
         const q = series(e.market, e.code); if (!q || !q.st) return e;
-        const end = e.w + e.h; if (at(q.st, end) == null || at(q.st, e.w) == null) return e;
+        // Dinilai dari penutupan AKHIR minggu ke-h: selama minggu itu belum lewat, harganya masih berubah tiap hari dan hasilnya bergantung hari dibukanya.
+        const end = e.w + e.h; if (lastW(q.st) <= end || at(q.st, end) == null || at(q.st, e.w) == null) return e;
         if (takBisaDinilai(e, q.st)) return e;
         const dari = (s, r) => { const a = at(s, e.w - 1), b = at(s, end); return a > 0 && b > 0 ? b / (a * r) - 1 : null; };
         let x = null;

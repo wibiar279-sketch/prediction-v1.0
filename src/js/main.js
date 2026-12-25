@@ -1,12 +1,13 @@
 import { aiMakro } from './ai/macro.js';
 import { aiCandidates, aiComment, aiFree, aiResearch, aiTidy } from './ai/research.js';
+import { ditolakKunci } from './ai/status.js';
 import { APP_VER, CFG, TAB_KEYS, THEMES } from './config.js';
 import { THESIS0 } from './content/coins.js';
 import { on } from './core/bus.js';
 import { $, setText } from './core/dom.js';
 import { S, coinOf, dataOf, fxRate } from './core/state.js';
 import { LS, lsSet } from './core/storage.js';
-import { clamp, low, numOr, str } from './core/util.js';
+import { clamp, low, miripKunciClaude, numOr, str } from './core/util.js';
 import { loadGh, loadTreasury } from './data/fundamentals.js';
 import { loadAll } from './data/load.js';
 import { loadDepth } from './data/macro.js';
@@ -43,7 +44,7 @@ $('det').addEventListener('change', (e) => {
     const id = e.target && e.target.id, sym = S.sel, m = Object.assign({}, S.man[sym]);
     if (id === 'm-pakd') { if (e.target.value) m.pakd = e.target.value; else delete m.pakd; }
     else if (id === 'm-etf') { if (e.target.value) m.etf = e.target.value === 'ya'; else delete m.etf; }
-    else if (id === 'm-unlock') { const v = numOr(e.target.value); if (v != null && v >= 0 && v <= 100) m.unlock = v; else delete m.unlock; }
+    else if (id === 'm-unlock') { const v = numOr(e.target.value); if (v != null && v >= 0 && v <= 100) m.unlock = v; else { delete m.unlock; e.target.value = ''; } }
     else if (id === 'm-accr') { const v = numOr(e.target.value); if (v != null) m.accr = clamp(Math.round(v), 0, 3); else delete m.accr; }
     else return;
     S.man[sym] = cleanMan(m); lsSet(LS.man, S.man);
@@ -122,7 +123,7 @@ document.addEventListener('click', (e) => {
     if (t.closest('#mulai-tutup')) { S.cfg.seen = true; saveCfg(); renderStart(); refocus('#nav a'); }
 });
 $('data-save').addEventListener('click', () => {
-    const k = $('cg-key').value.trim(), fx = numOr($('fx-man').value), claude = /^sk-/.test(k);
+    const k = $('cg-key').value.trim(), fx = numOr($('fx-man').value), claude = miripKunciClaude(k);
     if (claude) $('cg-key').value = '';
     else if (k && /^[\x21-\x7e]{8,120}$/.test(k)) { S.cgKey = k; lsSet(LS.cgk, k); $('cg-key').value = ''; }
     S.cfg.fx = fx != null && fx > 5000 && fx < 100000 ? fx : null; saveCfg(); renderAll();
@@ -159,6 +160,9 @@ window.addEventListener('scroll', () => { if (!navT) navT = setTimeout(navMark, 
 function wireBus() {
     on('render', renderAll); on('render:soon', renderSoon); on('render:detail', renderDetail); on('render:stat', renderStat);
     on('render:lab', renderLab); on('render:settings', renderSettings); on('render:arus', renderArus); on('render:cand', renderCand);
+    // Galat dari kunci lama tidak lagi berlaku begitu kunci baru dipasang, atau begitu kuncinya terbukti diterima.
+    const lupaGalat = (kena) => { Object.values(S.ai).forEach((a) => ['err', 'komErr', 'qErr'].forEach((k) => { if (a[k] && kena(a[k])) a[k] = null; })); [S.cand, S.makro].forEach((x) => { if (x && x.err && !x.note1 && kena(x.err)) x.err = null; }); };
+    on('kunci:baru', () => lupaGalat(() => true)); on('kunci:sah', () => lupaGalat(ditolakKunci));
 }
 function init() {
     wireBus();

@@ -9,6 +9,7 @@ import { isObj, str } from '../core/util.js';
 export const aiState = () => (!S.key ? 'belum' : S.aiSt === 'tolak' ? 'tolak' : S.aiSt === 'siap' ? 'siap' : 'ada');
 export const aiBusy = () => !!(S.busy.ai || S.busy.kom || S.busy.cand || S.busy.tidy || S.busy.makro || S.busy.klik);
 
+const TOLAK_KUNCI = 'Kunci API ditolak Anthropic';
 // ---------- kegagalan: selalu tiga hal — apa yang terjadi, apakah ada biaya, apa yang bisa dilakukan ----------
 export function aiFail(kind, info) { const e = new Error(kind); e.kind = kind; if (info) Object.assign(e, info); return e; }
 export function aiErr(e, spent) {
@@ -39,7 +40,7 @@ export function aiErr(e, spent) {
     // Bentuk galat ini (429 berkode, atau 400 dengan kalimat "usage limits") diambil dari dokumentasi Anthropic, belum pernah ditemui langsung.
     if (e.code === 'enforced_spend_limit_reached' || (st >= 400 && st < 500 && /usage limits|spend(?:ing)? limit/i.test(m))) return R('Batas belanja akun Anthropic Anda tercapai: ' + str(m, 160), free, 'Naikkan batasnya di Claude Console (bagian Limits), atau tunggu sampai tanggal yang disebut di pesan itu.');
     if (/credit balance|billing/i.test(m) || st === 402) return R('Saldo kredit API di akun Anthropic Anda habis atau belum diisi.', free, 'Isi saldo di Claude Console (bagian Billing), lalu coba lagi.');
-    if (st === 401) return /CORS/i.test(m) ? R('Organisasi pemilik kunci ini tidak mengizinkan panggilan langsung dari browser.', free, 'Pakai kunci dari akun pribadi, atau minta pengelola organisasi mengizinkannya.') : R('Kunci API ditolak Anthropic.', free, 'Salin ulang kuncinya dari Claude Console (API Keys) lalu pasang lagi lewat tombol AI di kanan atas.');
+    if (st === 401) return /CORS/i.test(m) ? R('Organisasi pemilik kunci ini tidak mengizinkan panggilan langsung dari browser.', free, 'Pakai kunci dari akun pribadi, atau minta pengelola organisasi mengizinkannya.') : R(TOLAK_KUNCI + '.', free, 'Salin ulang kuncinya dari Claude Console (API Keys) lalu pasang lagi lewat tombol AI di kanan atas.');
     if (st === 403) return R('Kunci ini tidak diizinkan memakai model atau fitur yang diminta.', free, 'Coba mode lain lewat tombol AI di kanan atas, atau periksa izin kunci di Claude Console.');
     if (st === 404) return R('Model "' + model + '" tidak dikenal oleh kunci ini.', free, 'Pilih mode lain (Teliti atau Hemat) lewat tombol AI di kanan atas.');
     if (st === 413) return R('Permintaan terlalu besar untuk diterima API.', free, 'Ini kesalahan halaman, bukan kesalahan Anda. Coba kode lain dan laporkan pesan ini.');
@@ -50,6 +51,7 @@ export function aiErr(e, spent) {
     return R('Layanan AI tidak terjangkau dari jaringan atau browser ini.', (paid ? paid + ' ' : '') + 'Permintaan kemungkinan besar tidak sampai, jadi tidak ditagih.', 'Periksa sambungan internet, matikan pemblokir iklan untuk halaman ini, lalu coba lagi.');
 }
 export const aiErrLine = (x) => (isObj(x) ? [x.a, x.u, x.l].filter(Boolean).join(' ') : String(x || ''));
+export const ditolakKunci = (x) => isObj(x) && String(x.a).startsWith(TOLAK_KUNCI);      // galat 401: hilang begitu kuncinya terbukti diterima
 export const okErr = (x) => isObj(x) && typeof x.a === 'string' && typeof x.u === 'string' && typeof x.l === 'string';
 
 // ---------- penanda tunggu: langkah dan lama berjalan, diperbarui tiap detik tanpa menggambar ulang halaman ----------
