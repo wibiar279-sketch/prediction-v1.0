@@ -100,3 +100,55 @@ export function aiSse(text, model = 'claude-haiku-5-5') {
         return route.fulfill({ status: 200, contentType: 'text/event-stream', headers: { 'access-control-allow-origin': '*' }, body });
     };
 }
+
+// ---------- API Claude tiruan untuk AI klik: pencarian web + kutipan (langkah 1), isian berskema (langkah 2), tanya, dan tes kunci ----------
+//  blocks: [['cari'], ['hasil', [{ url, title }]], ['teks', 'isi', [url yang dikutip]]]
+export function sseBody(blocks, { model = 'claude-sonnet-5-5', stop = 'end_turn', cari = 0 } = {}) {
+    const ev = (type, data) => 'event: ' + type + '\ndata: ' + JSON.stringify(Object.assign({ type }, data)) + '\n\n';
+    return ev('message_start', { message: { id: 'msg_tiruan', type: 'message', role: 'assistant', model, content: [], stop_reason: null, usage: { input_tokens: 9000, output_tokens: 1 } } })
+        + blocks.map(([jenis, isi, kutip], i) => {
+            const start = jenis === 'cari' ? { type: 'server_tool_use', id: 'srv_' + i, name: 'web_search', input: {} } : jenis === 'hasil' ? { type: 'web_search_tool_result', tool_use_id: 'srv_' + (i - 1), content: isi.map((x) => ({ type: 'web_search_result', ...x })) } : { type: 'text', text: '' };
+            return ev('content_block_start', { index: i, content_block: start })
+                + (jenis === 'cari' ? ev('content_block_delta', { index: i, delta: { type: 'input_json_delta', partial_json: '{"query":"uji"}' } }) : '')
+                + (jenis === 'teks' ? (kutip || []).map((url) => ev('content_block_delta', { index: i, delta: { type: 'citations_delta', citation: { type: 'web_search_result_location', url, title: 'Judul ' + url, cited_text: 'x' } } })).join('') + (isi.match(/[\s\S]{1,60}/g) || []).map((text) => ev('content_block_delta', { index: i, delta: { type: 'text_delta', text } })).join('') : '')
+                + ev('content_block_stop', { index: i });
+        }).join('')
+        + ev('message_delta', { delta: { stop_reason: stop, stop_sequence: null }, usage: { output_tokens: 1500, server_tool_use: { web_search_requests: cari } } }) + ev('message_stop', {});
+}
+const U = { resmi: 'https://www.idx.co.id/berita/123', media: 'https://contoh-media.test/a', media2: 'https://contoh-media.test/b' };
+export const KLIK_TIRUAN = {
+    url: U,
+    // Catatan ini sengaja memuat yang harus dibuang kode: anjuran, target harga, hal pribadi, butir tanpa sumber, dan nomor sumber karangan.
+    note: (tgl) => [
+        ['cari'], ['hasil', [{ url: U.resmi, title: 'Keterbukaan informasi' }, { url: U.media, title: 'Media A' }, { url: U.media2, title: 'Media B' }]],
+        ['teks', 'RINGKASAN\n'], ['teks', 'Laba kuartal ketiga naik 12% menurut laporan perusahaan.', [U.resmi]], ['teks', ' Sebaiknya beli sekarang sebelum terlambat.\n\nALASAN NAIK\n- '],
+        ['teks', 'Kontrak baru menambah pendapatan sampai 2030.', [U.media]], ['teks', '\n- Alasan karangan tanpa sumber.\n\nALASAN TURUN\n- '], ['teks', 'Utang jatuh tempo besar tahun depan.', [U.media2]],
+        ['teks', '\n\nBERITA\n- '], ['teks', tgl + ' | Media A | positif | Kontrak baru diumumkan | Perusahaan menandatangani kontrak lima tahun.', [U.media]],
+        ['teks', '\n\nORANG\n- '], ['teks', tgl + ' | Budi Contoh | direktur utama | fakta | Diangkat menjadi direktur utama lewat rapat pemegang saham.', [U.resmi]], ['teks', '\n- '], ['teks', tgl + ' | Budi Contoh | direktur utama | rumor | Dikabarkan bercerai dari istrinya.', [U.media]],
+        ['teks', '\n\nTRANSAKSI ORANG DALAM\n- '], ['teks', tgl + ' | Budi Contoh | direktur utama | beli | 100.000 lembar pada harga Rp1.000.', [U.resmi]],
+        ['teks', '\n\nPEMILIK\n- tidak ada\n\nARUS DANA\n- tidak ada\n\nRUMOR\n- '], ['teks', tgl + ' | belum-terkonfirmasi | Dikabarkan akan mengakuisisi pesaingnya, menurut Media B.', [U.media2]],
+        ['teks', '\n\nSKENARIO\nTurun 30%: laba melemah.\nDasar 50%: tumbuh pelan.\nNaik 20%: kontrak bertambah.\n\nPELUANG\n13 minggu: 52%\n52 minggu: 57%\nKeyakinan: rendah\n\nTIDAK DITEMUKAN\n- Transaksi pemegang saham pengendali.'],
+    ],
+    json: (tgl) => ({
+        ringkas: 'Laba kuartal ketiga naik 12% menurut laporan perusahaan.', alasan_naik: [{ isi: 'Kontrak baru menambah pendapatan sampai 2030.', nomor: [2] }, { isi: 'Alasan karangan tanpa sumber.', nomor: [] }], alasan_turun: [{ isi: 'Utang jatuh tempo besar tahun depan.', nomor: [3] }],
+        berita: [{ judul: 'Kontrak baru diumumkan', tanggal: tgl, nomor: [2], sumber: 'Media A', dampak: 'positif', isi: 'Perusahaan menandatangani kontrak lima tahun.' }, { judul: 'Berita bernomor karangan', tanggal: tgl, nomor: [99], sumber: 'Media X', dampak: 'positif', isi: 'Nomor 99 tidak ada di daftar.' }],
+        orang: [{ nama: 'Budi Contoh', peran: 'direktur utama', jenis: 'fakta', tanggal: tgl, nomor: [1], isi: 'Diangkat menjadi direktur utama lewat rapat pemegang saham.' }],
+        transaksi_orang_dalam: [{ siapa: 'Budi Contoh', jabatan: 'direktur utama', aksi: 'beli', tanggal: tgl, nomor: [1], isi: '100.000 lembar pada harga Rp1.000.' }],
+        pemilik: { isi: '', nomor: [] }, arus: { isi: '', nomor: [] }, rumor: [{ isi: 'Dikabarkan akan mengakuisisi pesaingnya, menurut Media B.', status: 'belum-terkonfirmasi', tanggal: tgl, nomor: [3] }],
+        skenario: [{ nama: 'turun', peluang: 0.3, isi: 'Laba melemah.' }, { nama: 'dasar', peluang: 0.5, isi: 'Tumbuh pelan.' }, { nama: 'naik', peluang: 0.2, isi: 'Kontrak bertambah.' }], peluang_unggul: { m13: 0.52, m52: 0.57 }, keyakinan: 'rendah', yang_tidak_ditemukan: 'Transaksi pemegang saham pengendali.',
+    }),
+    tanya: () => [['cari'], ['hasil', [{ url: U.media, title: 'Media A' }]], ['teks', 'Fakta\n'], ['teks', 'Pesaing terbesarnya adalah perusahaan Contoh.', [U.media]], ['teks', ' Sebaiknya beli sekarang.\n\nAnalisis\nMarginnya lebih tipis.\n\nYang belum pasti\nPangsa pasar tahun ini.']],
+};
+// Jawaban menurut isi permintaan. Dipakai uji unit (fetch tiruan) dan uji asap (rute Playwright).
+export function klikJawab(body, tgl) {
+    if (!body.tools) return sseBody([['teks', JSON.stringify(KLIK_TIRUAN.json(tgl))]], { model: body.model });
+    return /Pertanyaan: /.test(body.messages[0].content) ? sseBody(KLIK_TIRUAN.tanya(), { model: body.model, cari: 1 }) : sseBody(KLIK_TIRUAN.note(tgl), { model: body.model, cari: 1 });
+}
+export const klikRoute = (catat = [], tunda = 0) => async (route) => {
+    const req = route.request(), cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*' };
+    if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
+    catat.push({ url: req.url(), method: req.method(), headers: req.headers(), body: req.postData() });
+    if (req.method() === 'GET') return route.fulfill({ status: 200, headers: cors, json: { id: 'm', display_name: 'Model tiruan', type: 'model' } });
+    if (tunda) await new Promise((r) => setTimeout(r, tunda));
+    return route.fulfill({ status: 200, contentType: 'text/event-stream', headers: cors, body: klikJawab(JSON.parse(req.postData()), new Date().toISOString().slice(0, 10)) });
+};

@@ -1,15 +1,16 @@
-import { okMakro } from '../ai/macro.js';
-import { okKom } from '../ai/research.js';
+import { okMakro, saringMakroLama } from '../ai/macro.js';
+import { okKom, saringLama } from '../ai/research.js';
 import { THEMES } from '../config.js';
-import { $, safeUrl } from '../core/dom.js';
+import { $, keAtas, safeUrl } from '../core/dom.js';
 import { S, coinOf } from '../core/state.js';
 import { LS, lsGet, lsSet } from '../core/storage.js';
-import { fin, isObj, low, pickKeys, str } from '../core/util.js';
+import { fin, isObj, low, miripKunciClaude, pickKeys, str } from '../core/util.js';
 import { TF } from '../data/klines.js';
 import { loadAll } from '../data/load.js';
+import { okFc } from '../domain/scorecard.js';
 import { renderDetail } from './detail.js';
 import { pcSync } from './prochart.js';
-import { renderAll, renderLists, renderSettings } from './sections.js';
+import { renderAll, renderLists } from './sections.js';
 
 // ====================================================================
 // KEADAAN TERSIMPAN DAN INTERAKSI
@@ -31,7 +32,10 @@ function cleanCoin(o) {
     return { sym, name: str(o.name, 30) || sym, cg: /^[a-z0-9-]{1,60}$/.test(String(o.cg || '')) ? String(o.cg) : '', type: ['rantai', 'aplikasi', 'uang'].indexOf(o.type) >= 0 ? o.type : 'aplikasi',
         ll: (Array.isArray(o.ll) ? o.ll : []).map((x) => low(str(x, 40))).filter(Boolean).slice(0, 4), sek: 'koin tambahan', custom: true };
 }
-const okAi = (a) => isObj(a) && (!a.v || (isObj(a.v) && Array.isArray(a.v.fakta) && (a.v.sk === null || Array.isArray(a.v.sk)) && Array.isArray(a.v.analisis) && Array.isArray(a.v.rumor) && Array.isArray(a.v.tak) && Array.isArray(a.v.kill) && Array.isArray(a.v.cek) && isObj(a.v.usul) && Array.isArray(a.v.usul.src)));
+const semua = (xs, f) => Array.isArray(xs) && xs.every(f), teks = (x) => typeof x === 'string';
+const okAi = (a) => isObj(a) && (!a.v || (isObj(a.v) && semua(a.v.fakta, (x) => isObj(x) && teks(x.isi) && (!x.us || semua(x.us, teks))) && (a.v.sk === null || semua(a.v.sk, (x) => isObj(x) && fin(x.p) && ['buruk', 'dasar', 'baik'].includes(x.k))) && semua(a.v.rumor, (x) => isObj(x) && teks(x.isi)) && ['analisis', 'tak', 'kill', 'cek'].every((k) => semua(a.v[k], teks))
+    && isObj(a.v.usul) && semua(a.v.usul.src, teks) && [null, undefined, 0, 1, 2, 3].includes(a.v.usul.accr)));
+const bersihSrc = (xs, n, t = 0) => (Array.isArray(xs) ? xs : []).filter((x) => isObj(x) && safeUrl(x.u)).slice(0, n).map((x) => (t ? { u: x.u, t: str(x.t, t) } : x));
 export function loadState() {
     (Array.isArray(lsGet(LS.custom, [])) ? lsGet(LS.custom, []) : []).slice(0, 30).forEach((o) => { const c = cleanCoin(o); if (c && !coinOf(c.sym)) S.coins.push(c); });
     const syms = S.coins.map((c) => c.sym), man = pickKeys(lsGet(LS.man, {}), syms), th = pickKeys(lsGet(LS.th, {}), syms), ai = pickKeys(lsGet(LS.ai, {}), syms);
@@ -39,16 +43,16 @@ export function loadState() {
         S.ai[s] = ai[s]; if (S.ai[s].kom && !okKom(S.ai[s].kom)) delete S.ai[s].kom;
         ['err', 'komErr', 'qErr'].forEach((k) => { delete S.ai[s][k]; });                       // galat tidak dibawa ke kunjungan berikutnya
         if (typeof S.ai[s].note !== 'string') delete S.ai[s].note; else S.ai[s].note = S.ai[s].note.slice(0, 20000);
-        S.ai[s].sources = (Array.isArray(S.ai[s].sources) ? S.ai[s].sources : []).filter((x) => isObj(x) && safeUrl(x.u)).slice(0, 30).map((x) => ({ u: x.u, t: str(x.t, 120) }));
-        if (isObj(S.ai[s].free)) { if (typeof S.ai[s].free.q !== 'string') delete S.ai[s].free; else S.ai[s].free.sources = (Array.isArray(S.ai[s].free.sources) ? S.ai[s].free.sources : []).filter((x) => isObj(x) && safeUrl(x.u)).slice(0, 20); } else delete S.ai[s].free;
+        S.ai[s].sources = bersihSrc(S.ai[s].sources, 30, 120);
+        S.ai[s].lama = okAi(S.ai[s].lama) && S.ai[s].lama.v && fin(S.ai[s].lama.ts) ? S.ai[s].lama : null; if (S.ai[s].lama) S.ai[s].lama.sources = bersihSrc(S.ai[s].lama.sources, 30, 120);
+        if (isObj(S.ai[s].free)) { if (typeof S.ai[s].free.q !== 'string') delete S.ai[s].free; else S.ai[s].free.sources = bersihSrc(S.ai[s].free.sources, 20); } else delete S.ai[s].free;
+        saringLama(S.ai[s]);
     } });
-    const mk = lsGet(LS.makro, null); if (okMakro(mk)) { S.makro = mk; delete S.makro.err; }
+    const mk = lsGet(LS.makro, null); if (okMakro(mk)) { S.makro = saringMakroLama(mk); delete S.makro.err; }
     const fc = lsGet(LS.fc, []);
-    S.fc = (Array.isArray(fc) ? fc : []).filter((f) => isObj(f) && typeof f.sym === 'string' && fin(f.ts) && fin(f.px) && Array.isArray(f.p) && f.p.length === 3 && f.p.every(fin) && Array.isArray(f.res) && f.res.length === 3).slice(-400);
+    S.fc = (Array.isArray(fc) ? fc : []).filter(okFc).slice(-400);
     const cfg = lsGet(LS.cfg, {});
     if (isObj(cfg)) {
-        if (/^[a-z0-9][a-z0-9.-]{2,60}$/.test(String(cfg.model || ''))) S.cfg.model = cfg.model;
-        if (fin(cfg.cap) && cfg.cap >= 0 && cfg.cap <= 500) S.cfg.cap = cfg.cap;
         if (fin(cfg.fx) && cfg.fx > 5000 && cfg.fx < 100000) S.cfg.fx = cfg.fx;
         if (cfg.cur === 'usd' || cfg.cur === 'idr') S.cfg.cur = cfg.cur;
         if (THEMES.indexOf(cfg.theme) >= 0) S.cfg.theme = cfg.theme;
@@ -61,37 +65,17 @@ export function loadState() {
     }
     const bkt = lsGet(LS.bkt, []);
     S.bkt = (Array.isArray(bkt) ? bkt : []).filter((s) => typeof s === 'string' && coinOf(s) && s !== 'BTC' && s !== 'ETH').slice(0, 15);
-    let k = ''; try { k = sessionStorage.getItem(LS.key) || ''; } catch (e) { k = ''; }
-    S.key = k || String(lsGet(LS.key, '') || '');
     S.cgKey = String(lsGet(LS.cgk, '') || '');
+    // Versi lama sempat menerima kunci Claude yang salah tempel di kotak CoinGecko: tidak dikirim ke CoinGecko, dan dihapus dari simpanan.
+    if (miripKunciClaude(S.cgKey)) { S.cgKey = ''; try { localStorage.removeItem(LS.cgk); } catch (e) { /* tidak tersimpan */ } }
 }
 export const saveCfg = () => lsSet(LS.cfg, S.cfg);
-// Memasang kunci AI (dipakai laci Pengaturan dan isian kunci di tempat AI dipakai). Mengembalikan pesan bila ditolak, '' bila berhasil.
-export function saveKey(k, keep) {
-    k = String(k || '').trim();
-    if (!k) return 'Tempel kuncinya dulu.';
-    if (!/^[\x21-\x7e]{20,300}$/.test(k)) return 'Kunci tidak berbentuk kunci API (20–300 huruf dan angka tanpa spasi).';
-    S.key = k; S.aiSt = ''; S.aiTestRes = null;
-    try { sessionStorage.setItem(LS.key, k); } catch (e) { /* tetap di memori */ }
-    if (keep) lsSet(LS.key, k); else { try { localStorage.removeItem(LS.key); } catch (e) { /* tidak tersimpan */ } }
-    if ($('ai-keep')) $('ai-keep').checked = !!keep;
-    return '';
-}
-// Laci Pengaturan: <dialog> bawaan browser (fokus terkurung, Esc menutup, fokus kembali ke tombol pembukanya).
-export function openSet() {
-    const d = $('set'); if (!d) return;
-    renderSettings();
-    try { if (typeof d.showModal === 'function') { if (!d.open) d.showModal(); } else d.setAttribute('open', ''); } catch (e) { d.setAttribute('open', ''); }
-    const f = $(S.key ? 'set-close' : 'ai-key'); if (f) { try { f.focus(); } catch (e) { /* tidak apa-apa */ } }
-}
-export function closeSet() { const d = $('set'); if (!d) return; try { if (typeof d.close === 'function' && d.open) d.close(); else d.removeAttribute('open'); } catch (e) { d.removeAttribute('open'); } }
 let thT = 0;
 export function saveThSoon() { clearTimeout(thT); thT = setTimeout(() => lsSet(LS.th, S.th), 500); }
-const calm = () => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } };
 export function select(sym) {
     if (!coinOf(sym)) return;
     S.sel = sym; renderLists(); renderDetail(true); pcSync();
-    if (window.innerWidth < 1000) { try { $('det').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' }); } catch (e) { /* peramban lama */ } }
+    if (window.innerWidth < 1000) { keAtas($('det')); }
 }
 // Setelah bagian halaman digambar ulang, kembalikan fokus papan ketik ke kendali yang baru saja dipakai (kalau tidak, pemakai papan ketik kehilangan tempat).
 export function refocus(q) { try { const el = document.querySelector(q); if (el && document.activeElement !== el) el.focus({ preventScroll: true }); } catch (e) { /* tidak apa-apa */ } }

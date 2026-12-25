@@ -24,7 +24,7 @@ import { qaeRun } from './quantum/qae.js';
 import { qaoaRun } from './quantum/qaoa.js';
 import { fanOf } from './risk/portfolio.js';
 import { cleanMan } from './ui/actions.js';
-import { link } from './ui/components.js';
+import { link } from './ui/aibox.js';
 import { timeTicks } from './ui/plot.js';
 
 // ====================================================================

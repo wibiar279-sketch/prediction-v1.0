@@ -13,10 +13,10 @@
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { addForecasts, resolveLog } from '../../src/js/domain/agentlog.js';
+import { addForecasts, awalRamalan, resolveLog } from '../../src/js/domain/agentlog.js';
 import { fundamentals } from '../../src/js/domain/fundamental.js';
 import { regularYield } from '../../src/js/domain/dividend.js';
-import { apiFailure, buildPrompt, cleanReport, costOf, forecastsOf, hasContent, pickTargets, readConfig, research, tidy } from './lib.mjs';
+import { apiFailure, buildPrompt, cleanReport, forecastsOf, gradeTxt, hasContent, pickTargets, readConfig, research, tidy } from './lib.mjs';
 
 const ROOT = path.dirname(path.dirname(path.dirname(fileURLToPath(import.meta.url))));
 const file = (...p) => path.join(ROOT, ...p), json = (...p) => readFile(file(...p), 'utf8').then(JSON.parse, () => null);
@@ -49,25 +49,26 @@ const client = new Anthropic({ maxRetries: 1, timeout: 8 * 60 * 1000 });
 // Alurnya dimatikan GitHub sesudah 45 menit, dan yang belum tersimpan ikut hilang. Karena itu tiap catatan ditulis begitu jadi, dan sesudah
 // LAMA menit tidak ada sasaran baru yang dimulai.
 const LAMA = 20, mulai = Date.now();
-const total = { in: 0, out: 0, search: 0 }, fresh = []; let ok = 0, failed = 0, fatal = null, last = '';
+const total = { in: 0, out: 0, search: 0 }, fresh = [], tambah = (u, usd) => { total.in += u.in; total.out += u.out; total.search += u.search; cost = cost == null || usd == null ? null : cost + usd; }; let cost = 0, ok = 0, failed = 0, fatal = null, last = '';
 for (const t of targets) {
     if (Date.now() - mulai > LAMA * 6e4) { await note(`- Berhenti sesudah ${LAMA} menit; sasaran berikutnya menunggu jadwal besok.`); break; }
     const m = byId.get(t.market), st = m.stocks.find((s) => s.code === t.code), fund = await json('data', 'fund', t.market + '.json');
     let grade = null;
-    try { const f = fund && fund.stocks && fund.stocks[t.code] ? fundamentals(fund.stocks[t.code], st, { scale: m.currency === 'GBX' ? 100 : 1, base: fund.base, fx: fund.fx || {}, lastDay: m.lastDay }, regularYield(st, m.lastDay)) : null; grade = f && f.grade !== 'kurang' ? `${f.grade}, lolos ${f.pass} dari ${f.of}` : null; } catch { grade = null; }
+    try { grade = gradeTxt(fund && fund.stocks && fund.stocks[t.code] ? fundamentals(fund.stocks[t.code], st, { scale: m.currency === 'GBX' ? 100 : 1, base: fund.base, fx: fund.fx || {}, lastDay: m.lastDay }, regularYield(st, m.lastDay)) : null); } catch { grade = null; }
     try {
         const res = await research(client, cfg, buildPrompt(m, st, today, grade));
-        total.in += res.usage.in; total.out += res.usage.out; total.search += res.usage.search;
-        if (res.usage.big) total.big = { in: ((total.big && total.big.in) || 0) + res.usage.big.in, out: ((total.big && total.big.out) || 0) + res.usage.big.out };
+        tambah(res.usage, res.usd);
         if (!res.ok) { failed++; last = `${t.code}: ${res.why}`; await note(`- ${t.market}:${t.code}: tidak tersimpan (${res.why}).`); continue; }
         const { report, dropped } = cleanReport(res.raw, today);
         if (!hasContent(report)) { failed++; last = `${t.code}: tidak ada butir bersumber atau ringkasan yang lolos saringan`; await note(`- ${t.market}:${t.code}: tidak tersimpan (tidak ada butir bersumber atau ringkasan yang lolos saringan; ${dropped} butir dibuang).`); continue; }
-        state[t.market].stocks[t.code] = { day: today, model: res.model, report, ...(dropped ? { dibuang: dropped } : {}) };
-        state[t.market].updatedAt = new Date().toISOString(); state[t.market].model = res.model; fresh.push(...forecastsOf(t.market, st, report)); ok++;
+        const ramalan = forecastsOf(t.market, st, report, awalRamalan(st, m.bench, today)), adaPeluang = Object.values(report.peluang).some(Number.isFinite);
+        state[t.market].stocks[t.code] = { day: today, model: res.model, report, ...(dropped ? { dibuang: dropped } : {}), ...(adaPeluang && !ramalan.length ? { tak: true } : {}) };
+        state[t.market].updatedAt = new Date().toISOString(); state[t.market].model = res.model; fresh.push(...ramalan); ok++;
         await save(file('data', 'agent', t.market + '.json'), state[t.market]);
         if (fresh.length) await save(file('data', 'agent', 'log.json'), addForecasts(log, fresh));
         await note(`- ${t.market}:${t.code}: tersimpan (${report.berita.length} berita, ${report.orang.length} orang, ${report.transaksi.length} transaksi, ${report.rumor.length} rumor; ${dropped} butir dibuang; ${res.usage.search} pencarian).`);
     } catch (e) {
+        if (e && e.pakai) tambah(e.pakai.usage, e.pakai.usd);                    // putaran yang selesai sebelum galat tetap ditagih
         // Kunci, saldo, batas belanja, permintaan ditolak, atau batas laju: berhenti dan simpan yang sudah jadi. Galat sesaat: lanjut ke sasaran berikutnya.
         const f = e instanceof Anthropic.APIError ? apiFailure(e) : { text: 'Galat di kode agen: ' + tidy(e && e.message), stop: true, fatal: true };
         failed++; last = `${t.code}: ${f.text}`; await note(`- ${t.market}:${t.code}: ${f.text}`);
@@ -75,7 +76,6 @@ for (const t of targets) {
         if (f.stop) break;
     }
 }
-const cost = costOf(total, cfg.model);
 await note(`Agen: ${ok} catatan tersimpan, ${failed} gagal, dari ${targets.length} sasaran. Token masuk ${total.in}, keluar ${total.out}, pencarian ${total.search}.${cost == null ? '' : ` Perkiraan biaya menurut harga daftar: US$${cost.toFixed(2)}.`}`);
 const why = fatal ? `${fatal} ${ok} catatan yang sudah jadi tetap disimpan.` : ok ? '' : `Tidak satu pun dari ${targets.length} sasaran tersimpan. Yang terakhir, ${last}`;
 if (why && process.env.GITHUB_OUTPUT) await appendFile(process.env.GITHUB_OUTPUT, `failed=${tidy(why, 600)}\n`);

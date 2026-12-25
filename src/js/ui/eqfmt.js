@@ -14,6 +14,7 @@ let weekLen = 4, lastDay = Infinity;
 export const setWeek = (kripto, last) => { weekLen = kripto ? 6 : 4; lastDay = fin(last) ? last : Infinity; };
 export const wkEnd = (w) => Math.min(weekMonday(w) + weekLen, lastDay);
 export const wkStr = (w) => monStr(wkEnd(w));
+export const mingguIni = () => Math.floor(((Date.now() + 7 * 36e5) / 864e5 + 3) / 7);      // nomor minggu hari ini menurut WIB
 // Saat kejadian (kapan data diambil, kapan agen menulis) selalu ditulis menurut WIB. Memotongnya menurut hari UTC membuat satu pengambilan pukul
 //  01.03 WIB tertulis dengan dua tanggal di halaman yang sama.
 const wib = (iso) => Date.parse(iso) + 7 * 36e5;

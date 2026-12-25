@@ -26,6 +26,7 @@
 {{NAV}}
         <div class="row wrapf alat">
             <span id="stat" class="chip wait" role="status"></span>
+            <button type="button" id="ai-chip" class="chip-btn" aria-haspopup="dialog" title="Kunci API untuk AI klik (bukan untuk agen): pasang, tes, mode, batas belanja">Pasang kunci AI</button>
             <div class="seg" id="cur" role="group" aria-label="Mata uang tampilan" hidden>
                 <button type="button" data-cur="asli" id="cur-asli">USD</button>
                 <button type="button" data-cur="idr" id="cur-idr">IDR</button>
@@ -53,7 +54,7 @@
     </section>
 
     <nav id="nav" class="wrap nav mt8" aria-label="Bagian halaman">
-        <a href="#sec-ring">Ringkasan</a><a href="#sec-saham" id="nav-unit">Saham</a><a href="#det">Rincian</a><a href="#eps">Riwayat zona murah</a><a href="#sec-uji">Uji mundur</a><a href="#sec-agen">Agen</a><a href="#sec-tentang">Tentang</a>
+        <a href="#sec-ring">Ringkasan</a><a href="#sec-saham" id="nav-unit">Saham</a><a href="#det">Rincian</a><a href="#eps">Riwayat zona murah</a><a href="#sec-uji">Uji mundur</a><a href="#sec-klik">✦ AI klik</a><a href="#sec-agen">Agen</a><a href="#sec-tentang">Tentang</a>
     </nav>
 
     <div id="sec-saham" class="anchor"></div>
@@ -92,6 +93,9 @@
     <div id="sec-uji" class="anchor"></div>
     <section id="uji" class="wrap card mt16" aria-label="Uji mundur"></section>
 
+    <div id="sec-klik" class="anchor"></div>
+    <section id="aiklik" class="wrap card mt16" aria-label="AI klik"></section>
+
     <div id="sec-agen" class="anchor"></div>
     <section id="agen" class="wrap card mt16" aria-label="Agen riset"></section>
 
@@ -100,6 +104,13 @@
     </main>
 
     <footer class="wrap small mute mt16" style="text-align:center"><p id="foot-note">i2 Saham adalah alat bantu berpikir, bukan nasihat keuangan dan bukan anjuran membeli atau menjual. Saham bisa turun lebih dari separuh dan bertahun-tahun tidak kembali.</p><p class="mt4">Versi <b id="app-ver"></b>. <span id="app-ver-note"></span></p></footer>
+
+    <p id="live" class="sr" role="status"></p>
+    <!-- Laci kunci AI klik: dibuka dari tombol di kepala halaman. Tidak ada hubungannya dengan kunci agen terjadwal. -->
+    <dialog id="set" class="drawer" aria-labelledby="set-h">
+        <div class="row between"><h2 id="set-h">AI klik</h2><button type="button" id="set-close" class="icon-btn" aria-label="Tutup pengaturan AI">✕</button></div>
+{{AISET}}
+    </dialog>
 
 {{DATA}}
     <script>{{JS}}</script>

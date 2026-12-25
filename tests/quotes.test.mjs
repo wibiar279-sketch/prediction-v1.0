@@ -5,7 +5,7 @@ import { CG_ID, QT, parseMini, parseSimple, plausible, quoteStream } from '../sr
 import { CFG } from '../src/js/config.js';
 import { COINS } from '../src/js/content/coins.js';
 import { makeLive } from '../src/js/ui/live.js';
-import { LIVE } from '../build.mjs';
+import { KLIK, LIVE } from '../build.mjs';
 
 const mini = (s, c, o, x = {}) => JSON.stringify({ stream: s.toLowerCase() + '@miniTicker', data: { e: '24hrMiniTicker', E: 1000, s, c: String(c), o: String(o), ...x } });
 
@@ -34,7 +34,15 @@ test('tiap koin di halaman riset punya nama CoinGecko, sama dengan yang dipakai 
 });
 
 test('alamat yang diizinkan CSP sama persis dengan yang dihubungi', () => {
-    assert.deepEqual([...LIVE].sort(), [...CFG.BINANCE_WS, new URL(CFG.CG).origin].sort());
+    const ai = new URL(CFG.AI_URL).origin; assert.equal(new URL(CFG.AI_MODELS_URL).origin, ai);
+    assert.deepEqual(KLIK, [ai]); assert.deepEqual([...LIVE].sort(), [...CFG.BINANCE_WS, new URL(CFG.CG).origin, ai].sort());
+});
+// Halaman saham boleh memuat satu berkas yang memanggil jaringan: pemanggil API Claude. Kode harga langsung tidak ikut.
+test('halaman saham hanya memuat pemanggil API Claude, bukan kode harga langsung', () => {
+    const akar = new URL('../src/js/', import.meta.url), kena = new Map();
+    (function jalan(u) { if (kena.has(u.href)) return; const s = readFileSync(u, 'utf8'); kena.set(u.href, s); for (const m of s.matchAll(/(?:^|\n)(?:import|export)\s[^'"]*?from\s+['"](\.[^'"]+)['"]/g)) jalan(new URL(m[1], u)); }(new URL('saham.js', akar)));
+    const nama = (re) => [...kena].filter(([, s]) => re.test(s.replace(/(^|\s)\/\/ .*$/gm, ''))).map(([u]) => u.slice(akar.href.length));
+    assert.ok(kena.size > 30, String(kena.size)); assert.deepEqual(nama(/\bfetch\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon/), ['ai/client.js']); assert.deepEqual([...kena.keys()].filter((u) => /\/data\/|ui\/live\.js/.test(u)), []);
 });
 
 // WebSocket dan fetch tiruan; waktu dijalankan dengan tangan.

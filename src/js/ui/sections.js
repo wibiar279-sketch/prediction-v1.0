@@ -1,34 +1,36 @@
-import { aiBud, aiEstNote, aiEstShort, aiEstTxt, usdS } from '../ai/budget.js';
-import { aiBusy, aiState } from '../ai/status.js';
+import { aiEstShort, aiEstTxt, usdS } from '../ai/budget.js';
+import { aiBusy } from '../ai/status.js';
 import { CFG } from '../config.js';
 import { BASE, CFX_ASOF, ETF_ASOF } from '../content/coins.js';
 import { GLOS, SOURCES } from '../content/glossary.js';
 import { $, esc, setHtml, setText } from '../core/dom.js';
 import { big, fxNote, nf, rp, tgl } from '../core/format.js';
 import { S, coinOf, dataOf, fxRate } from '../core/state.js';
-import { LS, lsGet } from '../core/storage.js';
 import { cap1, fin } from '../core/util.js';
 import { fcStats } from '../domain/scorecard.js';
 import { assess, planCalc } from '../domain/scoring.js';
-import { errBox, keyBox, link, meter, noteHtml, waitBox } from './components.js';
+import { dibuang, errBox, jagaIsian, keyBox, lepasFokus, link, modeName, noteHtml, waitBox } from './aibox.js';
+import { renderAiChip, renderAiSet } from './aiset.js';
 import { renderArus, renderKor } from './correlation.js';
-import { modeName, renderDetail, segBtn } from './detail.js';
+import { renderDetail } from './detail.js';
 import { renderLab } from './lab.js';
 import { drawMap } from './map.js';
-import { renderAiChip, renderMarket, renderPicks, renderStat } from './market.js';
+import { renderMarket, renderPicks, renderStat } from './market.js';
 import { pcSync } from './prochart.js';
 import { renderRisk } from './risk.js';
 import { renderTable } from './table.js';
 
-export function renderCand() {
+export const renderCand = () => jagaIsian('cand', 'cand', gambarCand);
+function gambarCand() {
     const x = S.cand, btn = $('cand-go'), lbl = S.busy.cand ? 'AI sedang mencari…' : '✦ Cari kandidat <span class="cost">• ' + esc(aiEstShort('kandidat')) + '</span>';
-    btn.disabled = aiBusy() || !S.key; if (btn.__h !== lbl) { btn.innerHTML = lbl; btn.__h = lbl; }
+    const mati = aiBusy() || !S.key; if (mati) lepasFokus(btn);
+    btn.disabled = mati; if (btn.__h !== lbl) { btn.innerHTML = lbl; btn.__h = lbl; }
     if (S.busy.cand) { setHtml('cand', waitBox()); return; }
-    if (!x) { setHtml('cand', S.key ? '' : keyBox('ai-key4')); return; }
-    if (x.err && !x.list) { setHtml('cand', errBox(x.err) + (x.note1 ? '<details class="mt8"><summary>Catatan AI yang sempat ditulis (belum dirapikan)</summary><div class="mt8">' + noteHtml(x.note1, x.sources) + '</div></details>' : '')); return; }
+    if (!x || (!x.err && !x.list && !x.note1)) { setHtml('cand', S.key ? '' : keyBox('ai-key4')); return; }
+    if (x.err && !x.list) { setHtml('cand', errBox(x.err) + (x.note1 ? '<details class="mt8"><summary>Catatan AI yang sempat ditulis (belum dirapikan)</summary><div class="mt8">' + noteHtml(x.note1, x.sources) + '</div><p class="small mute mt4">' + dibuang(x.buang) + '</p></details>' : '')); return; }
     if (!x.list) { setHtml('cand', ''); return; }
-    setHtml('cand', (x.list.length ? x.list.map((k, i) => '<div class="soft mt8"><div class="row between wrapf"><div style="font-size:17px;font-weight:700">' + esc(k.sym) + ' <span class="mute" style="font-size:13px;font-weight:500">' + esc(k.name) + '</span></div><button type="button" class="btn" data-cand="' + i + '">Tambahkan ke daftar untuk disaring</button></div><p class="mt4"><b>Alasan:</b> ' + esc(k.why) + '</p><p class="mt4"><b>Risiko:</b> ' + esc(k.risk) + '</p><p class="small mt4">' + (k.src.length ? 'Sumber: ' + k.src.map((u) => link(u)).join(', ') + (k.cek ? '' : ' <span class="warn">(muncul di pencarian AI tetapi tidak dikutip langsung: periksa sendiri)</span>') : '<span class="warn">AI tidak menunjuk sumber: anggap ini rumor.</span>') + '</p></div>').join('') : '<p class="mute">AI tidak menemukan kandidat yang memenuhi syarat. Itu jawaban yang sah.</p>')
-        + (x.note ? '<p class="small ink2 mt8">Catatan AI: ' + esc(x.note) + '</p>' : '') + '<p class="small mute mt8">' + esc(x.model || '') + ' • ' + tgl(x.ts) + ' • ' + nf(x.searched || 0) + ' pencarian web' + (fin(x.usd) && x.usd > 0 ? ' • ±' + usdS(x.usd) : '') + '. Usulan AI bisa keliru dan bukan anjuran beli.</p>');
+    setHtml('cand', (x.list.length ? x.list.map((k, i) => '<div class="soft mt8"><div class="row between wrapf"><div style="font-size:17px;font-weight:700">' + esc(k.sym) + ' <span class="mute" style="font-size:13px;font-weight:500">' + esc(k.name) + '</span></div><button type="button" class="btn" data-cand="' + i + '">Tambahkan ke daftar untuk disaring</button></div><p class="mt4"><b>Alasan:</b> ' + esc(k.why) + '</p><p class="mt4"><b>Risiko:</b> ' + esc(k.risk || (x.buang > 0 ? 'tidak ditulis AI, atau dibuang saringan isi' : 'tidak ditulis AI')) + '</p><p class="small mt4">' + (k.src.length ? 'Sumber: ' + k.src.map((u) => link(u)).join(', ') + (k.cek ? '' : ' <span class="warn">(muncul di pencarian AI tetapi tidak dikutip langsung: periksa sendiri)</span>') : '<span class="warn">AI tidak menunjuk sumber: anggap ini rumor.</span>') + '</p></div>').join('') : '<p class="mute">' + (x.buang > 0 ? 'Tidak ada usulan yang tersisa: usulannya kosong, atau dibuang saringan isi.' : 'AI tidak menemukan kandidat yang memenuhi syarat. Itu jawaban yang sah.') + '</p>')
+        + (x.note ? '<p class="small ink2 mt8">Catatan AI: ' + esc(x.note) + '</p>' : '') + '<p class="small mute mt8">' + esc(x.model || '') + ' • ' + tgl(x.ts) + ' • ' + nf(x.searched || 0) + ' pencarian web' + (fin(x.usd) && x.usd > 0 ? ' • ±' + usdS(x.usd) : '') + '. Usulan AI bisa keliru dan bukan anjuran beli.' + dibuang(x.buang) + (x.jeda ? ' Pencariannya belum selesai saat dihentikan: usulannya bisa kurang lengkap.' : '') + '</p>');
 }
 // Warna ruas mengikuti PERAN, bukan urutan: Bitcoin, Ethereum, lalu satelit (satu warna; namanya ada di tabel). Ruas dipisah celah 2px.
 const planCol = (r) => (r.sym === 'BTC' ? 'var(--s1)' : r.sym === 'ETH' ? 'var(--s2)' : 'var(--s3)');
@@ -62,18 +64,9 @@ function renderFc() {
 }
 export function renderSettings() {
     const set = (id, v) => { const el = $(id); if (el && document.activeElement !== el) el.value = v; };
-    const cur = S.cfg.model || CFG.AI_MODEL, md = CFG.AI_MODES.filter((m) => m[0] === cur)[0], st = aiState(), cap = S.cfg.cap >= 0 ? S.cfg.cap : CFG.BUDGET_USD, tr = S.aiTestRes;
-    set('ai-model', cur); set('ai-cap', String(S.cfg.cap)); set('fx-man', S.cfg.fx > 0 ? String(S.cfg.fx) : '');
+    set('fx-man', S.cfg.fx > 0 ? String(S.cfg.fx) : '');
     $('cg-forget').disabled = !S.cgKey;
-    setText('ai-note', (st === 'belum' ? 'Kunci belum dipasang.' : 'Kunci terpasang' + (lsGet(LS.key, '') ? ' dan tersimpan di browser ini' : ' untuk tab ini saja') + (st === 'siap' ? '; sudah pernah berhasil dipakai.' : st === 'tolak' ? '; DITOLAK Anthropic pada percobaan terakhir.' : '; belum pernah dicoba. Tekan "Tes sambungan".')));
-    setHtml('ai-bud', '<div class="row between small"><span class="b">Terpakai bulan ini</span><span class="num">±' + usdS(aiBud.usd) + ' dari US$' + nf(cap, 2) + ' • ' + nf(aiBud.calls) + ' panggilan</span></div>' + meter(cap > 0 ? aiBud.usd / cap : 1, aiBud.usd >= cap ? 'bg-dn' : aiBud.usd >= cap * 0.8 ? 'bg-warn' : 'bg-ai'));
-    setHtml('ai-mode', CFG.AI_MODES.map((m) => segBtn('data-m', m[0], m[1], cur === m[0])).join(''));
-    setText('ai-mode-note', md ? md[2] + '.' : 'Model lain: ' + cur + '. Taksiran biaya hanya tersedia untuk keluarga model yang tarifnya dikenal halaman ini.');
-    if ($('ai-test')) { $('ai-test').disabled = !!S.busy.test; $('ai-test').textContent = S.busy.test ? 'Menghubungi Anthropic…' : 'Tes sambungan (gratis)'; }
-    setHtml('ai-test-res', !tr ? '' : tr.ok ? '<div class="flag k">✓ ' + esc(tr.t) + '</div>' : errBox(tr.x));
-    const est = [['Riset satu koin (2 langkah, ' + CFG.AI_SEARCH_USES + ' pencarian web)', 'riset'], ['Komentar AI (tanpa web)', 'komentar'], ['Tanya bebas (2 pencarian web)', 'tanya'], ['Cari kandidat (2 langkah)', 'kandidat'], ['Rapikan lagi (langkah 2 saja)', 'rapi']];
-    setHtml('ai-costs', '<p class="small b ink2">Taksiran biaya per tombol dengan mode ' + esc(md ? md[1] : cur) + '</p><table class="plain-table small"><tbody>' + est.map((e) => '<tr><td>' + e[0] + '<div class="mute">' + esc(aiEstNote(e[1])) + '</div></td><td class="r num b">' + esc(aiEstShort(e[1])) + '</td></tr>').join('') + '</tbody></table>'
-        + '<p class="small mute mt8">"Taksiran" = hitungan dari tarif resmi dan satu pengalaman nyata (riset v2.3 ±US$0,25). Begitu Anda memanggil AI, angkanya diganti rata-rata panggilan Anda sendiri. Angka pasti selalu di Claude Console. Yang dikirim ke AI: angka pasar koin dan catatan tesisnya; jumlah dana Anda tidak dikirim. Tidak ada pengulangan berbayar otomatis.</p>');
+    renderAiSet();
     const nm = { pasar: 'Data pasar', riwayat: 'Riwayat harga', emas: 'Emas (PAXG)', spot: 'Emas dan perak sekarang', fed: 'Suku bunga The Fed', fee: 'Fee dan pendapatan', stablecoin: 'Stablecoin', tvl: 'Nilai terkunci (TVL)', kas: 'Kas perusahaan', kurs: 'Kurs rupiah' };
     setHtml('src-stat', Object.keys(nm).map((k) => { const q = S.src[k]; return '<span class="' + (!q ? 'mute' : q.st === 'ok' ? 'up' : q.st === 'gagal' ? 'dn' : 'mute') + '">' + (!q ? '○' : q.st === 'ok' ? '✓' : q.st === 'gagal' ? '✕' : '…') + '</span> ' + nm[k] + ': ' + esc(!q ? 'belum dimuat' : q.st === 'muat' ? 'sedang dimuat' : (q.st === 'gagal' ? 'gagal, ' : '') + q.note + (k === 'spot' && q.st === 'gagal' && S.ref.gold ? ' (harga emas tetap ada dari PAXG)' : '')); }).join('<br>') + '<br><span class="mute">○ Antrean beli–jual (Binance): dimuat per koin saat tab "Dukungan dana" dibuka.</span>' + (fxRate() ? '<br><span class="mute">Kurs yang dipakai: ' + rp(fxRate()) + ' per US$' + ' (' + esc(fxNote()) + ').</span>' : ''));
     renderAiChip();

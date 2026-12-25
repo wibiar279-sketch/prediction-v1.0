@@ -47,8 +47,12 @@ npm run qc                    # robot QC atas data/ dan dist/; menulis docs/qc/t
 
 - `dist/` ikut di-commit dan CI menolak bila berbeda dari hasil build. Jalankan `npm run build` sebelum commit.
 - Aturan lapisan: `config/content → core → domain/quantum/risk → data → ai → ui → main/saham` (`npm run layers`).
-- Alamat jaringan baru didaftarkan di `build.mjs` (CSP): `CONNECT` untuk Kripto langsung, `LIVE` untuk Riset kripto. Halaman
-  saham sengaja `connect-src 'none'` dan tidak memuat kode jaringan: titik masuknya `saham.js`, bukan `kripto.js`.
+- Alamat jaringan baru didaftarkan di `build.mjs` (CSP): `CONNECT` untuk Kripto langsung, `LIVE` untuk Riset kripto, `KLIK`
+  untuk AI klik. Halaman saham hanya boleh `KLIK` dan tidak menghubungi siapa pun saat dibuka: titik masuknya `saham.js`, bukan
+  `kripto.js`, dan satu-satunya kode jaringannya `ai/client.js`. Titik masuknya diikat `tests/quotes.test.mjs`, daftar alamatnya
+  `tests/klik-rinci.test.mjs`, dan "tidak menghubungi siapa pun" diikat `npm run smoke:saham`.
+- Dua AI, dua kunci: AI klik (`ai/klik.js`, `ui/klik.js`, kunci di browser lewat laci `ui/aiset.js`) dan agen (`tools/agent/`, secret
+  GitHub). Perintah, bentuk hasil, dan saringannya satu kode: `ai/laporan.js` dan `domain/pagar.js`. Mengubahnya mengubah keduanya.
 - Harga langsung hanya menimpa angka harga (`ui/live.js`). Zona, skor, dan grafik tetap dari penutupan harian.
 
 ## Jebakan yang sudah pernah kena
@@ -67,7 +71,7 @@ npm run qc                    # robot QC atas data/ dan dist/; menulis docs/qc/t
 - **Kurs dari sumber bisa basi tanpa tanda** (euro meleset 3%, rupee macet). Kurs selalu diadu dengan kurs silang lewat dolar.
 - **Hasil alur disimpan lewat `tools/ci/simpan.sh`, bukan `git rebase`**, dan diterbitkan lewat `tools/ci/terbit.sh`, yang
   membandingkan situs dengan `main`. Dua-duanya diuji di repo tiruan (`tests/workflows.test.mjs`, `tests/agent.test.mjs`).
-- **Penjaga isi agen (`tools/agent/pagar.mjs`) adalah saringan pola dan bisa meleset.** Jangan menulis "dijamin" di mana pun.
+- **Penjaga isi AI (`src/js/domain/pagar.js`) adalah saringan pola dan bisa meleset.** Jangan menulis "dijamin" di mana pun.
 - **Teks jadwal di halaman diikat uji ke cron** (`tests/workflows.test.mjs`, `SCHED` di `src/js/config.js`).
 - Sumber harga, Binance, dan CoinGecko biasanya tidak terjangkau dari lingkungan pengembangan. Uji memakai jaringan
   tiruan; yang belum diuji langsung ditulis sebagai belum diuji.

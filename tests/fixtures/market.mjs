@@ -28,6 +28,12 @@ export function fixtureMarket() {
     };
 }
 
+// Pasar tiruan yang sama, digeser ke minggu berjalan. Ramalan AI klik hanya dicatat bila datanya masih baru, dan "baru" diukur dengan jam sungguhan.
+export function fixtureKini(data = fixtureMarket(), hari = Math.floor((Date.now() + 7 * 36e5) / 864e5)) {
+    const n = Math.floor((hari + 3) / 7) - Math.floor((data.lastDay + 3) / 7), k = n * 7, baris = (a) => (a || []).map(([d, ...x]) => [d + k, ...x]), maju = (d) => (d ? { d: { ...d, t0: d.t0 + k, t1: d.t1 + k } } : {});
+    return { ...data, lastDay: Math.min(data.kind === 'kripto' ? hari : data.lastDay + k, hari), bench: { ...data.bench, w0: data.bench.w0 + n, ...maju(data.bench.d) }, stocks: data.stocks.map((s) => ({ ...s, w0: s.w0 + n, lastDay: Math.min(data.kind === 'kripto' ? hari : s.lastDay + k, hari), div: baris(s.div), split: baris(s.split), ...maju(s.d) })) };
+}
+
 // Ringkasan harian tiruan (bentuk yang dibuat tools/market/lib.mjs: technical, flow, dailyTail). `up` = tren naik dengan arus masuk; selain itu turun.
 export function fixtureDaily(last, up) {
     const k = up ? 1 : -1, c = Array.from({ length: 130 }, (_, i) => +(last * (1 - k * 0.2 * (129 - i) / 129) * (1 + 0.01 * Math.sin(i))).toPrecision(5));

@@ -1,15 +1,13 @@
-import { aiBudLoad } from './ai/budget.js';
-import { aiTest } from './ai/client.js';
 import { aiMakro } from './ai/macro.js';
 import { aiCandidates, aiComment, aiFree, aiResearch, aiTidy } from './ai/research.js';
-import { aiStop } from './ai/status.js';
-import { APP_VER, TAB_KEYS, THEMES } from './config.js';
+import { ditolakKunci } from './ai/status.js';
+import { APP_VER, CFG, TAB_KEYS, THEMES } from './config.js';
 import { THESIS0 } from './content/coins.js';
 import { on } from './core/bus.js';
 import { $, setText } from './core/dom.js';
 import { S, coinOf, dataOf, fxRate } from './core/state.js';
-import { LS, lsGet, lsSet } from './core/storage.js';
-import { clamp, low, numOr, str } from './core/util.js';
+import { LS, lsSet } from './core/storage.js';
+import { clamp, low, miripKunciClaude, numOr, str } from './core/util.js';
 import { loadGh, loadTreasury } from './data/fundamentals.js';
 import { loadAll } from './data/load.js';
 import { loadDepth } from './data/macro.js';
@@ -17,14 +15,15 @@ import { assess } from './domain/scoring.js';
 import { valueCase } from './domain/valuecase.js';
 import { renderBacktest } from './ui/backtest.js';
 import { runSelfTest } from './selftest.js';
-import { addCoin, cleanMan, closeSet, loadState, openSet, qOf, refocus, saveCfg, saveKey, saveThSoon, select } from './ui/actions.js';
+import { addCoin, cleanMan, loadState, qOf, refocus, saveCfg, saveThSoon, select } from './ui/actions.js';
+import { wireAiSet } from './ui/aiset.js';
 import { chartHoverReset, drawChart } from './ui/chart.js';
 import { renderSoon } from './ui/components.js';
 import { renderArus } from './ui/correlation.js';
 import { renderDetail } from './ui/detail.js';
 import { drawLab, labRun, renderLab } from './ui/lab.js';
 import { drawMap, mapAt, mapHover, mapTip, setMapHover } from './ui/map.js';
-import { renderAiChip, renderStat } from './ui/market.js';
+import { renderStat } from './ui/market.js';
 import { pcDraw, pcWire } from './ui/prochart.js';
 import { drawRisk } from './ui/risk.js';
 import { lastRows, renderAll, renderCand, renderLists, renderPlan, renderSettings, renderStart, renderStatic } from './ui/sections.js';
@@ -45,7 +44,7 @@ $('det').addEventListener('change', (e) => {
     const id = e.target && e.target.id, sym = S.sel, m = Object.assign({}, S.man[sym]);
     if (id === 'm-pakd') { if (e.target.value) m.pakd = e.target.value; else delete m.pakd; }
     else if (id === 'm-etf') { if (e.target.value) m.etf = e.target.value === 'ya'; else delete m.etf; }
-    else if (id === 'm-unlock') { const v = numOr(e.target.value); if (v != null && v >= 0 && v <= 100) m.unlock = v; else delete m.unlock; }
+    else if (id === 'm-unlock') { const v = numOr(e.target.value); if (v != null && v >= 0 && v <= 100) m.unlock = v; else { delete m.unlock; e.target.value = ''; } }
     else if (id === 'm-accr') { const v = numOr(e.target.value); if (v != null) m.accr = clamp(Math.round(v), 0, 3); else delete m.accr; }
     else return;
     S.man[sym] = cleanMan(m); lsSet(LS.man, S.man);
@@ -115,41 +114,24 @@ $('pl-auto').addEventListener('click', () => {
     S.bkt = S.coins.filter((c) => c.sym !== 'BTC' && c.sym !== 'ETH').map((c) => ({ s: c.sym, A: assess(c, dataOf(c.sym, now)) })).filter((x) => x.A.status === 'lolos').sort((a, b) => b.A.ord - a.A.ord).slice(0, 6).map((x) => x.s);
     lsSet(LS.bkt, S.bkt); renderAll();
 });
-$('ai-save').addEventListener('click', () => {
-    const k = $('ai-key').value.trim(), md = low($('ai-model').value), cap = numOr($('ai-cap').value), keep = $('ai-keep').checked;
-    if (k) { const err = saveKey(k, keep); if (err) { setText('ai-note', err); return; } }
-    else if (keep && S.key) lsSet(LS.key, S.key); else { try { localStorage.removeItem(LS.key); } catch (e) { /* tidak tersimpan */ } }
-    if (/^[a-z0-9][a-z0-9.-]{2,60}$/.test(md)) S.cfg.model = md;
-    if (cap != null && cap >= 0 && cap <= 500) S.cfg.cap = cap;
-    $('ai-key').value = ''; saveCfg(); renderAll(true);
-});
-$('ai-mode').addEventListener('click', (e) => { const b = e.target.closest('[data-m]'); if (!b) return; S.cfg.model = b.getAttribute('data-m'); $('ai-model').value = S.cfg.model; S.aiTestRes = null; saveCfg(); renderAll(true); refocus('#ai-mode [data-m="' + S.cfg.model + '"]'); });
-$('ai-test').addEventListener('click', () => aiTest());
-$('set-close').addEventListener('click', closeSet);
-$('set').addEventListener('click', (e) => { if (e.target !== $('set')) return; const r = $('set').getBoundingClientRect(); if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) closeSet(); });     // klik di luar laci menutupnya
-// Tombol yang bisa muncul di beberapa tempat: buka pengaturan, pasang kunci di tempat, hentikan AI, tutup kartu "Mulai dari sini".
+// Tombol yang bisa muncul di beberapa tempat. Yang menyangkut kunci AI ada di ui/aiset.js.
 document.addEventListener('click', (e) => {
     const t = e.target && e.target.closest ? e.target : null; if (!t) return;
-    if (t.closest('[data-ai-stop]')) { aiStop(); return; }
     if (t.closest('#makro-go')) { aiMakro(); return; }
     if (t.closest('#lab-go')) { labRun(); return; }
     const kc = t.closest('#kor .symb'); if (kc) { select(kc.getAttribute('data-sym')); const dt = $('det'); if (dt && dt.scrollIntoView) dt.scrollIntoView(); return; }
-    if (t.closest('[data-set-open]') || t.closest('#ai-chip') || t.closest('#set-open')) { openSet(); return; }
-    if (t.closest('#mulai-tutup')) { S.cfg.seen = true; saveCfg(); renderStart(); refocus('#nav a'); return; }
-    const ks = t.closest('[data-key-save]');
-    if (ks) {
-        const id = ks.getAttribute('data-key-save'), inp = $(id), keep = $(id + '-keep'), err = saveKey(inp ? inp.value : '', !!(keep && keep.checked));
-        if (err) { const n = ks.parentNode.querySelector('[data-key-note]'); if (n) n.textContent = err; if (inp) inp.focus(); } else { renderAll(true); setText('live', 'Kunci AI terpasang.'); }
-    }
+    if (t.closest('#mulai-tutup')) { S.cfg.seen = true; saveCfg(); renderStart(); refocus('#nav a'); }
 });
-document.addEventListener('keydown', (e) => { if (e.key === 'Enter' && e.target && e.target.hasAttribute && e.target.hasAttribute('data-key-in')) { e.preventDefault(); const b = document.querySelector('[data-key-save="' + e.target.id + '"]'); if (b) b.click(); } });
-$('ai-forget').addEventListener('click', () => { S.key = ''; S.aiSt = ''; S.aiTestRes = null; try { sessionStorage.removeItem(LS.key); localStorage.removeItem(LS.key); } catch (e) { /* tidak ada yang dihapus */ } $('ai-key').value = ''; $('ai-keep').checked = false; renderAll(true); });
 $('data-save').addEventListener('click', () => {
-    const k = $('cg-key').value.trim(), fx = numOr($('fx-man').value);
-    if (k && /^[\x21-\x7e]{8,120}$/.test(k)) { S.cgKey = k; lsSet(LS.cgk, k); $('cg-key').value = ''; }
+    const k = $('cg-key').value.trim(), fx = numOr($('fx-man').value), claude = miripKunciClaude(k);
+    if (claude) $('cg-key').value = '';
+    else if (k && /^[\x21-\x7e]{8,120}$/.test(k)) { S.cgKey = k; lsSet(LS.cgk, k); $('cg-key').value = ''; }
     S.cfg.fx = fx != null && fx > 5000 && fx < 100000 ? fx : null; saveCfg(); renderAll();
+    setText('cg-note', claude ? 'Ini kunci Claude; tempatnya di kotak atas. Tidak disimpan, dan isiannya dikosongkan.' : '');
+    if (claude) { $('cg-key').focus(); return; }
     if (k && (!S.tre.BTC || S.tre.BTC.err)) loadTreasury().then(() => renderAll());       // kunci CoinGecko baru: coba lagi kas perusahaan
 });
+$('cg-key').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('data-save').click(); } });
 $('cg-forget').addEventListener('click', () => { S.cgKey = ''; try { localStorage.removeItem(LS.cgk); } catch (e) { /* tidak ada yang dihapus */ } $('cg-key').value = ''; renderSettings(); $('cg-key').focus(); setText('live', 'Kunci CoinGecko dihapus.'); });
 $('data-export').addEventListener('click', () => {
     const data = { aplikasi: APP_VER, dibuat: new Date().toISOString(), isian: S.man, tesis: S.th, risetAI: S.ai, ramalan: S.fc, keranjang: S.bkt, rencana: S.cfg.plan, koinTambahan: S.coins.filter((c) => c.custom), faktaMakroAI: S.makro };
@@ -178,12 +160,19 @@ window.addEventListener('scroll', () => { if (!navT) navT = setTimeout(navMark, 
 // Lapisan data, AI, dan kuantum hanya mengumumkan peristiwa; di sinilah peristiwa itu disambungkan ke tampilan.
 function wireBus() {
     on('render', renderAll); on('render:soon', renderSoon); on('render:detail', renderDetail); on('render:stat', renderStat);
-    on('render:lab', renderLab); on('render:settings', renderSettings); on('render:arus', renderArus); on('render:aichip', renderAiChip); on('render:cand', renderCand);
+    on('render:lab', renderLab); on('render:settings', renderSettings); on('render:arus', renderArus); on('render:cand', renderCand);
+    // Galat dari kunci lama tidak lagi berlaku begitu kunci baru dipasang, atau begitu kuncinya terbukti diterima.
+    const lupaGalat = (kena) => { Object.values(S.ai).forEach((a) => ['err', 'komErr', 'qErr'].forEach((k) => { if (a[k] && kena(a[k])) a[k] = null; })); [S.cand, S.makro].forEach((x) => { if (x && x.err && !x.note1 && kena(x.err)) x.err = null; }); };
+    on('kunci:baru', () => lupaGalat(() => true)); on('kunci:sah', () => lupaGalat(ditolakKunci));
 }
 function init() {
     wireBus();
-    aiBudLoad(); loadState();
-    $('ai-keep').checked = !!lsGet(LS.key, '');
+    loadState();
+    wireAiSet({
+        after: () => renderAll(true), uji: ['komentar', '✦ Komentar AI pada satu koin'],
+        biaya: [['Riset satu koin (2 langkah, ' + CFG.AI_SEARCH_USES + ' pencarian web)', 'riset'], ['Komentar AI (tanpa web)', 'komentar'], ['Tanya bebas (2 pencarian web)', 'tanya'], ['Cari kandidat (2 langkah)', 'kandidat'], ['Fakta makro (2 langkah, 4 pencarian web)', 'makro'], ['Rapikan lagi (langkah 2 saja)', 'rapi']],
+        kirim: 'Yang dikirim ke AI: angka pasar koin dan catatan tesisnya; jumlah dana Anda tidak dikirim.',
+    });
     pcWire();
     renderStatic(); renderBacktest(); renderAll(); navMark();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(redraw).catch(() => { /* huruf bawaan dipakai */ });      // kanvas digambar ulang setelah huruf siap

@@ -1,4 +1,5 @@
-// Titik masuk halaman saham (semua pasar dalam satu berkas). Halaman ini tidak membuka koneksi apa pun, jadi kode jaringan sengaja tidak ikut di berkasnya.
+// Titik masuk halaman saham (semua pasar dalam satu berkas). Saat dibuka halaman ini tidak menghubungi siapa pun: kode harga langsung sengaja tidak ikut,
+//  dan satu-satunya alamat yang diizinkan CSP adalah api.anthropic.com, yang hanya dihubungi sesudah tombol AI klik ditekan.
 import { boot } from './ui/boot.js';
 
 boot();

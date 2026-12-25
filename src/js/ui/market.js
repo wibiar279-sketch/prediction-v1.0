@@ -1,5 +1,3 @@
-import { aiLeft, usdS } from '../ai/budget.js';
-import { aiBusy, aiState } from '../ai/status.js';
 import { DAY } from '../config.js';
 import { FED_NOTE, fedNoteLate } from '../content/coins.js';
 import { $, esc, setHtml, setText } from '../core/dom.js';
@@ -8,7 +6,9 @@ import { S, dataOf, fxRate } from '../core/state.js';
 import { clamp, fin } from '../core/util.js';
 import { histKs, ratioKs, refKs, relOf, vsBtc } from '../domain/relative.js';
 import { ddOf, ddPast, histStale } from '../domain/scoring.js';
-import { meter, mini, spark } from './components.js';
+import { meter } from './aibox.js';
+import { renderAiChip } from './aiset.js';
+import { mini, spark } from './components.js';
 
 export function renderStat() {
     const n = S.coins.filter((c) => S.mk[c.sym]).length, bad = Object.keys(S.src).filter((k) => S.src[k].st === 'gagal'), el = $('stat');
@@ -20,14 +20,6 @@ export function renderStat() {
     const idr = document.querySelector('#cur [data-cur="idr"]'), fx = fxRate(); if (idr) idr.title = 'Tampilkan harga dalam rupiah. ' + (fx ? 'Kurs ' + rp(fx) + ' per US$ (' + fxNote() + ').' : 'Kurs belum tersedia.');
     document.querySelectorAll('#themes button').forEach((b) => b.classList.toggle('on', b.getAttribute('data-theme-btn') === S.cfg.theme));
     renderAiChip();
-}
-export function renderAiChip() {
-    const el = $('ai-chip'), st = aiState(), busy = aiBusy();
-    if (!el) return;
-    const t = busy ? 'AI sedang bekerja…' : st === 'belum' ? 'AI belum diatur' : st === 'tolak' ? 'AI: kunci ditolak' : (st === 'siap' ? 'AI siap' : 'AI: kunci terpasang') + ' • sisa ' + usdS(aiLeft());
-    el.className = 'chip-btn' + (st === 'belum' ? ' wrn' : st === 'tolak' ? ' no' : st === 'siap' ? ' ok' : '');
-    const h = '<i aria-hidden="true"></i>' + esc(t);
-    if (el.__h !== h) { el.innerHTML = h; el.__h = h; }
 }
 // Arah The Fed dari data NY Fed: perubahan batas atas target dalam 26 minggu terakhir
 export function fedNow() {

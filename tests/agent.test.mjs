@@ -17,7 +17,7 @@ const TODAY = 20800;
 // Klien tiruan dengan bentuk yang sama seperti SDK: client.beta.messages.stream(params).finalMessage(). Mencatat tiap permintaan.
 const fake = (replies) => { const calls = []; return { calls, beta: { messages: { stream: (params) => { calls.push(JSON.parse(JSON.stringify(params))); const r = replies[Math.min(calls.length - 1, replies.length - 1)]; return { finalMessage: async () => { if (r instanceof Error) throw r; return r; } }; } } } }; };
 const usage = { input_tokens: 1000, output_tokens: 200, server_tool_use: { web_search_requests: 2 } };
-const good = { ringkas: 'Laba naik, utang turun.', alasan_naik: [{ isi: 'Kontrak baru.', url: 'https://contoh.test/n' }], alasan_turun: [], berita: [{ judul: 'Laba naik', tanggal: '2026-11-01', url: 'https://contoh.test/a', sumber: 'Media', dampak: 'positif', isi: 'Laba kuartal naik 10%.' }], orang: [], transaksi_orang_dalam: [], pemilik: { isi: '', url: '' }, arus: { isi: '', url: '' }, rumor: [], skenario: [{ nama: 'turun', peluang: 1, isi: 'a' }, { nama: 'dasar', peluang: 2, isi: 'b' }, { nama: 'naik', peluang: 1, isi: 'c' }], peluang_unggul: { m13: 0.55, m52: 1.4 }, keyakinan: 'sedang', yang_tidak_ditemukan: '' };
+const good = { ringkas: 'Laba naik, utang turun.', alasan_naik: [{ isi: 'Kontrak baru.', url: 'https://contoh.test/n' }], alasan_turun: [], berita: [{ judul: 'Laba naik', tanggal: '2026-11-01', url: 'https://contoh.test/a', sumber: 'Media', dampak: 'positif', isi: 'Laba kuartal naik 10%.' }], orang: [], transaksi_orang_dalam: [], pemilik: { isi: '', url: '' }, arus: { isi: '', url: '' }, rumor: [], skenario: [{ nama: 'turun', peluang: 25, isi: 'a' }, { nama: 'dasar', peluang: 50, isi: 'b' }, { nama: 'naik', peluang: 25, isi: 'c' }], peluang_unggul: { m13: 0.55, m52: 0.6 }, keyakinan: 'sedang', yang_tidak_ditemukan: '' };
 const cfg = readConfig({});
 
 test('konfigurasi: nilai aneh kembali ke bawaan dan dibatasi', () => {
@@ -77,7 +77,7 @@ test('pembersihan: butir tanpa alamat https, hal pribadi, dan angka di luar bata
     assert.equal(r.arus, null);
     assert.deepEqual(r.rumor.map((x) => [x.isi, x.status]), [['Akan diakuisisi.', 'belum-terkonfirmasi']]);
     assert.deepEqual(r.skenario.map((s) => s.peluang), [0.25, 0.5, 0.25]);
-    assert.deepEqual(r.peluang, { m13: 0.55, m52: 0.98 });
+    assert.deepEqual(r.peluang, { m13: 0.55, m52: 0.6 });
     assert.equal(r.ringkas, 'Ringkas dengan karakter aneh.');
     assert.equal(dropped, 10);
     assert.ok(hasContent(r));
@@ -159,7 +159,7 @@ test('pembersihan: tiap kolom melewati pagar; butir tanpa tanggal, alasan tanpa 
         transaksi_orang_dalam: [trade, { ...trade, siapa: 'R', url: 'https://www.idx.co.id/b' }, { ...trade, siapa: 'T', tanggal: '' }, { ...trade, siapa: 'G', isi: 'Membeli saham menurut gosip forum.' }, { ...trade, siapa: 'F', url: 'https://www.reddit.com/r/a' }],
         pemilik: { isi: 'Dikendalikan PT Induk. Pendirinya sedang menggugat cerai.', url: 'https://contoh.test/k' }, arus: { isi: 'Beli sekarang.', url: 'https://contoh.test/k' },
         rumor: [{ isi: 'Akan diakuisisi.', status: 'terkonfirmasi', ...T }, { isi: 'Merger disetujui.', status: 'terkonfirmasi', ...T, url: 'https://www.ojk.go.id/a' }, { isi: 'Akan delisting.', status: 'dibantah', ...T }, { isi: 'Tanpa tanggal.', status: 'dibantah', ...T, tanggal: '' }],
-        skenario: [{ nama: 'turun', peluang: 1, isi: 'Utang gagal diperpanjang. Jual bila tembus Rp3.000.' }, { nama: 'dasar', peluang: 1, isi: 'Laba datar.' }, { nama: 'naik', peluang: 1, isi: 'Harganya bisa mencapai Rp12.000.' }],
+        skenario: [{ nama: 'turun', peluang: 0.2, isi: 'Utang gagal diperpanjang. Jual bila tembus Rp3.000.' }, { nama: 'dasar', peluang: 0.5, isi: 'Laba datar.' }, { nama: 'naik', peluang: 0.3, isi: 'Harganya bisa mencapai Rp12.000.' }],
         yang_tidak_ditemukan: 'Laporan kepemilikan. Tahan saja dulu.',
     });
     assert.equal(r.ringkas, 'Laba naik 10%. Utang turun.');
@@ -185,16 +185,29 @@ test('pembersihan: tuduhan perdagangan orang dalam atau manipulasi hanya diterim
 });
 
 test('skenario yang uraiannya habis disaring diberi tanda, supaya halaman tidak menampilkan kartu kosong', () => {
-    const s = cleanReport({ ...good, skenario: [{ nama: 'turun', peluang: 1, isi: 'Jual bila tembus Rp3.000.' }, { nama: 'dasar', peluang: 1, isi: 'Laba datar.' }, { nama: 'naik', peluang: 1, isi: '' }] }, TODAY).report.skenario;
+    const s = cleanReport({ ...good, skenario: [{ nama: 'turun', peluang: 0.2, isi: 'Jual bila tembus Rp3.000.' }, { nama: 'dasar', peluang: 0.5, isi: 'Laba datar.' }, { nama: 'naik', peluang: 0.3, isi: '' }] }, TODAY).report.skenario;
     assert.deepEqual(s.map((x) => [x.isi, x.dibuang]), [['', true], ['Laba datar.', undefined], ['', undefined]]);
     const teks = agentBlock('X', { day: TODAY, model: 'm', report: { ...cleanReport(good, TODAY).report, skenario: s }, dibuang: 3 }, [], 'IHSG', TODAY, false); assert.match(teks, /uraiannya dibuang saringan isi/); assert.match(teks, /tanpa uraian/); assert.match(teks, /3 butir atau kalimat dibuang/);
+    const lama = [{ code: 'X', w: 1, h: 13, p: 0.6, y: 1 }], blok = (x) => agentBlock('X', { day: TODAY, model: 'm', report: cleanReport({ ...good, peluang_unggul: { m13: 0.55, m52: 1 } }, TODAY).report, ...x }, lama, 'IHSG', TODAY, false);
+    assert.match(blok({ tak: true }), /tidak dicatat dan tidak akan dinilai/); assert.match(blok({}), /Angka ini dicatat/); assert.match(blok({}), /Peluang 52 minggu yang ditulis agen tidak ditampilkan/);
     const orang = [{ nama: 'V', peran: 'Pendiri', jenis: 'fakta', tanggal: '2026-11-03', url: 'https://contoh.test/x', isi: 'Memimpin yayasan.' }], kepala = (K) => agentBlock('ETH', { day: TODAY, model: 'm', report: cleanReport({ ...good, orang }, TODAY).report }, [], 'BTC', TODAY, false, K);
     assert.match(kepala(true), /Pendiri, pengembang inti, yayasan/); assert.doesNotMatch(kepala(true), /komisaris/); assert.match(kepala(false), /Direksi, komisaris/);
 });
 
+test('peluang dan skenario: bentuk yang meragukan tidak ditampilkan, bukan ditebak', () => {
+    const p = (m13, m52 = 0.6) => cleanReport({ ...good, peluang_unggul: { m13, m52 } }, TODAY).report.peluang.m13, sk = (a) => cleanReport({ ...good, skenario: ['turun', 'dasar', 'naik'].map((nama, i) => ({ nama, peluang: a[i], isi: 'x' })) }, TODAY).report.skenario.map((s) => s.peluang);
+    assert.deepEqual([0.55, 55, 0.99, 2, 1, 1.4, 0, -1, 100, 140, '0.5', null].map((x) => p(x)), [0.55, 0.55, 0.98, 0.02, null, null, null, null, null, null, null, null]);
+    assert.deepEqual(sk([30, 50, 20]), [0.3, 0.5, 0.2]); assert.deepEqual(sk([0.3, 0.5, 0.2]), [0.3, 0.5, 0.2]); assert.deepEqual(sk([32, 52, 20]).reduce((a, b) => a + b, 0).toFixed(2), '1.00'); assert.deepEqual([sk([1, 2, 1]), sk([60, 60, 60]), sk([0.2, 0.2, 0.2]), sk([-10, 60, 50])], [[], [], [], []]);
+    assert.equal(cleanReport({ ...good, keyakinan: 'sangat' }, TODAY).report.keyakinan, '', 'keyakinan yang tidak dikenal tidak diganti "rendah"');
+});
+test('forum bukan sumber berita, alasan, atau transaksi; di bagian orang ia hanya bisa menjadi rumor', () => {
+    const F = 'https://www.reddit.com/r/a', T = { tanggal: '2026-11-03', url: F }, r = cleanReport({ ...good, alasan_naik: [{ isi: 'Ramai dibicarakan.', url: F }], berita: [{ judul: 'Ramai', isi: 'Dibahas forum.', sumber: 'Reddit', dampak: 'positif', ...T }], orang: [{ nama: 'B', peran: 'Dirut', jenis: 'fakta', ...T, isi: 'Akan mundur.' }], transaksi_orang_dalam: [{ siapa: 'B', jabatan: 'Dirut', aksi: 'jual', ...T, isi: '1.000 lembar.' }], rumor: [{ isi: 'Akan diakuisisi.', status: 'dibantah', ...T }], pemilik: { isi: 'Dikuasai B.', url: F } }, TODAY).report;
+    assert.deepEqual([r.alasan_naik, r.berita, r.transaksi, r.pemilik], [[], [], [], null]); assert.deepEqual(r.orang.map((o) => o.jenis), ['rumor']); assert.deepEqual(r.rumor.map((x) => x.status), ['belum-terkonfirmasi']);
+});
+
 test('ramalan yang dicatat: dua rentang, patokan diramal secara mutlak', () => {
     const m = fixtureMarket(), st = m.stocks[0], r = cleanReport(good, TODAY).report, f = forecastsOf('uji', st, r);
-    assert.deepEqual(f.map((e) => [e.market, e.code, e.h, e.p, e.y, e.w]), [['uji', 'AAAA', 13, 0.55, null, st.w0 + st.c.length - 1], ['uji', 'AAAA', 52, 0.98, null, st.w0 + st.c.length - 1]]);
+    assert.deepEqual(f.map((e) => [e.market, e.code, e.h, e.p, e.y, e.w]), [['uji', 'AAAA', 13, 0.55, null, st.w0 + st.c.length - 1], ['uji', 'AAAA', 52, 0.6, null, st.w0 + st.c.length - 1]]);
     assert.ok(forecastsOf('kripto', { ...st, self: true }, r).every((e) => e.abs === true));
     assert.deepEqual(forecastsOf('uji', st, cleanReport({}, TODAY).report), []);
 });
@@ -247,6 +260,21 @@ test('permintaan bermasukan panjang dicatat terpisah, supaya biayanya tidak dita
     const big = { input_tokens: 150000, output_tokens: 3000 }, paused = { stop_reason: 'pause_turn', usage, content: [] };
     const r = await research(fake([paused, { stop_reason: 'tool_use', model: 'm', usage: big, content: [{ type: 'tool_use', id: 't', name: 'simpan_laporan', input: good }] }]), cfg, { system: 'S', user: 'U' });
     assert.deepEqual(r.usage, { in: 151000, out: 3200, search: 2, big: { in: 150000, out: 3000 } });
+});
+
+test('biaya agen dihitung menurut model yang benar-benar menjawab; model tanpa tarif membuatnya "tidak diketahui", bukan nol', async () => {
+    const tool = (model) => ({ stop_reason: 'tool_use', model, usage, content: [{ type: 'tool_use', id: 't', name: 'simpan_laporan', input: good }] }), jeda = (model) => ({ stop_reason: 'pause_turn', model, usage, content: [] }), u = { in: 1000, out: 200, search: 2 };
+    const biaya = async (...x) => (await research(fake(x), cfg, { system: 'S', user: 'U' })).usd;
+    assert.ok(Math.abs(await biaya(tool('claude-opus-4-8')) - costOf(u, 'claude-opus-4-8')) < 1e-12); assert.ok(Math.abs(await biaya(jeda('claude-opus-5-5'), tool('claude-sonnet-5')) - costOf(u, 'claude-opus-5-5') - costOf(u, 'claude-sonnet-5')) < 1e-12);
+    assert.equal(await biaya(jeda('claude-opus-5-5'), tool('model-asing')), null); assert.ok((await research(fake([{ stop_reason: 'refusal', model: 'claude-opus-5-5', usage, content: [] }]), cfg, { system: 'S', user: 'U' })).usd > 0, 'yang ditolak tetap dihitung');
+});
+
+test('biaya agen: putaran sebelum galat tetap dihitung, dan model yang digantikan di tengah jawaban ikut dihitung seperti di halaman', async () => {
+    const jeda = { stop_reason: 'pause_turn', model: 'claude-haiku-5-5', usage: { input_tokens: 1e5, output_tokens: 2000, server_tool_use: { web_search_requests: 5 } }, content: [] }, e = await research(fake([jeda, new Error('529 sibuk')]), cfg, { system: 'S', user: 'U' }).catch((x) => x);
+    assert.match(e.message, /529/); assert.deepEqual(e.pakai.usage, { in: 1e5, out: 2000, search: 5 }); assert.ok(Math.abs(e.pakai.usd - 0.061) < 1e-9);
+    const awal = { type: 'message', model: 'claude-opus-5-5', input_tokens: 1e5, output_tokens: 5000 }, akhir = { type: 'fallback_message', model: 'claude-opus-4-8', input_tokens: 1e5, output_tokens: 2000 }, pakai = { input_tokens: 1e5, output_tokens: 2000, server_tool_use: { web_search_requests: 1 }, iterations: [awal, akhir] };
+    const r = await research(fake([{ stop_reason: 'tool_use', model: 'claude-opus-4-8', usage: pakai, content: [{ type: 'tool_use', id: 't', name: 'simpan_laporan', input: good }] }]), cfg, { system: 'S', user: 'U' }); assert.deepEqual([r.usage.in, r.usage.out, r.usage.search], [2e5, 7000, 1]);
+    const { aiCostOf } = await import('../src/js/ai/budget.js'); assert.ok(Math.abs(r.usd - aiCostOf('claude-opus-4-8', pakai)) < 1e-9); assert.ok(r.usd > 1);
 });
 
 test('perkiraan biaya menurut harga daftar', () => {

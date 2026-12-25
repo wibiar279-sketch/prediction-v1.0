@@ -26,8 +26,10 @@ export const CONNECT = [
     'https://markets.newyorkfed.org', 'https://api.gold-api.com', 'https://api.anthropic.com',
 ];
 
-// Halaman riset kripto hanya boleh menghubungi sumber harga langsungnya (src/js/data/quotes.js); halaman saham tidak boleh menghubungi siapa pun.
-export const LIVE = ['wss://data-stream.binance.vision', 'wss://stream.binance.com:9443', 'https://api.coingecko.com'];
+// AI klik (src/js/ai/klik.js): dihubungi hanya sesudah pembuka halaman memasang kuncinya sendiri dan menekan tombol. Satu-satunya alamat halaman saham.
+export const KLIK = ['https://api.anthropic.com'];
+// Halaman riset kripto: sumber harga langsungnya (src/js/data/quotes.js), ditambah AI klik.
+export const LIVE = ['wss://data-stream.binance.vision', 'wss://stream.binance.com:9443', 'https://api.coingecko.com', ...KLIK];
 
 async function bundle(entry, minify) {
     const js = await build({ entryPoints: [entry], bundle: true, format: 'iife', target: 'es2022', write: false, minify, legalComments: 'none', charset: 'utf8', logLevel: 'warning' });
@@ -63,9 +65,11 @@ function pageNav(have, self) {
     return '        <nav id="hal" class="hal" aria-label="Halaman lain">' + list.map(([id, href, label]) => `<a href="${href}"${id === self ? ' class="on" aria-current="page"' : ''}>${escHtml(label)}</a>`).join('') + '</nav>';
 }
 
+const aiset = () => readFile(src('partials', 'aiset.html'), 'utf8').then((t) => t.trimEnd());        // laci kunci AI klik, sama di ketiga halaman
+
 export async function buildHtml({ minify = true, pages = [], kurs = '' } = {}) {
     const code = await bundle(src('js', 'main.js'), minify), css = await styles(minify);
-    const html = fill(await readFile(src('index.html'), 'utf8'), { CSP: cspOf(code, CONNECT.join(' ')), KURS: escHtml(kurs), NAV: pageNav(pages, 'index'), CSS: css, JS: code });
+    const html = fill(await readFile(src('index.html'), 'utf8'), { CSP: cspOf(code, CONNECT.join(' ')), KURS: escHtml(kurs), NAV: pageNav(pages, 'index'), AISET: await aiset(), CSS: css, JS: code });
     return { html, bytes: { js: code.length, css: css.length, html: html.length } };
 }
 
@@ -97,7 +101,7 @@ export async function buildEquityHtml(list, { minify = true, pages = [], page = 
     // JSON ditanam sebagai blok data (bukan skrip): "<" ditulis \u003c supaya isi data tidak bisa menutup tag atau membuka tag baru.
     const blocks = list.map((d) => `    <script type="application/json" data-market="${attr(d.market)}" data-short="${attr(d.short)}" data-name="${attr(d.name)}" data-fetched="${attr(d.fetchedAt)}" data-last="${attr(d.lastDay)}">${JSON.stringify(forPage(d)).replace(/</g, '\\u003c')}</script>`).join('\n');
     const title = escHtml(kripto ? 'i2 Kripto • riset: harga langsung, harga terhadap sejarahnya, teknikal, jejak arus, dan catatan agen' : `i2 Saham • ${list.length === 1 ? list[0].short : list.length + ' pasar dalam satu berkas'}: harga, laporan keuangan, teknikal, jejak arus, dan catatan agen`);
-    const html = fill(await readFile(src('saham.html'), 'utf8'), { TITLE: title, CSP: cspOf(code, kripto ? LIVE.join(' ') : "'none'"), NET: kripto ? 'Data harian sudah tertanam dan diperbarui lewat build berikutnya. Satu-satunya yang diminta dari luar: harga langsung (Binance, CoinGecko).' : 'Halaman ini tidak membuka koneksi ke mana pun: data tiap pasar sudah tertanam di dalam berkas dan diperbarui lewat build berikutnya.', NAV: pageNav(pages, page), CSS: css, JS: code, DATA: blocks });
+    const html = fill(await readFile(src('saham.html'), 'utf8'), { TITLE: title, CSP: cspOf(code, (kripto ? LIVE : KLIK).join(' ')), NET: kripto ? 'Data harian sudah tertanam dan diperbarui lewat build berikutnya. Yang diminta dari luar saat dibuka hanya harga langsung (Binance, CoinGecko); api.anthropic.com hanya dihubungi sesudah tombol AI klik ditekan.' : 'Saat dibuka halaman ini tidak menghubungi siapa pun: data tiap pasar sudah tertanam di dalam berkas dan diperbarui lewat build berikutnya. Satu-satunya alamat yang diizinkan, api.anthropic.com, hanya dihubungi sesudah tombol AI klik ditekan.', NAV: pageNav(pages, page), AISET: await aiset(), CSS: css, JS: code, DATA: blocks });
     return { html, bytes: { js: code.length, css: css.length, html: html.length, data: blocks.length } };
 }
 // Satu pasar saja (dipakai uji asap).
