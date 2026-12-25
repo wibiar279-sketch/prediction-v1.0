@@ -131,6 +131,7 @@ $('data-save').addEventListener('click', () => {
     if (claude) { $('cg-key').focus(); return; }
     if (k && (!S.tre.BTC || S.tre.BTC.err)) loadTreasury().then(() => renderAll());       // kunci CoinGecko baru: coba lagi kas perusahaan
 });
+$('cg-key').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('data-save').click(); } });
 $('cg-forget').addEventListener('click', () => { S.cgKey = ''; try { localStorage.removeItem(LS.cgk); } catch (e) { /* tidak ada yang dihapus */ } $('cg-key').value = ''; renderSettings(); $('cg-key').focus(); setText('live', 'Kunci CoinGecko dihapus.'); });
 $('data-export').addEventListener('click', () => {
     const data = { aplikasi: APP_VER, dibuat: new Date().toISOString(), isian: S.man, tesis: S.th, risetAI: S.ai, ramalan: S.fc, keranjang: S.bkt, rencana: S.cfg.plan, koinTambahan: S.coins.filter((c) => c.custom), faktaMakroAI: S.makro };
@@ -169,7 +170,7 @@ function init() {
     loadState();
     wireAiSet({
         after: () => renderAll(true), uji: ['komentar', '✦ Komentar AI pada satu koin'],
-        biaya: [['Riset satu koin (2 langkah, ' + CFG.AI_SEARCH_USES + ' pencarian web)', 'riset'], ['Komentar AI (tanpa web)', 'komentar'], ['Tanya bebas (2 pencarian web)', 'tanya'], ['Cari kandidat (2 langkah)', 'kandidat'], ['Rapikan lagi (langkah 2 saja)', 'rapi']],
+        biaya: [['Riset satu koin (2 langkah, ' + CFG.AI_SEARCH_USES + ' pencarian web)', 'riset'], ['Komentar AI (tanpa web)', 'komentar'], ['Tanya bebas (2 pencarian web)', 'tanya'], ['Cari kandidat (2 langkah)', 'kandidat'], ['Fakta makro (2 langkah, 4 pencarian web)', 'makro'], ['Rapikan lagi (langkah 2 saja)', 'rapi']],
         kirim: 'Yang dikirim ke AI: angka pasar koin dan catatan tesisnya; jumlah dana Anda tidak dikirim.',
     });
     pcWire();

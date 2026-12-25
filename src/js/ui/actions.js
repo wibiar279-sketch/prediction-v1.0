@@ -33,7 +33,7 @@ function cleanCoin(o) {
         ll: (Array.isArray(o.ll) ? o.ll : []).map((x) => low(str(x, 40))).filter(Boolean).slice(0, 4), sek: 'koin tambahan', custom: true };
 }
 const semua = (xs, f) => Array.isArray(xs) && xs.every(f), teks = (x) => typeof x === 'string';
-const okAi = (a) => isObj(a) && (!a.v || (isObj(a.v) && semua(a.v.fakta, (x) => isObj(x) && teks(x.isi)) && (a.v.sk === null || semua(a.v.sk, isObj)) && semua(a.v.rumor, (x) => isObj(x) && teks(x.isi)) && ['analisis', 'tak', 'kill', 'cek'].every((k) => semua(a.v[k], teks))
+const okAi = (a) => isObj(a) && (!a.v || (isObj(a.v) && semua(a.v.fakta, (x) => isObj(x) && teks(x.isi) && (!x.us || semua(x.us, teks))) && (a.v.sk === null || semua(a.v.sk, (x) => isObj(x) && fin(x.p) && ['buruk', 'dasar', 'baik'].includes(x.k))) && semua(a.v.rumor, (x) => isObj(x) && teks(x.isi)) && ['analisis', 'tak', 'kill', 'cek'].every((k) => semua(a.v[k], teks))
     && isObj(a.v.usul) && semua(a.v.usul.src, teks) && [null, undefined, 0, 1, 2, 3].includes(a.v.usul.accr)));
 const bersihSrc = (xs, n, t = 0) => (Array.isArray(xs) ? xs : []).filter((x) => isObj(x) && safeUrl(x.u)).slice(0, n).map((x) => (t ? { u: x.u, t: str(x.t, t) } : x));
 export function loadState() {

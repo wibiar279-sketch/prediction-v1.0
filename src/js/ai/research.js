@@ -98,7 +98,7 @@ export function aiParseKom(text, sheet) {
     p.sort((a, b) => KOM_JUDUL.indexOf(a.judul) - KOM_JUDUL.indexOf(b.judul));
     return { sikap, why: why.teks, poin: p, buang, lawan: lw.ok, cek: ck.ok, saring: nP + lw.n + ck.n + why.n };
 }
-export const okKom = (k) => isObj(k) && fin(k.ts) && isObj(k.v) && (k.v.sikap === 'SETUJU' || k.v.sikap === 'LEBIH_HATI_HATI') && Array.isArray(k.v.poin) && k.v.poin.every((p) => isObj(p) && typeof p.judul === 'string' && typeof p.isi === 'string' && Array.isArray(p.ref)) && Array.isArray(k.v.buang) && Array.isArray(k.v.lawan) && Array.isArray(k.v.cek);
+export const okKom = (k) => isObj(k) && fin(k.ts) && isObj(k.v) && (k.v.sikap === 'SETUJU' || k.v.sikap === 'LEBIH_HATI_HATI') && Array.isArray(k.v.poin) && k.v.poin.every((p) => isObj(p) && typeof p.judul === 'string' && typeof p.isi === 'string' && Array.isArray(p.ref) && (!p.asing || Array.isArray(p.asing))) && Array.isArray(k.v.buang) && Array.isArray(k.v.lawan) && Array.isArray(k.v.cek);
 export async function aiComment(sym) {
     if (aiBusy()) return;
     const now = Date.now(), c = coinOf(sym);
@@ -110,7 +110,7 @@ export async function aiComment(sym) {
         if (!v) throw aiFail(res.cut ? 'cut' : 'guard');
         S.ai[sym] = Object.assign({}, S.ai[sym], { kom: { ts: Date.now(), model: res.model, v, usd: res.usd, at: snapOf(assess(c, dataOf(sym, now))) }, komErr: null });
         simpanAi(sym);
-    } catch (e) { S.ai[sym] = Object.assign({}, S.ai[sym], { komErr: aiErr(e, S.aiRun.usd) }); }
+    } catch (e) { S.ai[sym] = Object.assign({}, S.ai[sym], { komErr: aiErr(e, S.aiRun) }); }
     S.busy.kom = ''; aiWaitStop(); emit('render', true);
     setText('live', S.ai[sym].komErr ? 'Komentar AI untuk ' + sym + ' gagal. ' + aiErrLine(S.ai[sym].komErr) : 'Komentar AI untuk ' + sym + ' selesai.');
 }
@@ -194,14 +194,14 @@ export async function aiResearch(sym) {
         if (!r1.searched && r1.gagalCari > 0) throw aiFail('cari');
         if (r1.cut) throw aiFail('cut1');
         await aiTidyRun(sym);
-    } catch (e) { S.ai[sym] = Object.assign({}, S.ai[sym], { err: aiErr(e, S.aiRun.usd) }); }
+    } catch (e) { S.ai[sym] = Object.assign({}, S.ai[sym], { err: aiErr(e, S.aiRun) }); }
     S.busy.ai = ''; aiWaitStop(); emit('render', true);
     setText('live', S.ai[sym].err ? 'Riset AI untuk ' + sym + ' gagal. ' + aiErrLine(S.ai[sym].err) : 'Riset AI untuk ' + sym + ' selesai.');
 }
 export async function aiTidy(sym) {
     if (aiBusy() || !S.ai[sym] || !S.ai[sym].note || !(S.ai[sym].sources || []).length) return;
     S.busy.tidy = sym; aiWaitStart('Merapikan catatan menjadi isian'); S.ai[sym] = Object.assign({}, S.ai[sym], { err: null }); aiPaint();
-    try { await aiTidyRun(sym); } catch (e) { S.ai[sym] = Object.assign({}, S.ai[sym], { err: aiErr(e, S.aiRun.usd) }); }
+    try { await aiTidyRun(sym); } catch (e) { S.ai[sym] = Object.assign({}, S.ai[sym], { err: aiErr(e, S.aiRun) }); }
     S.busy.tidy = ''; aiWaitStop(); emit('render', true);
     setText('live', S.ai[sym].err ? 'Merapikan catatan ' + sym + ' gagal. ' + aiErrLine(S.ai[sym].err) : 'Catatan riset ' + sym + ' sudah dirapikan.');
 }
@@ -216,7 +216,7 @@ export async function aiFree(sym, q) {
         const c = saring(res.noted, res.sources);
         S.ai[sym] = Object.assign({}, S.ai[sym], { free: { q, raw: c.teks.replace(/\n{3,}/g, '\n\n').slice(0, 6000), dibuang: c.n, ts: Date.now(), model: res.model, sources: res.sources.slice(0, 20), searched: res.searched, usd: res.usd, cut: res.cut, jeda: !!res.jeda, gagal: !res.searched && res.gagalCari > 0 }, qErr: null });
         simpanAi(sym);
-    } catch (e) { S.ai[sym] = Object.assign({}, S.ai[sym], { qErr: aiErr(e, S.aiRun.usd) }); }
+    } catch (e) { S.ai[sym] = Object.assign({}, S.ai[sym], { qErr: aiErr(e, S.aiRun) }); }
     S.busy.ai = ''; S.busy.q = false; aiWaitStop(); emit('render', true);
     setText('live', S.ai[sym].qErr ? 'Pertanyaan tentang ' + sym + ' gagal dijawab. ' + aiErrLine(S.ai[sym].qErr) : 'Jawaban AI tentang ' + sym + ' selesai.');
 }
@@ -236,6 +236,6 @@ export async function aiCandidates() {
         const v = aiCheckCand(jsonOf(r2.text), S.cand.sources, Math.min(30, r1.nCited));
         if (!v) throw aiFail(r2.cut ? 'cut' : 'shape');
         S.cand.list = v.list; S.cand.note = v.note; S.cand.buang += v.buang;
-    } catch (e) { S.cand = Object.assign({}, S.cand, { err: aiErr(e, S.aiRun.usd) }); }
+    } catch (e) { S.cand = Object.assign({}, S.cand, { err: aiErr(e, S.aiRun) }); }
     S.busy.cand = false; aiWaitStop(); emit('render');
 }

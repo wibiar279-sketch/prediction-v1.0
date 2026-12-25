@@ -269,6 +269,14 @@ test('biaya agen dihitung menurut model yang benar-benar menjawab; model tanpa t
     assert.equal(await biaya(jeda('claude-opus-5-5'), tool('model-asing')), null); assert.ok((await research(fake([{ stop_reason: 'refusal', model: 'claude-opus-5-5', usage, content: [] }]), cfg, { system: 'S', user: 'U' })).usd > 0, 'yang ditolak tetap dihitung');
 });
 
+test('biaya agen: putaran sebelum galat tetap dihitung, dan model yang digantikan di tengah jawaban ikut dihitung seperti di halaman', async () => {
+    const jeda = { stop_reason: 'pause_turn', model: 'claude-haiku-5-5', usage: { input_tokens: 1e5, output_tokens: 2000, server_tool_use: { web_search_requests: 5 } }, content: [] }, e = await research(fake([jeda, new Error('529 sibuk')]), cfg, { system: 'S', user: 'U' }).catch((x) => x);
+    assert.match(e.message, /529/); assert.deepEqual(e.pakai.usage, { in: 1e5, out: 2000, search: 5 }); assert.ok(Math.abs(e.pakai.usd - 0.061) < 1e-9);
+    const awal = { type: 'message', model: 'claude-opus-5-5', input_tokens: 1e5, output_tokens: 5000 }, akhir = { type: 'fallback_message', model: 'claude-opus-4-8', input_tokens: 1e5, output_tokens: 2000 }, pakai = { input_tokens: 1e5, output_tokens: 2000, server_tool_use: { web_search_requests: 1 }, iterations: [awal, akhir] };
+    const r = await research(fake([{ stop_reason: 'tool_use', model: 'claude-opus-4-8', usage: pakai, content: [{ type: 'tool_use', id: 't', name: 'simpan_laporan', input: good }] }]), cfg, { system: 'S', user: 'U' }); assert.deepEqual([r.usage.in, r.usage.out, r.usage.search], [2e5, 7000, 1]);
+    const { aiCostOf } = await import('../src/js/ai/budget.js'); assert.ok(Math.abs(r.usd - aiCostOf('claude-opus-4-8', pakai)) < 1e-9); assert.ok(r.usd > 1);
+});
+
 test('perkiraan biaya menurut harga daftar', () => {
     assert.ok(Math.abs(costOf({ in: 1e6, out: 1e5, search: 10 }, 'claude-opus-5-5') - 6.1) < 1e-9);
     assert.equal(costOf({ in: 1, out: 1, search: 1 }, 'model-lain'), null);

@@ -49,7 +49,7 @@ const client = new Anthropic({ maxRetries: 1, timeout: 8 * 60 * 1000 });
 // Alurnya dimatikan GitHub sesudah 45 menit, dan yang belum tersimpan ikut hilang. Karena itu tiap catatan ditulis begitu jadi, dan sesudah
 // LAMA menit tidak ada sasaran baru yang dimulai.
 const LAMA = 20, mulai = Date.now();
-const total = { in: 0, out: 0, search: 0 }, fresh = []; let cost = 0, ok = 0, failed = 0, fatal = null, last = '';
+const total = { in: 0, out: 0, search: 0 }, fresh = [], tambah = (u, usd) => { total.in += u.in; total.out += u.out; total.search += u.search; cost = cost == null || usd == null ? null : cost + usd; }; let cost = 0, ok = 0, failed = 0, fatal = null, last = '';
 for (const t of targets) {
     if (Date.now() - mulai > LAMA * 6e4) { await note(`- Berhenti sesudah ${LAMA} menit; sasaran berikutnya menunggu jadwal besok.`); break; }
     const m = byId.get(t.market), st = m.stocks.find((s) => s.code === t.code), fund = await json('data', 'fund', t.market + '.json');
@@ -57,8 +57,7 @@ for (const t of targets) {
     try { grade = gradeTxt(fund && fund.stocks && fund.stocks[t.code] ? fundamentals(fund.stocks[t.code], st, { scale: m.currency === 'GBX' ? 100 : 1, base: fund.base, fx: fund.fx || {}, lastDay: m.lastDay }, regularYield(st, m.lastDay)) : null); } catch { grade = null; }
     try {
         const res = await research(client, cfg, buildPrompt(m, st, today, grade));
-        total.in += res.usage.in; total.out += res.usage.out; total.search += res.usage.search;
-        cost = cost == null || res.usd == null ? null : cost + res.usd;
+        tambah(res.usage, res.usd);
         if (!res.ok) { failed++; last = `${t.code}: ${res.why}`; await note(`- ${t.market}:${t.code}: tidak tersimpan (${res.why}).`); continue; }
         const { report, dropped } = cleanReport(res.raw, today);
         if (!hasContent(report)) { failed++; last = `${t.code}: tidak ada butir bersumber atau ringkasan yang lolos saringan`; await note(`- ${t.market}:${t.code}: tidak tersimpan (tidak ada butir bersumber atau ringkasan yang lolos saringan; ${dropped} butir dibuang).`); continue; }
@@ -69,6 +68,7 @@ for (const t of targets) {
         if (fresh.length) await save(file('data', 'agent', 'log.json'), addForecasts(log, fresh));
         await note(`- ${t.market}:${t.code}: tersimpan (${report.berita.length} berita, ${report.orang.length} orang, ${report.transaksi.length} transaksi, ${report.rumor.length} rumor; ${dropped} butir dibuang; ${res.usage.search} pencarian).`);
     } catch (e) {
+        if (e && e.pakai) tambah(e.pakai.usage, e.pakai.usd);                    // putaran yang selesai sebelum galat tetap ditagih
         // Kunci, saldo, batas belanja, permintaan ditolak, atau batas laju: berhenti dan simpan yang sudah jadi. Galat sesaat: lanjut ke sasaran berikutnya.
         const f = e instanceof Anthropic.APIError ? apiFailure(e) : { text: 'Galat di kode agen: ' + tidy(e && e.message), stop: true, fatal: true };
         failed++; last = `${t.code}: ${f.text}`; await note(`- ${t.market}:${t.code}: ${f.text}`);

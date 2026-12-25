@@ -9,7 +9,7 @@ import { S, coinOf, dataOf, fxRate } from '../core/state.js';
 import { cap1, fin } from '../core/util.js';
 import { fcStats } from '../domain/scorecard.js';
 import { assess, planCalc } from '../domain/scoring.js';
-import { dibuang, errBox, keyBox, link, modeName, noteHtml, waitBox } from './aibox.js';
+import { dibuang, errBox, jagaIsian, keyBox, lepasFokus, link, modeName, noteHtml, waitBox } from './aibox.js';
 import { renderAiChip, renderAiSet } from './aiset.js';
 import { renderArus, renderKor } from './correlation.js';
 import { renderDetail } from './detail.js';
@@ -20,11 +20,13 @@ import { pcSync } from './prochart.js';
 import { renderRisk } from './risk.js';
 import { renderTable } from './table.js';
 
-export function renderCand() {
+export const renderCand = () => jagaIsian('cand', 'cand', gambarCand);
+function gambarCand() {
     const x = S.cand, btn = $('cand-go'), lbl = S.busy.cand ? 'AI sedang mencari…' : '✦ Cari kandidat <span class="cost">• ' + esc(aiEstShort('kandidat')) + '</span>';
-    btn.disabled = aiBusy() || !S.key; if (btn.__h !== lbl) { btn.innerHTML = lbl; btn.__h = lbl; }
+    const mati = aiBusy() || !S.key; if (mati) lepasFokus(btn);
+    btn.disabled = mati; if (btn.__h !== lbl) { btn.innerHTML = lbl; btn.__h = lbl; }
     if (S.busy.cand) { setHtml('cand', waitBox()); return; }
-    if (!x) { setHtml('cand', S.key ? '' : keyBox('ai-key4')); return; }
+    if (!x || (!x.err && !x.list && !x.note1)) { setHtml('cand', S.key ? '' : keyBox('ai-key4')); return; }
     if (x.err && !x.list) { setHtml('cand', errBox(x.err) + (x.note1 ? '<details class="mt8"><summary>Catatan AI yang sempat ditulis (belum dirapikan)</summary><div class="mt8">' + noteHtml(x.note1, x.sources) + '</div><p class="small mute mt4">' + dibuang(x.buang) + '</p></details>' : '')); return; }
     if (!x.list) { setHtml('cand', ''); return; }
     setHtml('cand', (x.list.length ? x.list.map((k, i) => '<div class="soft mt8"><div class="row between wrapf"><div style="font-size:17px;font-weight:700">' + esc(k.sym) + ' <span class="mute" style="font-size:13px;font-weight:500">' + esc(k.name) + '</span></div><button type="button" class="btn" data-cand="' + i + '">Tambahkan ke daftar untuk disaring</button></div><p class="mt4"><b>Alasan:</b> ' + esc(k.why) + '</p><p class="mt4"><b>Risiko:</b> ' + esc(k.risk || (x.buang > 0 ? 'tidak ditulis AI, atau dibuang saringan isi' : 'tidak ditulis AI')) + '</p><p class="small mt4">' + (k.src.length ? 'Sumber: ' + k.src.map((u) => link(u)).join(', ') + (k.cek ? '' : ' <span class="warn">(muncul di pencarian AI tetapi tidak dikutip langsung: periksa sendiri)</span>') : '<span class="warn">AI tidak menunjuk sumber: anggap ini rumor.</span>') + '</p></div>').join('') : '<p class="mute">' + (x.buang > 0 ? 'Tidak ada usulan yang tersisa: usulannya kosong, atau dibuang saringan isi.' : 'AI tidak menemukan kandidat yang memenuhi syarat. Itu jawaban yang sah.') + '</p>')

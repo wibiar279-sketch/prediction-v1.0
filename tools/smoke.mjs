@@ -87,6 +87,10 @@ if (/NaN|undefined|null/.test(bt.txt)) fails.push('Rapor uji mundur memuat angka
 await snap('#sec-uji + section', 'uji');
 
 // 4. AI: pasang kunci tiruan, tes sambungan, lalu komentar lewat aliran SSE
+// Yang sedang diketik di kotak kunci Fakta makro tidak hilang saat bagiannya digambar ulang.
+await page.locator('#ai-key5').focus(); await page.keyboard.type('sk-ant-sebagian'); await page.evaluate(() => window.dispatchEvent(new StorageEvent('storage', { key: 'i1_cfg_v1' }))); await page.waitForTimeout(400);
+if ((await page.locator('#ai-key5').inputValue()) !== 'sk-ant-sebagian' || (await page.evaluate(() => document.activeElement.id)) !== 'ai-key5') fails.push('Fakta makro: kunci yang sedang diketik atau fokusnya hilang saat digambar ulang');
+await page.locator('#ai-key5').fill('');
 await page.locator('#set-open').click(); await page.locator('#ai-key').fill('sk-ant-kunci-tiruan-untuk-uji-asap-0000'); await page.locator('#ai-save').click();
 await page.locator('#ai-test').click(); await page.waitForTimeout(500); await want('#ai-test-res', /Kunci diterima/, 'Tes sambungan AI gagal');
 // kunci CoinGecko bisa dihapus lagi
@@ -131,6 +135,12 @@ const test = await page.locator('#test').innerText(), head = /(\d+) dari (\d+) u
 if (!head || head[1] !== head[2]) fails.push('Uji diri: ' + test.split('\n').filter((l) => /✕/.test(l)).join(' | ').slice(0, 600));
 console.log('Uji diri:', test.split('\n')[0].slice(0, 200));
 // lebar halaman tidak boleh meluber ke samping
+// Menekan tombol AI lewat papan ketik: selama dan sesudah bekerja fokusnya di judul, bukan hilang ke <body> dan bukan di tombol berbayar.
+for (const [tombol, wadah] of [['#makro-go', '#arus'], ['#cand-go', '#cand']]) {
+    await page.locator(tombol).focus(); await page.keyboard.press('Enter'); const fokus = () => page.evaluate(() => document.activeElement.tagName); const saat = await fokus();
+    await page.waitForFunction((w) => !document.querySelector(w + ' [data-ai-stop]'), wadah, { timeout: 15000 }).catch(() => fails.push(tombol + ' tidak pernah selesai')); await page.waitForTimeout(200); const usai = await fokus();
+    if (!/^H[2-4]$/.test(saat) || !/^H[2-4]$/.test(usai)) fails.push(`Fokus ${tombol}: ${saat} lalu ${usai}`);
+}
 const over = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
 if (over > 2) fails.push('Halaman meluber ke samping ' + over + 'px');
 // 6. Sumber data gagal: yang tidak ada ditulis tidak ada, bukan dinilai atau digambar

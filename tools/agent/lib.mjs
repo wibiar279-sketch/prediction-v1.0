@@ -55,7 +55,15 @@ export const MAX_TURNS = 6;
 // Permintaan yang masukannya di atas BIG_IN dicatat terpisah (u.big): Haiku 5.5 memakai harga lebih mahal di atas ukuran itu.
 const BIG_IN = 1e5;
 const addUsage = (u, m) => { const x = (m && m.usage) || {}, i = (x.input_tokens || 0) + (x.cache_creation_input_tokens || 0) + (x.cache_read_input_tokens || 0), o = x.output_tokens || 0; u.in += i; u.out += o; if (i > BIG_IN) u.big = { in: ((u.big && u.big.in) || 0) + i, out: ((u.big && u.big.out) || 0) + o }; u.search += (x.server_tool_use && x.server_tool_use.web_search_requests) || 0; };
-// client = klien SDK resmi (atau tiruannya di uji). Mengembalikan { ok, raw, model, usage, usd } atau { ok: false, why, usage, usd }; usd dihitung per jawaban menurut model yang benar-benar menjawab (bisa model cadangan). Galat API dilempar ke pemanggil.
+// Biaya satu jawaban. Bila model cadangan mengambil alih di tengah jalan, angka teratas hanya milik model yang akhirnya menjawab; percobaan sebelumnya yang
+//  sempat menulis ada di usage.iterations dan ditagih menurut tarifnya sendiri (hitungan yang sama dengan aiCostOf di halaman). null = tarif tidak dikenal.
+function hitung(usage, msg, model) {
+    const it = msg.usage && Array.isArray(msg.usage.iterations) ? msg.usage.iterations.filter(Boolean) : [], lain = it.some((x) => x.type === 'fallback_message') ? it.filter((x) => x.type !== 'fallback_message' && x.output_tokens > 0) : [];
+    return [{ usage: msg.usage, model: msg.model || model }, ...lain.map((x) => ({ usage: { ...x, server_tool_use: null }, model: x.model || model }))].reduce((a, x) => {
+        const u = { in: 0, out: 0, search: 0 }; addUsage(usage, x); addUsage(u, x); const c = costOf(u, x.model); return a == null || c == null ? null : a + c;
+    }, 0);
+}
+// client = klien SDK resmi (atau tiruannya di uji). Mengembalikan { ok, raw, model, usage, usd } atau { ok: false, why, usage, usd }; usd dihitung per jawaban menurut model yang benar-benar menjawab (bisa model cadangan). Galat API dilempar ke pemanggil, dengan pemakaian putaran sebelumnya di e.pakai.
 //  Putaran: pencarian web berjalan di server Anthropic; bila putarannya dijeda (pause_turn) jawaban dikirim balik apa adanya supaya dilanjutkan.
 //  simpan_laporan memakai strict: true supaya bentuknya dijamin server; karena itu masukan alat sengaja TIDAK dialirkan lebih awal.
 // Model cadangan sisi-server hanya ada untuk model di daftar ini; model lain (misalnya Haiku 5.5) dikirim tanpa parameter itu.
@@ -66,12 +74,11 @@ export async function research(client, cfg, prompt) {
     const messages = [{ role: 'user', content: prompt.user }], usage = { in: 0, out: 0, search: 0 };
     let container = null, nudged = false, usd = 0;                             // usd = null begitu ada jawaban dari model yang tarifnya tidak dikenal
     for (let turn = 0; turn < MAX_TURNS; turn++) {
-        const msg = await client.beta.messages.stream({
+        let msg; try { msg = await client.beta.messages.stream({
             model: cfg.model, max_tokens: cfg.maxTokens, ...fb,
             ...(cfg.effort ? { output_config: { effort: cfg.effort } } : {}), ...(container ? { container } : {}), system: prompt.system, tools, messages,
-        }).finalMessage();
-        addUsage(usage, msg);
-        const satu = { in: 0, out: 0, search: 0 }; addUsage(satu, msg); const c = costOf(satu, msg.model || cfg.model); usd = usd == null || c == null ? null : usd + c;
+        }).finalMessage(); } catch (e) { if (e && typeof e === 'object') e.pakai = { usage, usd }; throw e; }
+        const c = hitung(usage, msg, cfg.model); usd = usd == null || c == null ? null : usd + c;
         if (msg.container && msg.container.id) container = msg.container.id;
         if (msg.stop_reason === 'refusal') return { ok: false, why: 'ditolak model', usage, usd };
         if (msg.stop_reason === 'pause_turn') { messages.push({ role: 'assistant', content: msg.content }); continue; }

@@ -82,7 +82,7 @@ export function saringMakroLama(m) {
     if (m.v) m.v.ok = m.v.ok.filter((x) => { const s = x.teks ? saring(String(x.teks), [], () => ({ laporan: /^fed_/.test(x.k) })).n : 0; m.buang += s; return !s; });
     return m;
 }
-export const okMakro = (m) => isObj(m) && fin(m.ts) && (!m.v || (isObj(m.v) && Array.isArray(m.v.ok) && Array.isArray(m.v.tolak) && Array.isArray(m.v.miss) && m.v.ok.every((x) => isObj(x) && typeof x.label === 'string' && Array.isArray(x.src))));
+export const okMakro = (m) => isObj(m) && fin(m.ts) && (!m.v || (isObj(m.v) && Array.isArray(m.v.ok) && Array.isArray(m.v.tolak) && m.v.tolak.every(isObj) && Array.isArray(m.v.miss) && m.v.ok.every((x) => isObj(x) && typeof x.label === 'string' && Array.isArray(x.src))));
 export async function aiMakro() {
     if (aiBusy()) return;
     const prev = S.makro;
@@ -101,7 +101,7 @@ export async function aiMakro() {
         const v = aiCheckMakro(jsonOf(r2.text), S.makro.sources, S.makro.nCited, now);
         if (!v) throw aiFail(r2.cut ? 'cut' : 'shape');
         S.makro.v = v; S.makro.vTs = now; S.makro.vInfo = null; lsSet(LS.makro, S.makro);
-    } catch (e) { S.makro = Object.assign({}, S.makro, { err: aiErr(e, S.aiRun.usd) }); }
+    } catch (e) { S.makro = Object.assign({}, S.makro, { err: aiErr(e, S.aiRun) }); }
     S.busy.makro = false; aiWaitStop(); emit('render');
     setText('live', S.makro.err ? 'Fakta makro lewat AI gagal. ' + aiErrLine(S.makro.err) : 'Fakta makro lewat AI selesai: ' + S.makro.v.ok.length + ' diterima, ' + S.makro.v.tolak.length + ' ditolak.');
 }

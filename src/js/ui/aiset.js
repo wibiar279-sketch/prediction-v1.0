@@ -48,7 +48,8 @@ export function saveKey(teks, keep) {
     const m = /sk-ant-[A-Za-z0-9_-]+/.exec(teks), k = m ? m[0] : '';
     if (!m) return 'Ini bukan kunci Claude (awalannya sk-ant-). Tidak disimpan, tidak dikirim, dan isiannya dikosongkan.';
     if (/^\s+[A-Za-z0-9_-]{4}/.test(teks.slice(m.index + k.length)) || k.length < 20 || k.length > 300) return PUTUS;
-    if (/^sk-ant-(?:admin|oat|ort)/.test(k)) return 'Ini bukan kunci API biasa (kunci admin atau token masuk). Tidak disimpan. Buat kunci baru di bagian API Keys.';
+    if (/sk-ant-/.test(k.slice(7))) return 'Ada dua kunci yang tertempel menyambung. Tempel satu saja; isiannya dikosongkan.';
+    if (/^sk-ant-(?:admin|oat|ort|sid)/.test(k)) return 'Ini bukan kunci API biasa (kunci admin atau token masuk). Tidak disimpan. Buat kunci baru di bagian API Keys.';
     S.key = k; S.aiSt = ''; S.aiTestRes = null; sesi(k);
     if (keep) { if (!lsSet(LS.key, k)) keep = false; } else lupaTersimpan();
     if ($('ai-keep')) $('ai-keep').checked = !!keep;
@@ -69,7 +70,7 @@ export function openSet() {
 export function closeSet() { const d = $('set'); if (!d) return; try { if (typeof d.close === 'function' && d.open) { d.close(); return; } } catch (e) { /* peramban lama */ } d.removeAttribute('open'); sesudahTutup(); }
 // Kunci yang ditempel tetapi tidak disimpan tidak ditinggal di isian. Fokus yang jatuh ke <body> (tombol pembukanya sudah digambar ulang) dikembalikan.
 function sesudahTutup() {
-    if ($('ai-key')) $('ai-key').value = '';
+    ['ai-key', 'cg-key'].forEach((id) => { if ($(id)) $(id).value = ''; });
     if (S.aiTestRes && S.aiTestRes.simpan) S.aiTestRes = null;
     ISIAN.forEach((id) => { if ($(id)) $(id).__v = undefined; });             // yang diketik tetapi tidak disimpan tidak terbawa ke pembukaan berikutnya
     const a = document.activeElement; if (a && a !== document.body && !$('set').contains(a)) return;      // saat peristiwa ini datang, fokusnya bisa masih di dalam laci
@@ -166,6 +167,13 @@ export function wireAiSet(h) {
         }
         else return;
         H.after(); renderAiSet();
+    });
+    // Tombol Kembali menghidupkan halaman dari ingatan browser, beserta kunci dan batas yang berlaku saat ditinggalkan: dibaca ulang dari simpanan.
+    window.addEventListener('pageshow', (e) => {
+        if (!e.persisted) return;
+        const k = S.key; loadAi(); aiBudSync(); $('ai-keep').checked = !!lsGet(LS.key, '');
+        if (S.key !== k) { S.aiSt = ''; S.aiTestRes = null; emit('kunci:baru'); }
+        H.after(); renderAiSet(); renderAiChip();
     });
     document.addEventListener('visibilitychange', () => { if (!document.hidden) { renderAiSet(); renderAiChip(); emit('render:klik'); } });      // belanja tab lain, atau bulan yang berganti
 }

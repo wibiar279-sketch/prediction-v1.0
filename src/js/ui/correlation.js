@@ -9,7 +9,7 @@ import { fin } from '../core/util.js';
 import { TRE } from '../data/fundamentals.js';
 import { corrOf, corrWord, fedRegimes, histKs, lagTest, refKs, relOf, rollCorr, vsBtc } from '../domain/relative.js';
 import { bhPass, median } from '../domain/stats.js';
-import { dibuang, errBox, keyBox, link, noteHtml, waitBox } from './aibox.js';
+import { dibuang, errBox, jagaIsian, keyBox, link, noteHtml, waitBox } from './aibox.js';
 import { treLine } from './detail.js';
 import { btcGold, fedNow, vbChip } from './market.js';
 import { hexA } from './plot.js';
@@ -132,7 +132,7 @@ export function renderArus() {
     const etf = ETF_FLOW.rows.map((r) => '<div class="hbar"><span class="b">' + esc(r[0]) + '</span><div><i class="' + (r[1] >= 0 ? 'bg-up' : 'bg-dn') + '" style="' + (r[1] >= 0 ? 'left:50%' : 'right:50%') + ';width:' + (Math.abs(r[1]) / mxE * 50).toFixed(1) + '%"></i></div><span class="num" style="text-align:right">' + (r[1] >= 0 ? '+' : '−') + nf(Math.abs(r[1]), 1) + '</span></div>').join('');
     const box = (bg0, line, k, v, s) => '<div style="background:' + bg0 + (line ? ';border-color:' + line : '') + '"><div class="k">' + k + '</div>' + (v ? '<div class="v">' + v + '</div>' : '') + '<div class="s">' + s + '</div></div>';
     const tre = TRE.map((x) => ({ sym: x[0], t: treLine(x[0]) }));
-    setHtml('arus', '<div class="arus4">'
+    const html = '<div class="arus4">'
         + box(fd && fd.dir === 'naik' ? 'var(--warn-bg)' : fd && fd.dir === 'turun' ? 'var(--up-bg)' : 'var(--info-bg)', '', 'The Fed <span class="chip ' + (fd ? 'ok' : 'wrn') + '">' + (fd ? 'otomatis • NY Fed' : 'catatan ' + esc(FED_NOTE.asof)) + '</span>', fd ? fd.range : nfS(FED_NOTE.lo, 2) + '–' + nfS(FED_NOTE.hi, 2) + '%',
             (fd ? 'Suku bunga efektif ' + nf(fd.f.eff, 2) + '% per ' + tglUtc(fd.f.date) + '.' + (fd.dir ? ' Sedang <b>' + (fd.dir === 'datar' ? 'ditahan' : fd.dir === 'naik' ? 'dinaikkan' : 'diturunkan') + '</b> (' + (fd.d >= 0 ? '+' : '−') + nf(Math.abs(fd.d), 2) + ' poin dalam 26 minggu).' : '') + (fd.lastChg ? ' Perubahan terakhir: ' + nf(fd.lastChg.from, 2) + '% → ' + nf(fd.lastChg.to, 2) + '% sekitar ' + tglUtc(fd.lastChg.t) + '.' : '') + '<br>' : '')
             + (fd ? '<details class="mt4"><summary>Catatan ' + esc(FED_NOTE.asof) + ': ketua, rapat terakhir, rapat berikutnya</summary><span class="mute">' : '<span class="mute">Catatan ' + esc(FED_NOTE.asof) + ': ') + esc(FED_NOTE.txt) + ' ' + FED_NOTE.src.map((x) => link(x[1], x[0])).join(', ') + '.' + (fedNoteLate(Date.now()) ? ' <b class="warn">' + esc(fedNoteLate(Date.now())) + '</b>' : '') + '</span>' + (fd ? '</details>' : ''))
@@ -143,7 +143,8 @@ export function renderArus() {
         + box('var(--info-bg)', 'var(--info-line)', 'ETF spot Bitcoin di AS <span class="chip wrn">catatan ' + esc(ETF_FLOW.asof) + '</span>', '', '<div class="mt4">' + etf + '</div>Arus bersih, US$ miliar. 2024 dan 2025 = setahun penuh; Jun dan Nov 2026 = sebulan. ' + esc(ETF_FLOW.note) + ' ' + ETF_FLOW.src.map((x) => link(x[1], x[0])).join(', ') + '. Tidak ada sumber gratis yang bisa ditarik otomatis.')
         + tre.map((x) => box('var(--soft)', '', coinOf(x.sym) ? esc(coinOf(x.sym).name) + ' di kas perusahaan <span class="chip ok">otomatis</span>' : x.sym, x.t.v, x.t.s)).join('')
         + '</div>' + makroBlock()
-        + '<details class="mt12"><summary><b>Yang tidak bisa ditarik otomatis, dan kenapa</b></summary><ul class="plain ink2 mt8"><li><b>Neraca The Fed, M2, imbal hasil riil, indeks dolar, indeks saham AS.</b> Sumber resminya (FRED) tidak mengizinkan dibaca langsung oleh halaman di browser; tanpa server perantara, halaman satu-berkas tidak bisa mengambilnya.</li><li><b>Arus ETF harian dan daftar ETF per koin.</b> Hanya tersedia sebagai tabel di situs, bukan data yang boleh diambil browser. Bisa diminta lewat tombol AI di atas (dengan sumber dan tanggal).</li><li><b>Riwayat harga perak, sebaran pemegang besar, jadwal unlock.</b> Tidak ada sumber gratis yang terverifikasi.</li><li><b>Sengaja tidak dipakai:</b> funding rate, long/short, open interest (ukuran pasar berjangka harian), dan dominasi Bitcoin (menggambarkan yang sudah terjadi).</li></ul></details>');
+        + '<details class="mt12"><summary><b>Yang tidak bisa ditarik otomatis, dan kenapa</b></summary><ul class="plain ink2 mt8"><li><b>Neraca The Fed, M2, imbal hasil riil, indeks dolar, indeks saham AS.</b> Sumber resminya (FRED) tidak mengizinkan dibaca langsung oleh halaman di browser; tanpa server perantara, halaman satu-berkas tidak bisa mengambilnya.</li><li><b>Arus ETF harian dan daftar ETF per koin.</b> Hanya tersedia sebagai tabel di situs, bukan data yang boleh diambil browser. Bisa diminta lewat tombol AI di atas (dengan sumber dan tanggal).</li><li><b>Riwayat harga perak, sebaran pemegang besar, jadwal unlock.</b> Tidak ada sumber gratis yang terverifikasi.</li><li><b>Sengaja tidak dipakai:</b> funding rate, long/short, open interest (ukuran pasar berjangka harian), dan dominasi Bitcoin (menggambarkan yang sudah terjadi).</li></ul></details>';
+    jagaIsian('arus', 'arus', () => setHtml('arus', html));
 }
 // Fakta makro lewat AI: tombol, hasil yang lolos pemeriksaan, yang ditolak beserta alasannya
 function makroBlock() {

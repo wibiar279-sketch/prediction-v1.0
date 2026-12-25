@@ -132,7 +132,7 @@ async function jalan(ctx, say, field, f) {
     const id = klikId(ctx.m.market, ctx.st.code);
     if (aiBusy()) return;
     S.busy.klik = id; S.busy.klikQ = field === 'qErr'; aiWaitStart(say); KL.kabar = null; const lepas = KL.lepas.length; ubah(id, { [field]: null }); gambar(id); setText('live', 'AI untuk ' + ctx.st.code + ' mulai bekerja.');
-    try { await f(id); } catch (e) { ubah(id, { [field]: aiErr(e, S.aiRun.usd) }); }
+    try { await f(id); } catch (e) { ubah(id, { [field]: aiErr(e, S.aiRun) }); }
     const g = KL.items[id] && KL.items[id][field], hilang = KL.lepas.slice(lepas);
     KL.kabar = { id, gagal: !!g }; S.busy.klik = ''; S.busy.klikQ = false; aiWaitStop(); gambar(id);
     setText('live', (g ? 'AI untuk ' + ctx.st.code + ' gagal. ' + aiErrLine(g) : 'AI untuk ' + ctx.st.code + ' selesai.') + (hilang.length ? ' Catatan lama ' + hilang.join(', ') + ' dilepas karena tempatnya penuh.' : ''));

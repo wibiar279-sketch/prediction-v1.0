@@ -12,20 +12,22 @@ export const aiBusy = () => !!(S.busy.ai || S.busy.kom || S.busy.cand || S.busy.
 const TOLAK_KUNCI = 'Kunci API ditolak Anthropic';
 // ---------- kegagalan: selalu tiga hal — apa yang terjadi, apakah ada biaya, apa yang bisa dilakukan ----------
 export function aiFail(kind, info) { const e = new Error(kind); e.kind = kind; if (info) Object.assign(e, info); return e; }
-export function aiErr(e, spent) {
+// biaya = angka, atau S.aiRun: { usd, tak }. tak = ada jawaban yang ditagih tetapi jumlahnya tidak bisa dihitung (tarif modelnya tidak dikenal).
+export function aiErr(e, biaya) {
+    const spent = isObj(biaya) ? biaya.usd : biaya, tak = isObj(biaya) && !!biaya.tak, ada = spent > 0 || tak, GELAP = 'jumlahnya tidak bisa dihitung halaman ini karena tarif modelnya tidak dikenal; lihat Claude Console.';
     const R = (a, u, l) => ({ a, u, l }), m = String((e && e.message) || ''), st = e && e.status, model = (e && e.model) || S.cfg.model || CFG.AI_MODEL;
-    const paid = spent > 0 ? 'Yang sudah selesai sebelum gagal tercatat ±' + usdS(spent) + '.' : '', free = 'Permintaan yang ditolak tidak menghasilkan jawaban, jadi tidak ditagih.' + (paid ? ' ' + paid : '');
-    const billed = spent > 0 ? 'Ya: ±' + usdS(spent) + ', sudah masuk hitungan bulan ini.' : 'Tidak tercatat biaya.';
+    const paid = spent > 0 ? 'Yang sudah selesai sebelum gagal tercatat ±' + usdS(spent) + (tak ? ', dan sebagian lagi ' + GELAP : '.') : tak ? 'Jawaban sebelumnya tetap ditagih; ' + GELAP : '', free = 'Permintaan yang ditolak tidak menghasilkan jawaban, jadi tidak ditagih.' + (paid ? ' ' + paid : '');
+    const billed = spent > 0 ? 'Ya: ±' + usdS(spent) + ', sudah masuk hitungan bulan ini' + (tak ? '; sebagian lagi ' + GELAP : '.') : tak ? 'Ya, tetapi ' + GELAP : 'Tidak tercatat biaya.';
     if (!e) return R('Gagal tanpa keterangan.', billed, 'Coba lagi.');
     const henti = 'Langkah berikutnya tidak dikirim.';
-    if (e.kind === 'nokey') return R(spent > 0 ? 'Kunci AI dihapus sebelum langkah berikutnya.' : 'Kunci AI belum dipasang.', spent > 0 ? billed + ' ' + henti : 'Tidak ada biaya: tidak ada yang dikirim.', 'Tempel kunci Claude API di kotak isian, atau buka tombol AI di kanan atas.');
-    if (e.kind === 'cap') return R('Batas belanja AI bulan ini (US$' + nf(S.cfg.cap, 2) + ') sudah tercapai menurut hitungan halaman ini.', spent > 0 ? billed + ' ' + henti : 'Tidak ada biaya: permintaan tidak dikirim.', 'Naikkan batasnya lewat tombol AI di kanan atas' + (spent > 0 ? ', lalu tekan Rapikan lagi.' : ', atau tunggu bulan depan.'));
+    if (e.kind === 'nokey') return R(ada ? 'Kunci AI dihapus sebelum langkah berikutnya.' : 'Kunci AI belum dipasang.', ada ? billed + ' ' + henti : 'Tidak ada biaya: tidak ada yang dikirim.', 'Tempel kunci Claude API di kotak isian, atau buka tombol AI di kanan atas.');
+    if (e.kind === 'cap') return R('Batas belanja AI bulan ini (US$' + nf(S.cfg.cap, 2) + ') sudah tercapai menurut hitungan halaman ini.', ada ? billed + ' ' + henti : 'Tidak ada biaya: permintaan tidak dikirim.', 'Naikkan batasnya lewat tombol AI di kanan atas' + (ada ? ', lalu tekan Rapikan lagi.' : ', atau tunggu bulan depan.'));
     if (e.kind === 'cari') return R('Pencarian web di sisi Anthropic gagal, jadi catatannya tidak punya sumber dan tidak dirapikan.', billed, 'Coba lagi beberapa menit lagi. Catatan di bawah ditulis model tanpa membaca web: jangan dijadikan pegangan.');
     if (e.kind === 'cut1') return R('Catatan riset terpotong: AI mencapai batas panjang jawaban (' + nf(CFG.AI_TOK.riset) + ' token) sebelum selesai menulis.', billed, 'Bagian yang sempat ditulis tersimpan di bawah. Anda bisa merapikannya (murah), atau meriset ulang dengan mode Hemat.');
     if (e.kind === 'cut2') return R('Hasil penyalinan terpotong karena batas panjang jawaban tercapai.', billed, 'Tekan Rapikan lagi (murah). Catatannya tersimpan dan tidak perlu dicari ulang.');
     if (e.kind === 'cut') return R('Jawaban AI terpotong karena batas panjang jawaban tercapai.', billed, 'Coba sekali lagi. Bila terulang, ganti ke mode lain lewat tombol AI di kanan atas.');
     if (e.kind === 'refused') return R('AI menolak menjawab permintaan ini.', billed, 'Coba lagi nanti. Bila terulang untuk kode yang sama, lewati riset AI untuk kode itu.');
-    if (e.kind === 'stream') return R((e.overloaded ? 'Layanan Claude kewalahan di tengah jawaban' : 'Sambungan ke AI terputus di tengah jawaban') + (e.detail ? ' (' + e.detail + ')' : '') + '.', (spent > 0 ? billed + ' ' : '') + 'Bagian yang sudah dibuat sebelum putus bisa tetap ditagih Anthropic, jadi tagihan sebenarnya bisa lebih besar daripada hitungan halaman ini.', 'Coba sekali lagi. Bila terulang, tunggu beberapa menit atau pakai mode Hemat.');
+    if (e.kind === 'stream') return R((e.overloaded ? 'Layanan Claude kewalahan di tengah jawaban' : 'Sambungan ke AI terputus di tengah jawaban') + (e.detail ? ' (' + e.detail + ')' : '') + '.', (ada ? billed + ' ' : '') + 'Bagian yang sudah dibuat sebelum putus bisa tetap ditagih Anthropic, jadi tagihan sebenarnya bisa lebih besar daripada hitungan halaman ini.', 'Coba sekali lagi. Bila terulang, tunggu beberapa menit atau pakai mode Hemat.');
     if (e.kind === 'empty') return R('AI tidak mengirim jawaban yang bisa dibaca.', billed, 'Coba sekali lagi.');
     if (e.kind === 'shape') return R('Jawaban AI tidak lolos pemeriksaan bentuk (isian wajib kosong atau tidak sesuai).', billed, 'Tekan "Rapikan lagi" bila ada, atau ulangi permintaannya.');
     if (e.kind === 'kosong') return R('Tidak ada butir yang lolos pemeriksaan: semuanya tanpa sumber, tanpa tanggal, atau melanggar batas isi.', billed, 'Catatan mentahnya ada di bawah. Meriset ulang berbayar lagi, dan hasilnya belum tentu berbeda.');

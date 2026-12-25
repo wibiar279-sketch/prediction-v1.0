@@ -538,6 +538,7 @@ export function init(list, get, makeLive = null) {
     on('render:settings', renderAiSet); on('render', () => { renderAiSet(); klikGambar(); renderHead(); renderAiChip(); paint(); });
     wireKlik({ ctx: klikCtx, gambar: () => { renderKlik(); put('auto', autoLine()); }, tab: () => { openTab('klik'); keTab(); }, pasar: () => LIST.map((m) => m.market), buka: (id) => { const [m, c] = id.split(':'); if (m !== D.market) { if (!has(m)) return false; go(m, true); } if (!info(c)) return false; pilih(c); return true; } });
     window.addEventListener('storage', (e) => { if (e.key === LS.klik || e.key === LS.klog) { klikLoad(); klikGambar(); } });
+    window.addEventListener('pageshow', (e) => { if (e.persisted) { klikLoad(); klikGambar(); } });           // tombol Kembali: catatannya bisa sudah berubah di halaman lain
     go(G.market, false); renderAiChip();
     // Tombol Kembali sesudah tautan bagian (#…) bisa mengembalikan alamat pasar sebelumnya: isinya ikut.
     window.addEventListener('popstate', () => { let id = null; try { id = new URLSearchParams(location.search).get('pasar'); } catch (e) { id = null; } if (has(id) && id !== D.market) go(id, true); });

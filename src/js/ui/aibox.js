@@ -47,7 +47,16 @@ export function srcKutip(teks, sources, r = {}) {
 //  Bila yang sedang difokus hilang, fokusnya pindah ke judul terdekat di atasnya, TIDAK PERNAH ke tombol: Spasi atau Enter berikutnya tidak boleh memulai
 //  panggilan berbayar atau menghentikan yang sedang berjalan.
 const nama = (d) => { const s = d.querySelector('summary'); return s ? s.textContent : ''; }, JUDUL = 'h2, h3, h4';
-const judulDekat = (w, a) => { let j = ''; w.querySelectorAll(JUDUL).forEach((h) => { if (h === a || (h.compareDocumentPosition(a) & 4)) j = h.textContent; }); return j; };
+// Judul di dalam rincian yang tertutup punya letak tetapi tidak bisa difokus.
+const tampak = (h) => !!h.offsetParent && !h.closest('details:not([open]) > :not(summary)');
+const judulDekat = (w, a) => { let j = ''; w.querySelectorAll(JUDUL).forEach((h) => { if (tampak(h) && (h === a || (h.compareDocumentPosition(a) & 4))) j = h.textContent; }); return j; };
+const judulSebelum = (el) => [...document.querySelectorAll(JUDUL)].filter((x) => tampak(x) && (x.compareDocumentPosition(el) & 4)).pop();
+// Tombol yang akan dimatikan selagi difokus: fokusnya pindah ke judul terdekat di atasnya, supaya tidak jatuh ke <body>.
+export function lepasFokus(el) {
+    if (!el || document.activeElement !== el) return;
+    const h = judulSebelum(el);
+    if (h) { h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }
+}
 export function jagaIsian(id, kunci, gambar) {
     const w = $(id), a = document.activeElement, sama = !!w && (w.__k === undefined || w.__k === kunci), dalam = !!w && !!a && w.contains(a), isi = [], buka = new Set(), judul = dalam ? judulDekat(w, a) : '', y = dalam ? a.getBoundingClientRect().top : 0; let sel = null;
     if (w) {
@@ -60,7 +69,7 @@ export function jagaIsian(id, kunci, gambar) {
     isi.forEach(([k, x]) => { const el = $(k); if (!el || !v.contains(el)) return; if (typeof x === 'boolean') el.checked = x; else if (x && el.value !== x) el.value = x; });
     v.querySelectorAll('details').forEach((d) => { if (buka.has(nama(d))) d.open = true; });
     if (!dalam || document.activeElement === a) return;
-    const el = a.id ? $(a.id) : null, tetap = !!el && v.contains(el) && !el.disabled, hs = tetap ? [] : [...v.querySelectorAll(JUDUL)].filter((h) => h.offsetParent), f = tetap ? el : hs.find((h) => h.textContent === judul) || hs[0];
+    const el = a.id ? $(a.id) : null, tetap = !!el && v.contains(el) && !el.disabled, hs = tetap ? [] : [...v.querySelectorAll(JUDUL)].filter(tampak), f = tetap ? el : hs.find((h) => h.textContent === judul) || hs[0] || judulSebelum(v);
     if (!f) return;
     if (!tetap) f.setAttribute('tabindex', '-1');
     f.focus({ preventScroll: true });

@@ -59,13 +59,14 @@ export async function aiCall(system, user, opt) {
     if (!S.key) throw aiFail('nokey');
     // Batas diperiksa sebelum tindakan dimulai. Langkah lanjutan dari tindakan yang sudah dibayar diteruskan: menghentikannya di tengah jalan membuang yang
     //  sudah dibayar demi menghemat langkah termurahnya. Batas 0 tetap menolak semuanya.
-    if (!aiBudOk() && !(S.aiRun.usd > 0 && aiCap() > 0)) throw aiFail('cap');
+    if (!aiBudOk() && !((S.aiRun.usd > 0 || S.aiRun.tak) && aiCap() > 0)) throw aiFail('cap');
     const key = S.key, model = opt.model || S.cfg.model || CFG.AI_MODEL, kinds = opt.search ? CFG.AI_SEARCH.slice() : [null], ac = new AbortController();
     // Model cadangan di sisi server: bila pengaman Anthropic menolak permintaan, API mengulangnya sendiri di model cadangan dalam panggilan yang sama.
     //  Tidak tersedia untuk Haiku. Bila API menolak isian ini, permintaan diulang tanpa isian (tidak ditagih), sama seperti "effort" dan skema.
-    let ki = 0, useEffort = !!opt.effort && !S.noEffort[model], useSchema = !!opt.schema && !opt.search && !S.noSchema[model], spent = 0;
+    let ki = 0, useEffort = !!opt.effort && !S.noEffort[model], useSchema = !!opt.schema && !opt.search && !S.noSchema[model], spent = 0, dijawab = false;
     let useFallback = !!CFG.AI_FALLBACK_BETA && famOf(model) !== 'haiku' && !!CFG.PRICE[famOf(model)] && !S.noFallback[model];      // dikosongkan di config = dimatikan
-    const charge = (served, usage) => { const c = aiBudAdd(served || model, usage); if (c != null) { spent += c; if (S.aiRun) S.aiRun.usd += c; } };
+    // dijawab: sudah ada jawaban yang bisa ditagih, juga bila tarif modelnya tidak dikenal sehingga `spent` tetap 0.
+    const charge = (served, usage) => { const c = aiBudAdd(served || model, usage); dijawab = true; if (c != null) { spent += c; if (S.aiRun) S.aiRun.usd += c; } else if (S.aiRun) S.aiRun.tak = true; };
     const progress = (st) => { if (!S.aiWait) return; const say = st.chars ? 'menulis jawaban • ' + nf(st.chars) + ' huruf' : st.searches ? 'mencari di web • pencarian ke-' + st.searches : ''; if (say && say !== S.aiWait.live) { S.aiWait.live = say; aiWaitStep(S.aiWait.step); } };
     S.aiAbort = ac;
     try {
@@ -105,7 +106,7 @@ export async function aiCall(system, user, opt) {
                 if (e.usage) { charge(e.served, e.usage); e.usage = null; }               // putus, dihentikan, atau kehabisan waktu: yang sempat terbaca tetap dicatat
                 if (e.status === 401 && S.key === key) S.aiSt = 'tolak';
                 // Yang diulang sendiri hanya permintaan yang DITOLAK sebelum ada jawaban (tidak ditagih): jenis alat pencarian lama/baru, isian "effort", atau skema.
-                if (e.status === 400 && spent === 0) {
+                if (e.status === 400 && !dijawab) {
                     const m = String(e.message || '');
                     if (kinds[ki] && ki < kinds.length - 1 && /web_search|tool/i.test(m)) { ki++; continue; }
                     if (useFallback && /fallback|anthropic-beta|beta/i.test(m)) { useFallback = false; S.noFallback[model] = true; continue; }

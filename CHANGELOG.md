@@ -46,6 +46,11 @@ merusak perbaikannya. Daftar lengkap dan statusnya ada di `docs/QC.md`.
 - "Fakta" yang sumbernya hanya forum ditulis sebagai rumor beserta asalnya.
 - Riset ulang yang gagal tidak lagi menghapus riset sebelumnya; yang lama tetap tampil dengan judul "Hasil riset sebelumnya".
 - Browser bertanya dulu bila halaman ditutup atau dimuat ulang saat AI sedang bekerja.
+- Simpanan AI yang rusak (riset, komentar, atau Fakta makro) tidak lagi mematikan seluruh halaman; yang rusak dilepas.
+- Model yang tarifnya tidak dikenal tidak lagi mengulang pencarian berbayar sendiri sesudah galat, dan galatnya menyebut bahwa jawaban sebelumnya
+  tetap ditagih.
+- Kunci yang sedang diketik di kotak Fakta makro tidak terhapus selagi data dimuat, dan fokus papan ketik tidak hilang sesudah menekan tombol AI.
+- Biaya di ringkasan agen ikut menghitung putaran yang selesai sebelum galat dan model yang digantikan di tengah jawaban.
 
 ### Belum diuji
 - **AI klik dan agen terhadap API Claude sungguhan.** Semuanya diuji dengan API tiruan di Chromium, karena tidak ada kunci di lingkungan

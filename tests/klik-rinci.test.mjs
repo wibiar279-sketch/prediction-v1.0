@@ -127,3 +127,14 @@ test('tes sambungan: tidak mengirim teks apa pun, dan hasil untuk kunci lama tid
 test('pesan galat menyebut apa yang terjadi, biayanya, dan langkah berikutnya', () => {
     for (const kind of ['nokey', 'cap', 'cari', 'cut1', 'cut2', 'cut', 'refused', 'stream', 'empty', 'shape', 'kosong', 'saring', 'guard', 'henti']) { const e = aiErr(Object.assign(new Error(kind), { kind }), 0.01); assert.ok(e.a && e.u && e.l, kind); }
 });
+test('uang: model yang tarifnya tidak dikenal tidak diulang sendiri sesudah dijawab, dan galatnya tidak mengaku gratis', async () => {
+    S.cfg.model = 'claude-zebra-1'; const jeda = (b) => balas(sseBody([['cari'], ['hasil', [{ url: 'https://a.test/1', title: 'A' }]]], { model: b.model, stop: 'pause_turn', cari: 1 }));
+    jawab = (b, n) => (n % 2 ? jeda(b) : galat(400, 'web_search tool error')); await klikRiset(ctx); assert.equal(calls.length, 2, 'pencarian berbayar diulang sendiri');
+    assert.match(KL.items[id].err.u, /Jawaban sebelumnya tetap ditagih; jumlahnya tidak bisa dihitung/);
+    calls = []; jawab = (b, n) => (n === 1 ? galat(400, 'web_search tool error') : balas(klikJawab(b, tgl))); await klikRiset(ctx); assert.ok(KL.items[id].report, 'yang ditolak sebelum ada jawaban tetap dicoba dengan alat lama');
+    assert.match(aiErr({ kind: 'shape' }, { usd: 0.03, tak: true }).u, /0,030.*sebagian lagi jumlahnya/); assert.equal(aiErr({ kind: 'shape' }, { usd: 0 }).u, 'Tidak tercatat biaya.');
+});
+test('kunci: token sesi dan dua kunci yang menyambung ditolak; hitungan belanja minus tidak menambah batas', () => {
+    for (const k of ['sk-ant-sid01-abcdefghijklmnopqrstuvwx', KUNCI + KUNCI]) { S.key = ''; assert.ok(saveKey(k, true), k); assert.equal(S.key, ''); assert.equal(mem.get(LS.key), undefined); }
+    mem.set(LS.bud, JSON.stringify({ month: aiBud.month, usd: -100, calls: -3, avg: {} })); aiBudLoad(); assert.equal(aiLeft(), S.cfg.cap); assert.equal(aiBud.calls, 0);
+});

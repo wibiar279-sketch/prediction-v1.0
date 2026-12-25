@@ -36,7 +36,7 @@ export function aiBudLoad() {
     const b = lsGet(LS.bud, null), now = monthKey(Date.now());
     aiBud.month = now; aiBud.usd = 0; aiBud.calls = 0; aiBud.avg = {};
     if (!isObj(b)) return;
-    if (b.month === now) { aiBud.usd = Number(b.usd) || 0; aiBud.calls = Number(b.calls) || 0; }
+    if (b.month === now) { aiBud.usd = Math.max(0, Number(b.usd) || 0); aiBud.calls = Math.max(0, Number(b.calls) || 0); }
     if (isObj(b.avg)) Object.keys(b.avg).slice(0, 40).forEach((k) => { const a = b.avg[k]; if (/^[a-z]+:[a-z]+(?:-\d+)*$/.test(k) && isObj(a) && fin(a.n) && a.n > 0 && fin(a.usd) && a.usd > 0 && a.usd < 50) aiBud.avg[k] = { n: Math.min(50, Math.round(a.n)), usd: a.usd }; });
 }
 const lamaOf = (model) => { const id = String(model || '').replace(/^claude-/, ''); return Object.keys(CFG.PRICE_LAMA).filter((k) => id === k || id.startsWith(k + '-')).sort((a, b) => b.length - a.length)[0]; };
