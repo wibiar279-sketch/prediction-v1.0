@@ -16,7 +16,7 @@ import { safeUrl, setText } from '../core/dom.js';
 import { S } from '../core/state.js';
 import { LS, lsGet, lsSet } from '../core/storage.js';
 import { fin, isObj, str } from '../core/util.js';
-import { addForecasts, awalRamalan, resolveLog } from '../domain/agentlog.js';
+import { addForecasts, awalRamalan, resolveLog, sebabBuntu } from '../domain/agentlog.js';
 import { saring } from '../domain/pagar.js';
 
 // items: { 'idx:BBCA': catatan }; log: ramalan; buang: catatan lama yang dilepas; belum: catatan yang ditolak penyimpanan browser (hanya ada di tab ini);
@@ -99,7 +99,12 @@ function catat(ctx, rec) {
     KL.log = addForecasts(bacaLog(), baru).slice(-CFG.KLIK.LOG); return lsSet(LS.klog, KL.log) ? '' : 'penuh';
 }
 // series(market, code) → { st, bench } untuk pasar yang datanya sedang terbuka; selain itu null dan ramalannya menunggu dibuka.
-export function klikNilai(series) { const r = resolveLog(bacaLog(), series); KL.log = r.log; if (r.done) lsSet(LS.klog, r.log); return r.done; }
+//  D = data pasar yang terbuka: ramalannya yang tidak akan bisa dinilai ditandai (tb), supaya pasar lain tidak terus mengajak membukanya.
+export function klikNilai(series, D = null) {
+    const r = resolveLog(bacaLog(), series); let ubah = r.done;
+    KL.log = !D ? r.log : r.log.map((e) => { if (e.market !== D.market || e.y != null) return e; const tb = !!sebabBuntu(e, D); if (tb === !!e.tb) return e; ubah++; const x = { ...e }; if (tb) x.tb = 1; else delete x.tb; return x; });
+    if (ubah) lsSet(LS.klog, KL.log); return r.done;
+}
 
 // ---------- tindakan ----------
 //  ctx = { m: data pasar, st: seri, grade: golongan laporan keuangan, extra: baris angka tambahan }

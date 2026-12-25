@@ -188,6 +188,8 @@ test('skenario yang uraiannya habis disaring diberi tanda, supaya halaman tidak 
     const s = cleanReport({ ...good, skenario: [{ nama: 'turun', peluang: 0.2, isi: 'Jual bila tembus Rp3.000.' }, { nama: 'dasar', peluang: 0.5, isi: 'Laba datar.' }, { nama: 'naik', peluang: 0.3, isi: '' }] }, TODAY).report.skenario;
     assert.deepEqual(s.map((x) => [x.isi, x.dibuang]), [['', true], ['Laba datar.', undefined], ['', undefined]]);
     const teks = agentBlock('X', { day: TODAY, model: 'm', report: { ...cleanReport(good, TODAY).report, skenario: s }, dibuang: 3 }, [], 'IHSG', TODAY, false); assert.match(teks, /uraiannya dibuang saringan isi/); assert.match(teks, /tanpa uraian/); assert.match(teks, /3 butir atau kalimat dibuang/);
+    const lama = [{ code: 'X', w: 1, h: 13, p: 0.6, y: 1 }], blok = (x) => agentBlock('X', { day: TODAY, model: 'm', report: cleanReport({ ...good, peluang_unggul: { m13: 0.55, m52: 1 } }, TODAY).report, ...x }, lama, 'IHSG', TODAY, false);
+    assert.match(blok({ tak: true }), /tidak dicatat dan tidak akan dinilai/); assert.match(blok({}), /Angka ini dicatat/); assert.match(blok({}), /Peluang 52 minggu yang ditulis agen tidak ditampilkan/);
     const orang = [{ nama: 'V', peran: 'Pendiri', jenis: 'fakta', tanggal: '2026-11-03', url: 'https://contoh.test/x', isi: 'Memimpin yayasan.' }], kepala = (K) => agentBlock('ETH', { day: TODAY, model: 'm', report: cleanReport({ ...good, orang }, TODAY).report }, [], 'BTC', TODAY, false, K);
     assert.match(kepala(true), /Pendiri, pengembang inti, yayasan/); assert.doesNotMatch(kepala(true), /komisaris/); assert.match(kepala(false), /Direksi, komisaris/);
 });

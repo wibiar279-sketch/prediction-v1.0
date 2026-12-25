@@ -32,7 +32,9 @@ function cleanCoin(o) {
     return { sym, name: str(o.name, 30) || sym, cg: /^[a-z0-9-]{1,60}$/.test(String(o.cg || '')) ? String(o.cg) : '', type: ['rantai', 'aplikasi', 'uang'].indexOf(o.type) >= 0 ? o.type : 'aplikasi',
         ll: (Array.isArray(o.ll) ? o.ll : []).map((x) => low(str(x, 40))).filter(Boolean).slice(0, 4), sek: 'koin tambahan', custom: true };
 }
-const okAi = (a) => isObj(a) && (!a.v || (isObj(a.v) && Array.isArray(a.v.fakta) && (a.v.sk === null || Array.isArray(a.v.sk)) && Array.isArray(a.v.analisis) && Array.isArray(a.v.rumor) && Array.isArray(a.v.tak) && Array.isArray(a.v.kill) && Array.isArray(a.v.cek) && isObj(a.v.usul) && Array.isArray(a.v.usul.src)));
+const semua = (xs, f) => Array.isArray(xs) && xs.every(f), teks = (x) => typeof x === 'string';
+const okAi = (a) => isObj(a) && (!a.v || (isObj(a.v) && semua(a.v.fakta, (x) => isObj(x) && teks(x.isi)) && (a.v.sk === null || semua(a.v.sk, isObj)) && semua(a.v.rumor, (x) => isObj(x) && teks(x.isi)) && ['analisis', 'tak', 'kill', 'cek'].every((k) => semua(a.v[k], teks))
+    && isObj(a.v.usul) && semua(a.v.usul.src, teks) && [null, undefined, 0, 1, 2, 3].includes(a.v.usul.accr)));
 const bersihSrc = (xs, n, t = 0) => (Array.isArray(xs) ? xs : []).filter((x) => isObj(x) && safeUrl(x.u)).slice(0, n).map((x) => (t ? { u: x.u, t: str(x.t, t) } : x));
 export function loadState() {
     (Array.isArray(lsGet(LS.custom, [])) ? lsGet(LS.custom, []) : []).slice(0, 30).forEach((o) => { const c = cleanCoin(o); if (c && !coinOf(c.sym)) S.coins.push(c); });

@@ -8,7 +8,7 @@ import { SCHED } from '../config.js';
 import { $, cssVar, esc, hostOf, safeUrl } from '../core/dom.js';
 import { nf } from '../core/numfmt.js';
 import { fin } from '../core/util.js';
-import { AG, nasibRamalan, scoreSummary, takBisaDinilai } from '../domain/agentlog.js';
+import { AG, nasibRamalan, scoreSummary, sebabBuntu } from '../domain/agentlog.js';
 import { EQ, OUT_MIN, weekMonday } from '../domain/equity.js';
 import { TK, cumFlow, flowOf, techReading, technicalOf } from '../domain/technical.js';
 import { chip, cls, dayStr, mingguIni, p0, p1, share, tile, verdict, wibDay, wkStr } from './eqfmt.js';
@@ -100,6 +100,7 @@ const when = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(String(iso || '')) ? dayStr(Ma
 const li = (items, f) => (items && items.length ? '<ul class="plain ink2">' + items.map((x) => '<li>' + f(x) + '</li>').join('') + '</ul>' : '');
 const why = (x) => esc(x.isi) + link(x.url);
 const REPORTED = { 'dilaporkan-resmi': ['ok', 'dilaporkan resmi'], 'menurut-media': ['wrn', 'menurut media'] };
+const kapital = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 // Isi laporan, dipakai catatan agen dan AI klik. o: { siapa: 'agen' atau 'AI', self, bn, K, menilai: kalimat tentang penilaian ramalannya }.
 export function reportBody(r, o) {
     const { siapa, self, bn, K } = o, sc = r.skenario || [], pl = r.peluang || {}, kosong = `<p class="ink2">${siapa === 'AI' ? 'AI' : 'Agen'} tidak menemukan alasan yang bersumber.</p>`;
@@ -110,7 +111,7 @@ export function reportBody(r, o) {
             <div><h4>Alasan harga bisa turun</h4>${li(r.alasan_turun, why) || kosong}</div>
         </div>
         ${sc.length ? `<h4 class="mt12">Skenario 12 bulan menurut ${siapa}</h4><div class="tiles t3 mt4">${sc.map((s) => tile('Skenario ' + (SCEN[s.nama] || esc(s.nama)).toLowerCase(), share(s.peluang), s.isi ? esc(s.isi) : s.dibuang ? 'uraiannya dibuang saringan isi (anjuran, target harga, hal pribadi, atau tuduhan tanpa sumber resmi)' : 'tanpa uraian')).join('')}</div>` : ''}
-        ${(r.ditolak || []).length ? `<p class="small mute mt8">${r.ditolak.includes('skenario') ? 'Skenario' : ''}${r.ditolak.length > 1 ? ' dan peluang' : r.ditolak.includes('peluang') ? 'Peluang' : ''} yang ditulis ${siapa} tidak ditampilkan karena angkanya tidak masuk akal (bukan persen, atau jumlahnya bukan 100%).</p>` : ''}
+        ${(r.ditolak || []).length ? `<p class="small mute mt8">${kapital([['skenario', 'skenario 12 bulan'], ['m13', 'peluang 13 minggu'], ['m52', 'peluang 52 minggu']].filter(([k]) => r.ditolak.includes(k)).map(([, x]) => x).join(' dan '))} yang ditulis ${siapa} tidak ditampilkan karena angkanya tidak masuk akal (bukan persen, atau jumlahnya bukan 100%).</p>` : ''}
         ${fin(pl.m13) || fin(pl.m52) ? `<p class="ink2 mt8">Peluang ${self ? 'harganya lebih tinggi daripada sekarang' : 'mengalahkan ' + esc(bn)} menurut ${siapa}: ${[[pl.m13, 13], [pl.m52, 52]].filter(([p]) => fin(p)).map(([p, h]) => `<span class="num">${share(p)}</span> dalam ${h} minggu`).join(', ')}; keyakinan ${esc(CONF[r.keyakinan] || 'tidak ditulis')}. ${o.menilai}</p>` : ''}
         ${r.berita && r.berita.length ? `<h4 class="mt12">Berita</h4>${li(r.berita, (b) => `<b>${esc(b.judul)}</b> ${chip(...(IMPACT[b.dampak] || IMPACT.netral))} <span class="mute">${esc(when(b.tanggal))}</span>${link(b.url)}<div>${esc(b.isi)}</div>`)}` : ''}
         ${r.orang && r.orang.length ? `<h4 class="mt12">${K ? 'Pendiri, pengembang inti, yayasan, dan pemegang besar' : 'Direksi, komisaris, pemilik, dan tokoh penting'}</h4>${li(r.orang, (o) => `<b>${esc(o.nama)}</b>, ${esc(o.peran)} ${o.jenis === 'rumor' ? chip('wrn', 'rumor') : chip('wait', 'fakta bersumber')} <span class="mute">${esc(when(o.tanggal))}</span>${link(o.url)}<div>${esc(o.isi)}</div>`)}` : ''}
@@ -128,7 +129,7 @@ export function agentBlock(code, e, fc, bn, lastDay, self, K = false) {
     const age = fin(e.day) ? lastDay - e.day : null, catat = fc || [], open = catat.filter((x) => x.y == null).length;
     return `${head}<p class="sub">Ditulis ${fin(e.day) ? dayStr(e.day) : 'pada tanggal yang tidak tercatat'} oleh model bahasa (${esc(e.model || 'tidak tercatat')}) dari pencarian web. Butir tanpa alamat sumber atau tanpa tanggal dibuang oleh kode sebelum sampai ke sini${e.dibuang ? `; dari catatan ini ${nf(e.dibuang)} butir atau kalimat dibuang` : ''}. Model bisa salah membaca atau salah merangkum sumbernya: buka tautannya sebelum percaya.</p>
         ${age != null && age > STALE_DAYS ? `<div class="flag a">Catatan ini sudah ${nf(age)} hari. Berita dan rumor di bawah mungkin sudah basi. <button type="button" class="btn" data-go-klik>✦ Perbarui sendiri dengan AI klik</button></div>` : ''}
-        ${reportBody(e.report, { siapa: 'agen', self, bn, K, menilai: !catat.length ? 'Angka ini tidak ada di catatan ramalan, jadi tidak akan dinilai.' : `Angka ini dicatat dan nanti dinilai oleh kode terhadap harga yang benar-benar terjadi${open ? ` (${nf(open)} ramalan untuk kode ini belum jatuh tempo)` : ''}; rekam jejaknya ada di <a href="#sec-agen">bagian Agen</a>.` })}`;
+        ${reportBody(e.report, { siapa: 'agen', self, bn, K, menilai: e.tak ? 'Angka ini tidak dicatat dan tidak akan dinilai: harga titik awalnya tidak tersedia di data.' : !catat.length ? 'Angka ini tidak ada di catatan ramalan, jadi tidak akan dinilai.' : `Angka ini dicatat dan nanti dinilai oleh kode terhadap harga yang benar-benar terjadi${open ? ` (${nf(open)} ramalan untuk kode ini belum jatuh tempo)` : ''}; rekam jejaknya ada di <a href="#sec-agen">bagian Agen</a>.` })}`;
 }
 
 // ---------- bagian Agen (bawah halaman) ----------
@@ -144,9 +145,9 @@ export function agentSection(D, K, live = false) {
             : ['dn', 'Sejauh ini tidak lebih baik daripada patokan', `Skor Brier ${nf(sum.brier, 3)} dari ${nf(sum.n)} ramalan atas ${nf(sum.codes)} kode. Patokannya 0,25 (selalu menjawab 50%) dan ${nf(sum.naif, 3)} (selalu menjawab angka dasarnya, ${share(sum.rate)} terjadi); yang disebut lebih baik hanya bila mengalahkan keduanya. Perlakukan peluang dari agen sebagai cerita, bukan angka.`];
     const hRow = (q) => `<tr><th scope="row">${nf(q.h)} minggu</th><td class="num r">${nf(q.n)}</td><td class="num r">${nf(q.open)}</td><td class="num r">${q.n ? nf(q.brier, 3) : '–'}</td><td class="num r">${q.n ? share(q.hit) : '–'}</td><td class="num r hm">${q.n ? share(q.rate) : '–'}</td></tr>`;
     const cRow = (q) => `<tr><th scope="row">Agen berkata ${q.name}</th><td class="num r">${nf(q.n)}</td><td class="num r">${q.n ? share(q.meanP) : '–'}</td><td class="num r">${q.n ? share(q.rate) : '–'}</td></tr>`;
-    const buntu = (e) => { const s = D.stocks.find((x) => x.code === e.code); return !s || takBisaDinilai(e, s); };
+    const kini = mingguIni(), tunggu = (e) => (sebabBuntu(e, D) ? chip('wrn', 'tidak bisa dinilai') : e.w + e.h < kini ? chip('wait', 'jatuh tempo, menunggu alur agen') : chip('wait', 'menunggu sampai ' + dayStr(weekMonday(e.w + e.h + 1))));
     const recent = [...log].sort((a, b) => b.w - a.w || a.code.localeCompare(b.code)).slice(0, 14);
-    const fRow = (e) => `<tr><td><button type="button" class="symb" data-code="${esc(e.code)}">${esc(e.code)}</button></td><td>${wkStr(e.w)}</td><td class="num r">${nf(e.h)} mgg</td><td class="num r">${share(e.p)}</td><td>${e.y == null ? (buntu(e) ? chip('wrn', 'tidak bisa dinilai') : chip('wait', 'menunggu sampai ' + dayStr(weekMonday(e.w + e.h + 1)))) : e.y === 1 ? chip('ok', 'terjadi') : chip('no', 'tidak terjadi')}</td><td class="num r hm ${cls(e.x)}">${e.y == null ? '–' : p0(e.x)}</td></tr>`;
+    const fRow = (e) => `<tr><td><button type="button" class="symb" data-code="${esc(e.code)}">${esc(e.code)}</button></td><td>${wkStr(e.w)}</td><td class="num r">${nf(e.h)} mgg</td><td class="num r">${share(e.p)}</td><td>${e.y == null ? tunggu(e) : e.y === 1 ? chip('ok', 'terjadi') : chip('no', 'tidak terjadi')}</td><td class="num r hm ${cls(e.x)}">${e.y == null ? '–' : p0(e.x)}</td></tr>`;
     const notes = codes.map((c) => ({ c, e: stocks[c] })).sort((a, b) => (b.e.day || 0) - (a.e.day || 0)).slice(0, 12);
     return `${how}
         <div class="tiles mt12">

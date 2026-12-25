@@ -62,8 +62,9 @@ for (const t of targets) {
         if (!res.ok) { failed++; last = `${t.code}: ${res.why}`; await note(`- ${t.market}:${t.code}: tidak tersimpan (${res.why}).`); continue; }
         const { report, dropped } = cleanReport(res.raw, today);
         if (!hasContent(report)) { failed++; last = `${t.code}: tidak ada butir bersumber atau ringkasan yang lolos saringan`; await note(`- ${t.market}:${t.code}: tidak tersimpan (tidak ada butir bersumber atau ringkasan yang lolos saringan; ${dropped} butir dibuang).`); continue; }
-        state[t.market].stocks[t.code] = { day: today, model: res.model, report, ...(dropped ? { dibuang: dropped } : {}) };
-        state[t.market].updatedAt = new Date().toISOString(); state[t.market].model = res.model; fresh.push(...forecastsOf(t.market, st, report, awalRamalan(st, m.bench, today))); ok++;
+        const ramalan = forecastsOf(t.market, st, report, awalRamalan(st, m.bench, today)), adaPeluang = Object.values(report.peluang).some(Number.isFinite);
+        state[t.market].stocks[t.code] = { day: today, model: res.model, report, ...(dropped ? { dibuang: dropped } : {}), ...(adaPeluang && !ramalan.length ? { tak: true } : {}) };
+        state[t.market].updatedAt = new Date().toISOString(); state[t.market].model = res.model; fresh.push(...ramalan); ok++;
         await save(file('data', 'agent', t.market + '.json'), state[t.market]);
         if (fresh.length) await save(file('data', 'agent', 'log.json'), addForecasts(log, fresh));
         await note(`- ${t.market}:${t.code}: tersimpan (${report.berita.length} berita, ${report.orang.length} orang, ${report.transaksi.length} transaksi, ${report.rumor.length} rumor; ${dropped} butir dibuang; ${res.usage.search} pencarian).`);

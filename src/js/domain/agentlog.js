@@ -22,16 +22,23 @@ export function awalRamalan(st, bench, day) {
 // Seri yang bertanda "lompat" dan melompat di dalam rentang ramalannya: selisihnya bisa galat data, jadi ramalannya tidak bisa dinilai.
 const melompat = (st, dari, sampai, kripto) => { const [up, dn] = JUMP[kripto ? 'kripto' : 'saham']; if (!(st.flags || []).some((f) => /^lompat/.test(f))) return false; for (let w = dari + 1; w <= sampai; w++) { const a = at(st, w - 1), b = at(st, w); if (a > 0 && b > 0 && (b / a > up || b / a < dn)) return true; } return false; };
 export const takBisaDinilai = (e, st) => melompat(st, e.w - (fin(e.rs) ? 1 : 0), e.w + e.h, e.market === 'kripto');
-// Ramalan yang belum dinilai, menurut sebabnya. D = data pasar yang sedang terbuka; kini = nomor minggu hari ini. hilang = kodenya keluar dari daftar;
-//  lompat = harganya melompat tanpa sebab yang pasti; pasar = sudah jatuh tempo di pasar yang belum dibuka.
+// Kenapa sebuah ramalan di pasar yang sedang terbuka (D) tidak akan bisa dinilai; '' bila masih bisa. berhenti = pembandingnya sudah lewat jatuh tempo lebih dari
+//  seminggu, tetapi harga seri ini berhenti sebelum itu (misalnya disuspensi). Bila harganya jalan lagi dan minggunya terisi, ramalannya tetap dinilai.
+const SEBAB = { hilang: 'kodenya keluar dari daftar', lompat: 'harganya melompat tanpa sebab yang pasti', berhenti: 'harganya berhenti diperbarui sebelum jatuh tempo', lain: 'di pasar lain, sudah diperiksa' };
+export function sebabBuntu(e, D) {
+    const st = D.stocks.find((s) => s.code === e.code), end = e.w + e.h; if (!st) return 'hilang';
+    if (takBisaDinilai(e, st)) return 'lompat';
+    return D.bench && lastW(D.bench) > end + 1 && (lastW(st) <= end || at(st, end) == null) ? 'berhenti' : '';
+}
+// Ramalan yang belum dinilai, menurut sebabnya. kini = nomor minggu hari ini. pasar = sudah jatuh tempo di pasar yang belum dibuka; ajakannya baru muncul sesudah
+//  satu minggu penuh lagi, karena sebelum itu penutupan berikutnya bisa belum ada. tb = sudah diperiksa di pasarnya sendiri dan tidak bisa dinilai.
 export function nasibRamalan(log, D, kini) {
-    const out = { hilang: 0, lompat: 0, pasar: {} };
+    const out = { hilang: 0, lompat: 0, berhenti: 0, lain: 0, pasar: {} };
     log.filter((e) => e.y == null).forEach((e) => {
-        const st = e.market === D.market ? D.stocks.find((s) => s.code === e.code) : null;
-        if (e.market === D.market && !st) out.hilang++; else if (st && takBisaDinilai(e, st)) out.lompat++;
-        else if (e.market !== D.market && e.w + e.h < kini) out.pasar[e.market] = (out.pasar[e.market] || 0) + 1;
+        const s = e.market === D.market ? sebabBuntu(e, D) : e.tb ? 'lain' : ''; if (s) out[s]++;
+        else if (e.market !== D.market && e.w + e.h + 1 < kini) out.pasar[e.market] = (out.pasar[e.market] || 0) + 1;
     });
-    out.buntu = out.hilang + out.lompat; out.sebab = [out.hilang ? 'kodenya keluar dari daftar' : '', out.lompat ? 'harganya melompat tanpa sebab yang pasti' : ''].filter(Boolean).join('; ');
+    const k = Object.keys(SEBAB).filter((x) => out[x]); out.buntu = k.reduce((a, x) => a + out[x], 0); out.sebab = k.map((x) => SEBAB[x]).join('; ');
     return out;
 }
 // Menilai ramalan yang sudah jatuh tempo. series(market, code) → { st, bench } atau null. Mengembalikan catatan baru dan jumlah yang baru dinilai.

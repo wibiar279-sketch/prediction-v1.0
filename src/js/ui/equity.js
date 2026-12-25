@@ -507,7 +507,7 @@ function load(id) {
     document.querySelectorAll('#pasar [data-market]').forEach((b) => { const on = b.getAttribute('data-market') === D.market; b.classList.toggle('on', on); b.setAttribute('aria-pressed', on ? 'true' : 'false'); });
     renderAll();
     if (K) ['nav', 'isi'].forEach((x) => krDom($(x)));
-    if (klikNilai((m, c) => { const s = m === D.market ? stock(c) : null; return s ? { st: s, bench: D.bench } : null; })) renderKlik();
+    if (klikNilai((m, c) => { const s = m === D.market ? stock(c) : null; return s ? { st: s, bench: D.bench } : null; }, D)) renderKlik();
     if (LIVE) LIVE.start(Object.fromEntries(D.stocks.map((s) => [s.code, s.last])));
     return true;
 }

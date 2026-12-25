@@ -24,7 +24,7 @@ test('orang: tuduhan atau hal pribadi yang ditaruh di kolom nama atau jabatan ik
 });
 test('yang ditulis model tetapi tidak masuk akal dibuang DAN disebut; yang memang tidak tertulis tidak dituduh', () => {
     const r = (x) => cleanReport({ ringkas: 'Ada kabar.', ...x }, hari).report.ditolak;
-    assert.deepEqual(r({ skenario: [{ nama: 'naik', peluang: 0.9, isi: 'a' }, { nama: 'dasar', peluang: 0.9, isi: 'b' }, { nama: 'turun', peluang: 0.9, isi: 'c' }], peluang_unggul: { m13: 150, m52: 0.6 } }), ['skenario', 'peluang']);
+    assert.deepEqual(r({ skenario: [{ nama: 'naik', peluang: 0.9, isi: 'a' }, { nama: 'dasar', peluang: 0.9, isi: 'b' }, { nama: 'turun', peluang: 0.9, isi: 'c' }], peluang_unggul: { m13: 150, m52: 0.6 } }), ['skenario', 'm13']);
     assert.equal(r({ skenario: [], peluang_unggul: { m13: -1, m52: -1 } }), undefined);
 });
 test('nomor resmi tidak dipinjam dari baris yang hanya memuat sebagian nama pelakunya', () => {
@@ -39,7 +39,8 @@ test('minggu berjalan yang datanya belum ada: laporannya jadi, ramalannya tidak 
     const pendek = { ...st, c: st.c.slice(-1), w0: st.w0 + st.c.length - 1 }; await klikRiset({ ...ctx, st: pendek }); assert.ok(KL.items[id].report); assert.equal(KL.log.length, 0); assert.equal(KL.items[id].tak, 'awal'); klikLoad(); assert.equal(KL.items[id].tak, 'awal');
 });
 test('penanda sumber menempel di tiap kalimat potongan yang dikutip, bukan hanya kalimat terakhirnya', async () => {
-    assert.equal(tandaiKalimat('Laba naik 10%. Utang turun. ', '[S1]'), 'Laba naik 10%.[S1] Utang turun.[S1] '); assert.equal(tandaiKalimat('RUMOR', '[S1]'), 'RUMOR');
+    assert.equal(tandaiKalimat('Laba naik 10%. Utang turun. ', '[S1]'), 'Laba naik 10%.[S1] Utang turun.[S1] '); assert.equal(tandaiKalimat('TRANSAKSI ORANG DALAM\n- Laba naik.', '[S1]'), 'TRANSAKSI ORANG DALAM\n- Laba naik.[S1]'); assert.equal(tandaiKalimat('1. Laba naik.', '[S1]'), '1. Laba naik.[S1]');
+    for (const x of ['3,75%', 'US$ 1,2 M', '1.250.000', 'DBS 51%', 'BBCA', '5']) assert.equal(tandaiKalimat(x + ' ', '[S1]'), x + '[S1] ', 'potongan angka atau kode tetap punya sumber'); assert.equal(tandaiKalimat(' \n', '[S1]'), ' \n');
     jawab = (b) => balas(b.tools ? sseBody([['cari'], ['hasil', [{ url: 'https://a.test/1', title: 'A' }]], ['teks', 'RINGKASAN\n'], ['teks', 'Laba naik 10% tahun ini. Utangnya turun separuh.', ['https://a.test/1']], ['teks', ' Kalimat ini pendapat model [ s 1 ][S[S1]1].']], { model: b.model, cari: 1 }) : klikJawab(b, tgl)); await klikRiset(ctx);
     const n = KL.items[id].note; assert.match(n, /tahun ini\.\[S1\] Utangnya turun separuh\.\[S1\]/); assert.match(n, /pendapat model\s*\./); assert.doesNotMatch(n.split('pendapat')[1], /S\s*1/i);
 });
@@ -65,3 +66,19 @@ test('kunci Claude yang salah kotak dikenali, dan kunci yang diterima mengabari 
     let sah = 0; on('kunci:sah', () => { sah++; }); await klikRiset(ctx); assert.ok(sah >= 1); jawab = () => balas(JSON.stringify({ error: { type: 'x', message: 'invalid x-api-key' } }), 401); const n = sah; await klikRiset(ctx); assert.equal(sah, n, 'kunci yang ditolak tidak boleh dianggap sah');
 });
 test('memotong teks panjang tidak membelah satu huruf menjadi dua', () => { assert.ok(!/[\uD800-\uDBFF]$/.test(potong('a'.repeat(9) + '😀', 10))); assert.ok(potong('abc def ghi', 7).length <= 7); assert.equal(potong('abc', 7), 'abc'); });
+test('nama pelaku dicocokkan per kata utuh, untuk sumber resmi maupun media; ejaan yang wajar berbeda tetap cocok', () => {
+    const src = [{ u: 'https://www.idx.co.id/x' }, { u: 'https://media.test/a' }], t = (siapa, baris, n = 1) => dariNomor({ transaksi_orang_dalam: [{ siapa, isi: 'Membeli saham.', nomor: [n] }] }, src, `- 2026-12-22 | ${baris} | direktur | beli | Dilaporkan mereka kembali dari bursa, tidak jadi dibatalkan.[S${n}]`).transaksi_orang_dalam[0].url;
+    for (const x of ['Eka', 'Ali', 'Ida', 'Adi', 'Ari', 'Tono', 'Li Bo']) for (const n of [1, 2]) assert.equal(t(x, x === 'Li Bo' ? 'Ali Bobby' : 'Budi Hartono', n), '', x);
+    for (const [isian, catatan] of [['Bo Li', 'Li Bo'], ['Wu Xi', 'Wu, Xi'], ['Li Bo (李波)', 'Li Bo'], ['Bapak Budi Santoso', 'Budi Santoso'], ['Budi Santoso dan Ani Yudho', 'Budi Santoso & Ani Yudho'], ['Djony Bunarto Tjondro', 'Djony B. Tjondro'], ['Citadel Advisors LLC', 'Citadel Advisors'], ['José Muñoz', 'Jose Munoz'], ["Pat O’Brien", "Pat O'Brien"], ['Dr. Budi Santoso, S.E.', 'Budi Santoso'], ['李波', '李波']]) assert.equal(t(isian, catatan), src[0].u, isian);
+});
+test('beberapa sumber: yang resmi dulu, lalu media, forum paling akhir di urutan mana pun', () => {
+    const src = [{ u: 'https://www.reddit.com/r/x' }, { u: 'https://media.test/a' }, { u: 'https://www.idx.co.id/x' }], u = (nomor) => dariNomor({ berita: [{ judul: 'Laba naik', isi: 'Laba naik.', nomor }] }, src).berita[0].url;
+    assert.deepEqual([u([1, 2]), u([2, 1]), u([1, 2, 3]), u([1])], [src[1].u, src[1].u, src[2].u, src[0].u]);
+    const o = dariNomor({ orang_penting: [{ nama: 'Budi', isi: 'Dituduh menggelapkan dana nasabah.', nomor: [2, 3] }] }, src, '- Laba naik.[S3]\n- Budi hadir di RUPS.[S2]'); assert.equal(o.orang_penting[0].url, src[1].u, 'tuduhan tidak meminjam nomor bursa dari baris lain');
+});
+test('fakta resmi dua kalimat di Kripto langsung tetap ada, dan simpanan yang rusak tidak mematikan halaman', async () => {
+    const v = aiCheckCoin({ ringkasan: 'Ringkasan yang cukup panjang.', fakta: [{ isi: 'SEC mendakwa pendirinya melakukan manipulasi harga token. Ia membayar denda US$5 juta.', sumber: [1], tanggal: '2026-12-01' }] }, [{ u: 'https://www.sec.gov/x', t: 'SEC' }], 1, null); assert.equal(v.fakta.length, 1); assert.equal(v.buang, 0);
+    const { loadState } = await import('../src/js/ui/actions.js'), { S } = await import('../src/js/core/state.js'), baik = { ...v, fakta: [], usul: { etf: null, unlock: null, accr: null, src: [] } }, a = (x) => ({ ts: 1, note: 'Catatan.', sources: [], v: null, lama: { ts: 1, sources: [], v: { ...baik, ...x } } });
+    for (const x of [{ sk: [null] }, { fakta: [null] }, { rumor: [null] }, { tak: [null] }, { usul: { accr: 9, src: [] } }]) { mem.set(LS.ai, JSON.stringify({ SOL: a(x) })); delete S.ai.SOL; loadState(); assert.equal(S.ai.SOL.lama, null, JSON.stringify(x)); }
+    mem.set(LS.ai, JSON.stringify({ SOL: a({}) })); delete S.ai.SOL; loadState(); assert.ok(S.ai.SOL.lama.v);
+});

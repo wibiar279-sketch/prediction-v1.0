@@ -173,7 +173,7 @@ export function cleanReport(raw, today) {
     const skenario = (sum >= 0.9 && sum <= 1.1) || (sum >= 90 && sum <= 110) ? sc.map((s) => { const isi = prose(s.isi, 500); return { nama: s.nama, peluang: +(s.peluang / sum).toFixed(3), isi, ...(!isi && text(s.isi, 300) ? { dibuang: true } : {}) }; }) : [];
     const pu = r.peluang_unggul || {}, peluang = { m13: peluangOk(pu.m13), m52: peluangOk(pu.m52) };
     // Yang ditulis model tetapi tidak masuk akal tidak ditampilkan, dan itu dikatakan. -1 = memang tidak tertulis di catatannya.
-    const ditolak = [!skenario.length && (Array.isArray(r.skenario) ? r.skenario : []).some((s) => s && Number.isFinite(s.peluang) && s.peluang >= 0) ? 'skenario' : '', ['m13', 'm52'].some((k) => peluang[k] == null && Number.isFinite(pu[k]) && pu[k] >= 0) ? 'peluang' : ''].filter(Boolean);
+    const ditolak = [!skenario.length && (Array.isArray(r.skenario) ? r.skenario : []).some((s) => s && Number.isFinite(s.peluang) && s.peluang >= 0) ? 'skenario' : '', ...['m13', 'm52'].filter((k) => peluang[k] == null && Number.isFinite(pu[k]) && pu[k] >= 0)].filter(Boolean);
     return {
         report: { ringkas: prose(r.ringkas, 1000), alasan_naik: reasons(r.alasan_naik), alasan_turun: reasons(r.alasan_turun), berita, orang, transaksi, pemilik: one(r.pemilik), arus: one(r.arus), rumor, skenario, peluang, keyakinan: pick(r.keyakinan, ['rendah', 'sedang', 'tinggi'], ''), tidak_ditemukan: prose(r.yang_tidak_ditemukan, 500), ...(ditolak.length ? { ditolak } : {}) },
         dropped,
@@ -205,17 +205,25 @@ export const KLIK_FMT = [
 // Nomor → alamat dari daftar sumber yang dikutip API. note = catatan langkah 1 yang sudah disaring. Dibuang: nomor di luar daftar, dan nomor yang tidak
 //  menempel pada satu kalimat pun di catatan itu. Bila sebuah butir punya beberapa sumber, yang resmi didahulukan, dengan dua syarat tambahan supaya
 //  nomor resmi milik kalimat lain tidak dipinjam: transaksi harus sebaris dengan nama pelakunya, dan tuduhan harus sebaris dengan tuduhannya.
-const PENANDA = /\s?\[S\d+\]/g, kataNama = (s) => (s.match(/[\p{L}\p{N}]{3,}/gu) || []).filter((x) => !/^(?:tbk|inc|ltd|corp|plc|the)$/.test(x));
+//  Nama dibandingkan per KATA UTUH ("Ali" tidak cocok dengan "kembali"), tanpa aksen, gelar, sapaan, dan bentuk badan usaha; inisial ("Djony B. Tjondro")
+//  diterima bila paling sedikit dua kata lainnya cocok.
+const PENANDA = /\s?\[S\d+\]/g, GELAR = /^(?:tbk|inc|ltd|corp|plc|the|pt|llc|llp|lp|co|company|bapak|ibu|pak|bu|dan|and|dr|drs|ir|prof|hj|mr|mrs|ms|se|sh|mm|mba|phd|jr|sr|sir)$/;
+const kata = (s) => s.normalize('NFD').replace(/[\u0300-\u036f’'`]/g, '').toLowerCase().match(/[\p{L}\p{N}]+/gu) || [];
+const sebaris = (nama, baris) => {
+    const utuh = kata(nama.replace(/\([^)]*\)/g, ' ')), semua = utuh.length ? utuh : kata(nama), inti = semua.filter((x) => (x.length > 1 || /[^\x00-\x7f]/.test(x)) && !GELAR.test(x)), cari = inti.length ? inti : semua, ada = new Set(kata(baris)); // eslint-disable-line no-control-regex
+    const kurang = cari.filter((x) => !(ada.has(x) || (/[\u2e80-\u9fff\uac00-\ud7af]/.test(x) && baris.includes(x))));
+    return cari.length > 0 && (!kurang.length || (cari.length - kurang.length >= 2 && kurang.every((x) => ada.has(x[0]))));
+};
 export function dariNomor(o, sources, note = null) {
-    const baris = typeof note === 'string' ? note.split('\n') : null, dgn = (n) => baris.filter((b) => b.includes('[S' + n + ']')), rendah = (s) => (typeof s === 'string' ? s.trim().toLowerCase() : '');
+    const baris = typeof note === 'string' ? note.split('\n') : null, dgn = (n) => baris.filter((b) => b.includes('[S' + n + ']')), rapi = (s) => (typeof s === 'string' ? s.trim() : '');
     const cocok = (n, q) => {
         if (!baris) return true;
-        const b = dgn(n), u = (sources[n - 1] || {}).u; if (!b.length) return false; if (!resmi(u)) return true;
-        const nama = rendah(q.siapa), kata = kataNama(nama), isi = [q.judul, q.isi].filter((x) => typeof x === 'string').join('. ');
-        if (nama) return b.some((x) => { const y = rendah(x); return kata.length ? kata.every((k) => y.includes(k)) : y.includes(nama); });
-        return !tuduhan(isi) || b.some(tuduhan);
+        const b = dgn(n), nama = rapi(q.siapa), orang = !!(nama || rapi(q.nama)); if (!b.length) return false;
+        if (nama) return b.some((x) => sebaris(nama, x));                                  // transaksi: untuk sumber apa pun, resmi maupun media
+        if (!resmi((sources[n - 1] || {}).u)) return true;
+        return !tuduhan([q.judul, q.isi].filter((x) => typeof x === 'string').join('. '), orang) || b.some((x) => tuduhan(x, orang));
     };
-    const url = (ns, q) => { const p = srcPick((Array.isArray(ns) ? ns : []).filter((n) => cocok(Number(String(n).replace(/^S/i, '')), q)), sources).map((s) => urlOk(s.u)).filter(Boolean); return p.find(resmi) || p[0] || ''; };
+    const url = (ns, q) => { const p = srcPick((Array.isArray(ns) ? ns : []).filter((n) => cocok(Number(String(n).replace(/^S/i, '')), q)), sources).map((s) => urlOk(s.u)).filter(Boolean); return p.find(resmi) || p.find((u) => !forum(u)) || p[0] || ''; };
     const jalan = (v) => (Array.isArray(v) ? v.map(jalan) : isObj(v) ? Object.fromEntries(Object.entries(v).map(([k, x]) => (k === 'nomor' ? ['url', url(x, v)] : [k, jalan(x)]))) : typeof v === 'string' ? v.replace(PENANDA, '') : v);
     return jalan(o);                                                                       // peluang yang tidak tertulis (-1) dikosongkan cleanReport
 }

@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AG, addForecasts, awalRamalan, clampP, nasibRamalan, resolveLog, scoreSummary, takBisaDinilai } from '../src/js/domain/agentlog.js';
+import { AG, addForecasts, awalRamalan, clampP, nasibRamalan, resolveLog, scoreSummary, sebabBuntu, takBisaDinilai } from '../src/js/domain/agentlog.js';
 
 const st = { w0: 100, c: [10, 10, 10, 12, 9, 15] }, bench = { w0: 100, c: [100, 100, 100, 100, 100, 100] }, self = { w0: 100, c: [100, 100, 100, 90, 100, 110] };
 const series = (market, code) => (market !== 'uji' ? null : code === 'AAA' ? { st, bench } : code === 'PAT' ? { st: self, bench: self } : null);
@@ -78,4 +78,9 @@ test('nasib ramalan yang menunggu: kode yang hilang, harga yang melompat, dan pa
     const e = (code, w, o = {}) => ({ market: 'uji', code, w, h: 13, p: 0.5, x: null, y: null, ...o }), D = { market: 'uji', stocks: [{ code: 'ADA', w0: 100, c: [10, 10, 10, 90, 90], flags: ['lompat:1'] }] };
     const n = nasibRamalan([e('HILANG', 101), e('ADA', 101), e('ADA', 103), e('X', 101, { market: 'lain' }), e('X', 190, { market: 'lain' }), e('HILANG', 101, { y: 1 })], D, 150);
     assert.deepEqual([n.hilang, n.lompat, n.buntu, n.pasar], [1, 1, 2, { lain: 1 }]); assert.match(n.sebab, /keluar dari daftar; harganya melompat/); assert.equal(nasibRamalan([], D, 150).sebab, '');
+});
+test('harga yang berhenti sebelum jatuh tempo, ajakan membuka pasar lain, dan tanda yang disimpan', () => {
+    const seri = (code, w0, n) => ({ code, w0, c: Array(n).fill(100), flags: [] }), D = { market: 'uji', bench: seri('IDX', 100, 60), stocks: [seri('JALAN', 100, 60), seri('HENTI', 100, 20)] }, e = (code, w, x = {}) => ({ market: 'uji', code, w, h: 13, p: 0.6, x: null, y: null, ...x });
+    assert.equal(sebabBuntu(e('HENTI', 110), D), 'berhenti'); assert.equal(sebabBuntu(e('JALAN', 110), D), ''); assert.equal(sebabBuntu(e('HENTI', 150), D), '', 'belum jatuh tempo: belum diputus');
+    const n = nasibRamalan([e('HENTI', 110), e('X', 137, { market: 'lain' }), e('X', 136, { market: 'lain' }), e('Y', 110, { market: 'lain', tb: 1 })], D, 151); assert.deepEqual([n.berhenti, n.lain, n.buntu, n.pasar], [1, 1, 2, { lain: 1 }]); assert.match(n.sebab, /berhenti diperbarui.*pasar lain/);
 });

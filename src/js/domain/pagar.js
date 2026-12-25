@@ -177,8 +177,14 @@ const BELAH = '\u0001', JAGA = '\u0002', jaga = (x) => x.replace(/\b(PT|Tbk|Dr|D
 const belah = (s, re, ganti) => jaga(s).replace(re, ganti + BELAH).split(BELAH).filter(Boolean).map((x) => x.split(JAGA).join(' '));
 export const kalimat = (s) => belah(s, /([.!?]["”)]?)\s+/g, '$1');
 // API mengutip satu blok teks sekaligus, dan satu blok bisa berisi beberapa kalimat. Penandanya ditempel di tiap kalimat, supaya sumbernya tidak ikut
-//  hilang saat satu kalimat dibuang, dan kutipan resmi milik satu kalimat terbaca di kalimat itu. Judul dan nomor daftar tidak ditandai.
-export const tandaiKalimat = (t, tanda) => { const ekor = /\s*$/.exec(t)[0]; return t.slice(0, t.length - ekor.length).split('\n').map((b) => (/[a-z]/.test(b) ? kalimat(b).map((k) => (/[a-z]{2}/i.test(k) ? k.replace(/\s*$/, '') + tanda : k)).join(' ') : b)).join('\n') + ekor; };
+//  hilang saat satu kalimat dibuang, dan kutipan resmi milik satu kalimat terbaca di kalimat itu. Judul bagian dan nomor daftar tidak ditandai, tetapi
+//  potongan yang hanya berisi angka atau kode ("3,75%", "BBCA") tetap ditandai: tanpa itu fakta yang jelas dikutip dianggap tidak bersumber.
+const JUDUL = /^[\s#*]*[A-Z][A-Z ,&/()-]{6,}(?:\d+ [A-Z]+)?[:\s*]*$/, NOMORAN = /^\s*(?:[-•*#|]+|\d{1,2}[.)])?\s*$/;
+export const tandaiKalimat = (t, tanda) => {
+    const ekor = /\s*$/.exec(t)[0], isi = t.slice(0, t.length - ekor.length); if (!isi) return t;
+    const out = isi.split('\n').map((b) => (JUDUL.test(b) ? b : kalimat(b).map((k) => (NOMORAN.test(k) ? k : k.replace(/\s*$/, '') + tanda)).join(' '))).join('\n');
+    return (out === isi ? isi + tanda : out) + ekor;
+};
 
 // ---------- 5. teks bebas ----------
 // Untuk tulisan AI yang bukan butir berisian (catatan riset, jawaban pertanyaan): kalimat yang melanggar dibuang, sisanya utuh. Penanda sumber "[S3]"

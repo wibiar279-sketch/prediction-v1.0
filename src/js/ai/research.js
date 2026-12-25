@@ -11,7 +11,7 @@ import { S, coinOf, dataOf } from '../core/state.js';
 import { LS, lsGet, lsSet } from '../core/storage.js';
 import { fin, isObj, low, potong, str } from '../core/util.js';
 import { numsInSheet, numsMissing } from '../domain/numcheck.js';
-import { forum, lolos, saring } from '../domain/pagar.js';
+import { forum, lolos, saring, tandaiKalimat } from '../domain/pagar.js';
 import { pathExists, readCoin } from '../domain/reading.js';
 import { simpanFc } from '../domain/scorecard.js';
 import { assess } from '../domain/scoring.js';
@@ -33,11 +33,13 @@ function simpanAi(sym) {
     ['kom', 'free'].forEach((k) => { const v = ts(x[k]) > ts(y[k]) ? x[k] : y[k]; if (v) a[k] = v; else delete a[k]; });
     semua[sym] = a; lsSet(LS.ai, semua);
 }
+// Sumber sebuah butir berlaku untuk tiap kalimatnya, bukan hanya kalimat terakhir.
+const bertanda = (t, u) => (u.length ? tandaiKalimat(String(t || ''), u.map((_, i) => '[S' + (i + 1) + ']').join('')) : String(t || ''));
 // Catatan dari versi sebelum saringan isi ada (tanpa hitungan buangannya) disaring saat dibaca, jadi aturan yang sama berlaku untuk yang lama.
 export function saringLama(a) {
     if (typeof a.note === 'string' && !fin(a.buangCatatan)) { const c = saring(a.note, a.sources, bagianCatatan(NOTE_HEADS)); a.note = c.teks; a.buangCatatan = c.n; }
     if (a.v && !fin(a.v.buang)) {
-        const v = a.v; let n = 0; const sah = (t, u = []) => { const ok = lolos(String(t || '') + u.map((_, i) => ' [S' + (i + 1) + ']').join(''), u.map((x) => ({ u: x }))); if (!ok) n++; return ok; };
+        const v = a.v; let n = 0; const sah = (t, u = []) => { const ok = lolos(bertanda(t, u), u.map((x) => ({ u: x }))); if (!ok) n++; return ok; };
         v.fakta = v.fakta.filter((x) => isObj(x) && sah(x.isi, x.us || [x.u])); v.rumor = v.rumor.filter((x) => isObj(x) && sah(x.isi) && sah(x.asal));
         ['analisis', 'tak', 'kill'].forEach((k) => { v[k] = v[k].filter((x) => sah(x)); });
         ['ring', 'gagal'].forEach((k) => { const c = saring(String(v[k] || '')); v[k] = c.teks; n += c.n; });
@@ -118,7 +120,7 @@ const tglOk = (t) => { t = str(t, 30); return /^[0-9A-Za-z .,/()±–—’'-]{4
 // Memeriksa isian riset (hasil langkah 2) terhadap daftar sumber langkah 1. Mengembalikan null bila tidak bisa dipakai.
 export function aiCheckCoin(o, sources, nCited, ref) {
     if (!isObj(o) || !str(o.ringkasan, 10)) return null;
-    let buang = 0; const sah = (t, u = []) => { const x = lolos(t + u.map((_, i) => ' [S' + (i + 1) + ']').join(''), u); if (!x) buang++; return x; };
+    let buang = 0; const sah = (t, u = []) => { const x = lolos(bertanda(t, u), u); if (!x) buang++; return x; };
     const src = Array.isArray(sources) ? sources : [], tak = strList(o.tidak_terverifikasi, 8, 300).filter((x) => sah(x)), fakta = [], dariForum = [], bare = (t, n) => potong(String(t == null ? '' : t).replace(/\s*\[S\d+\]/g, ''), n);
     (Array.isArray(o.fakta) ? o.fakta : []).slice(0, 12).forEach((f) => {
         const isi = bare(f && f.isi, 320), ss = srcPick(f && f.sumber, src);
