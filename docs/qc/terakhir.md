@@ -1,12 +1,12 @@
 # Hasil robot QC data
 
-Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting. Data terbaru di sini diambil 2026-12-24 17:56 UTC.
+Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting. Data terbaru di sini diambil 2026-12-25 01:51 UTC.
 
 **11 lulus, 3 catatan, 0 awas, 0 gagal.** “Catatan” = wajar, tetapi hanya manusia yang bisa memastikan. “Awas” = tidak wajar, halaman tetap terbit. “Gagal” = alur ditandai gagal.
 
 | Pemeriksaan | Hasil | Keterangan |
 |---|---|---|
-| Umur data | 🟢 lulus | penutupan paling tua 1 hari (IDX) |
+| Umur data | 🟢 lulus | penutupan paling tua 2 hari (IDX) |
 | Indeks dan sahamnya sampai hari yang sama | 🟢 lulus | semua seri mengikuti indeksnya |
 | Hari bursa kosong, 14 hari terakhir | 🟢 lulus | tidak ada hari yang hilang |
 | Kelengkapan daftar | 🟢 lulus | 726 saham dan koin di 11 pasar |
@@ -26,16 +26,16 @@ Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting.
 | Pasar | Penutupan terakhir | Seri | Gagal diambil | Bertanda mutu | Diambil (UTC) |
 |---|---|---|---|---|---|
 | IDX | 2026-12-23 | 61 | – | 8 | 2026-12-24 17:54 |
-| Australia | 2026-12-24 | 68 | – | 1 | 2026-12-24 17:51 |
-| Hong Kong | 2026-12-24 | 68 | – | 1 | 2026-12-24 17:54 |
-| India | 2026-12-24 | 69 | – | 4 | 2026-12-24 11:51 |
-| Inggris | 2026-12-24 | 77 | – | 1 | 2026-12-24 17:53 |
+| Australia | 2026-12-24 | 68 | – | 1 | 2026-12-25 01:46 |
+| Hong Kong | 2026-12-24 | 68 | – | 1 | 2026-12-25 01:49 |
+| India | 2026-12-24 | 69 | – | 4 | 2026-12-25 01:50 |
+| Inggris | 2026-12-24 | 77 | – | 1 | 2026-12-25 01:48 |
 | Jepang | 2026-12-24 | 72 | – | – | 2026-12-24 13:53 |
-| Jerman | 2026-12-23 | 67 | – | – | 2026-12-24 17:52 |
-| Kanada | 2026-12-23 | 72 | – | – | 2026-12-24 17:52 |
-| Kripto | 2026-12-23 | 28 | – | 2 | 2026-12-24 10:57 |
-| Singapura | 2026-12-24 | 41 | – | – | 2026-12-24 17:56 |
-| USA | 2026-12-23 | 103 | – | 2 | 2026-12-24 10:58 |
+| Jerman | 2026-12-23 | 67 | – | – | 2026-12-25 01:47 |
+| Kanada | 2026-12-24 | 72 | – | – | 2026-12-25 01:47 |
+| Kripto | 2026-12-23 | 28 | – | 2 | 2026-12-25 01:50 |
+| Singapura | 2026-12-24 | 41 | – | – | 2026-12-25 01:50 |
+| USA | 2026-12-24 | 103 | – | 2 | 2026-12-25 01:51 |
 
 ## Dividen yang belum tercatat atau melompat
 
