@@ -1,12 +1,12 @@
 # Hasil robot QC data
 
-Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting. Data terbaru di sini diambil 2026-12-26 17:02 UTC.
+Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting. Data terbaru di sini diambil 2026-12-27 15:38 UTC.
 
 **11 lulus, 3 catatan, 0 awas, 0 gagal.** “Catatan” = wajar, tetapi hanya manusia yang bisa memastikan. “Awas” = tidak wajar, halaman tetap terbit. “Gagal” = alur ditandai gagal.
 
 | Pemeriksaan | Hasil | Keterangan |
 |---|---|---|
-| Umur data | 🟢 lulus | penutupan paling tua 3 hari (IDX) |
+| Umur data | 🟢 lulus | penutupan paling tua 4 hari (IDX) |
 | Indeks dan sahamnya sampai hari yang sama | 🟢 lulus | semua seri mengikuti indeksnya |
 | Hari bursa kosong, 14 hari terakhir | 🟢 lulus | tidak ada hari yang hilang |
 | Kelengkapan daftar | 🟢 lulus | 726 saham dan koin di 11 pasar |
@@ -33,7 +33,7 @@ Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting.
 | Jepang | 2026-12-25 | 72 | – | – | 2026-12-26 17:00 |
 | Jerman | 2026-12-23 | 67 | – | – | 2026-12-26 16:56 |
 | Kanada | 2026-12-24 | 72 | – | – | 2026-12-26 16:56 |
-| Kripto | 2026-12-25 | 28 | – | 2 | 2026-12-26 15:15 |
+| Kripto | 2026-12-26 | 28 | – | 2 | 2026-12-27 15:38 |
 | Singapura | 2026-12-24 | 41 | – | – | 2026-12-26 17:01 |
 | USA | 2026-12-24 | 103 | – | 2 | 2026-12-26 17:02 |
 
