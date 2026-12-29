@@ -1,12 +1,12 @@
 # Hasil robot QC data
 
-Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting. Data terbaru di sini diambil 2026-12-28 21:43 UTC.
+Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting. Data terbaru di sini diambil 2026-12-29 04:05 UTC.
 
 **10 lulus, 4 catatan, 0 awas, 0 gagal.** “Catatan” = wajar, tetapi hanya manusia yang bisa memastikan. “Awas” = tidak wajar, halaman tetap terbit. “Gagal” = alur ditandai gagal.
 
 | Pemeriksaan | Hasil | Keterangan |
 |---|---|---|
-| Umur data | 🟢 lulus | penutupan paling tua 4 hari (Australia) |
+| Umur data | 🟢 lulus | penutupan paling tua 5 hari (Australia) |
 | Indeks dan sahamnya sampai hari yang sama | 🟢 lulus | semua seri mengikuti indeksnya |
 | Hari bursa kosong, 14 hari terakhir | 🔵 catatan | 2 hari tanpa penutupan di satu pasar; cocokkan dengan kalender libur bursanya |
 | Kelengkapan daftar | 🟢 lulus | 726 saham dan koin di 11 pasar |
@@ -15,7 +15,7 @@ Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting.
 | Lompatan harga yang belum bertanda | 🟢 lulus | semua lompatan sudah bertanda |
 | Gerak sehari yang besar, 10 hari bursa terakhir | 🟢 lulus | tidak ada |
 | Kurs rupiah | 🟢 lulus | 7 kurs cocok dengan kurs silangnya |
-| Dividen yang belum tercatat atau melompat | 🔵 catatan | 9 dari 669 pembagi dividen belum mengulang pembagian tahun lalu, 11 melompat lebih dari dua kali; pastikan di pengumuman emiten. 10 pembagian dalam setahun terakhir bertanda khusus |
+| Dividen yang belum tercatat atau melompat | 🔵 catatan | 9 dari 669 pembagi dividen belum mengulang pembagian tahun lalu, 12 melompat lebih dari dua kali; pastikan di pengumuman emiten. 10 pembagian dalam setahun terakhir bertanda khusus |
 | Laporan keuangan | 🔵 catatan | 0 pasar tua, 0 pasar tidak lengkap atau salah satuan, 0 ekuitas janggal, 1 jumlah saham melompat (PER dan PBV-nya dikosongkan) |
 | Catatan agen riset | 🔵 catatan | agen belum menyala (secret ANTHROPIC_API_KEY belum dipasang) |
 | Isi halaman sama dengan datanya | 🟢 lulus | 11 pasar terbaca balik dari dist/ |
@@ -25,17 +25,17 @@ Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting.
 
 | Pasar | Penutupan terakhir | Seri | Gagal diambil | Bertanda mutu | Diambil (UTC) |
 |---|---|---|---|---|---|
-| IDX | 2026-12-28 | 61 | – | 8 | 2026-12-28 21:40 |
-| Australia | 2026-12-24 | 68 | – | 1 | 2026-12-28 21:37 |
-| Hong Kong | 2026-12-28 | 68 | – | 1 | 2026-12-28 21:40 |
-| India | 2026-12-28 | 69 | – | 4 | 2026-12-28 21:41 |
-| Inggris | 2026-12-24 | 77 | – | 1 | 2026-12-28 21:39 |
-| Jepang | 2026-12-28 | 72 | – | – | 2026-12-28 21:42 |
-| Jerman | 2026-12-28 | 67 | – | – | 2026-12-28 21:38 |
-| Kanada | 2026-12-24 | 72 | – | – | 2026-12-28 21:38 |
-| Kripto | 2026-12-27 | 28 | – | 2 | 2026-12-28 19:25 |
-| Singapura | 2026-12-28 | 41 | – | – | 2026-12-28 21:42 |
-| USA | 2026-12-28 | 103 | – | 2 | 2026-12-28 21:43 |
+| IDX | 2026-12-28 | 61 | – | 8 | 2026-12-29 04:02 |
+| Australia | 2026-12-24 | 68 | – | 1 | 2026-12-29 03:59 |
+| Hong Kong | 2026-12-28 | 68 | – | 1 | 2026-12-29 04:01 |
+| India | 2026-12-28 | 69 | – | 4 | 2026-12-29 04:02 |
+| Inggris | 2026-12-24 | 77 | – | 1 | 2026-12-29 04:01 |
+| Jepang | 2026-12-28 | 72 | – | – | 2026-12-29 04:03 |
+| Jerman | 2026-12-28 | 67 | – | – | 2026-12-29 04:00 |
+| Kanada | 2026-12-24 | 72 | – | – | 2026-12-29 03:59 |
+| Kripto | 2026-12-27 | 28 | – | 2 | 2026-12-29 04:03 |
+| Singapura | 2026-12-28 | 41 | – | – | 2026-12-29 04:04 |
+| USA | 2026-12-28 | 103 | – | 2 | 2026-12-29 04:05 |
 
 ## Hari bursa kosong, 14 hari terakhir
 
@@ -64,6 +64,7 @@ Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting.
 - 4911 (Jepang): jumlah rutin 12 bulan 2.5× tahun sebelumnya; ada dividen khusus yang tidak bertanda?
 - 1605 (Jepang): jumlah rutin 12 bulan 2.1× tahun sebelumnya; ada dividen khusus yang tidak bertanda?
 - AJBU (Singapura): jumlah rutin 12 bulan 2.2× tahun sebelumnya; ada dividen khusus yang tidak bertanda?
+- GE (USA): jumlah rutin 12 bulan 2.1× tahun sebelumnya; ada dividen khusus yang tidak bertanda?
 - MRO (Inggris): nominal sebelum 2016-01-28 tampaknya belum disesuaikan
 
 ## Laporan keuangan
