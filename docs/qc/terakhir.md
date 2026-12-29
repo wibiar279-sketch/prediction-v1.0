@@ -1,6 +1,6 @@
 # Hasil robot QC data
 
-Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting. Data terbaru di sini diambil 2026-12-29 04:05 UTC.
+Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting. Data terbaru di sini diambil 2026-12-29 16:46 UTC.
 
 **10 lulus, 4 catatan, 0 awas, 0 gagal.** “Catatan” = wajar, tetapi hanya manusia yang bisa memastikan. “Awas” = tidak wajar, halaman tetap terbit. “Gagal” = alur ditandai gagal.
 
@@ -33,7 +33,7 @@ Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting.
 | Jepang | 2026-12-28 | 72 | – | – | 2026-12-29 04:03 |
 | Jerman | 2026-12-28 | 67 | – | – | 2026-12-29 04:00 |
 | Kanada | 2026-12-24 | 72 | – | – | 2026-12-29 03:59 |
-| Kripto | 2026-12-27 | 28 | – | 2 | 2026-12-29 04:03 |
+| Kripto | 2026-12-28 | 28 | – | 2 | 2026-12-29 16:46 |
 | Singapura | 2026-12-28 | 41 | – | – | 2026-12-29 04:04 |
 | USA | 2026-12-28 | 103 | – | 2 | 2026-12-29 04:05 |
 
