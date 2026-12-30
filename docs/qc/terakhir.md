@@ -1,21 +1,21 @@
 # Hasil robot QC data
 
-Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting. Data terbaru di sini diambil 2026-12-29 19:04 UTC.
+Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting. Data terbaru di sini diambil 2026-12-30 02:16 UTC.
 
 **10 lulus, 4 catatan, 0 awas, 0 gagal.** “Catatan” = wajar, tetapi hanya manusia yang bisa memastikan. “Awas” = tidak wajar, halaman tetap terbit. “Gagal” = alur ditandai gagal.
 
 | Pemeriksaan | Hasil | Keterangan |
 |---|---|---|
-| Umur data | 🟢 lulus | penutupan paling tua 5 hari (Kanada) |
+| Umur data | 🟢 lulus | penutupan paling tua 2 hari (Kripto) |
 | Indeks dan sahamnya sampai hari yang sama | 🟢 lulus | semua seri mengikuti indeksnya |
-| Hari bursa kosong, 14 hari terakhir | 🔵 catatan | 4 hari tanpa penutupan di satu pasar; cocokkan dengan kalender libur bursanya |
+| Hari bursa kosong, 14 hari terakhir | 🔵 catatan | 5 hari tanpa penutupan di satu pasar; cocokkan dengan kalender libur bursanya |
 | Kelengkapan daftar | 🟢 lulus | 726 saham dan koin di 11 pasar |
 | Bentuk tiap seri | 🟢 lulus | 737 seri cocok dengan ringkasannya |
 | Harga yang diam tanpa tanda (26 minggu di riwayat, 6 minggu sekarang) | 🟢 lulus | tidak ada |
 | Lompatan harga yang belum bertanda | 🟢 lulus | semua lompatan sudah bertanda |
 | Gerak sehari yang besar, 10 hari bursa terakhir | 🟢 lulus | tidak ada |
 | Kurs rupiah | 🟢 lulus | 7 kurs cocok dengan kurs silangnya |
-| Dividen yang belum tercatat atau melompat | 🔵 catatan | 9 dari 670 pembagi dividen belum mengulang pembagian tahun lalu, 5 melompat lebih dari dua kali; pastikan di pengumuman emiten. 10 pembagian dalam setahun terakhir bertanda khusus |
+| Dividen yang belum tercatat atau melompat | 🔵 catatan | 9 dari 670 pembagi dividen belum mengulang pembagian tahun lalu, 4 melompat lebih dari dua kali; pastikan di pengumuman emiten. 10 pembagian dalam setahun terakhir bertanda khusus |
 | Laporan keuangan | 🔵 catatan | 0 pasar tua, 0 pasar tidak lengkap atau salah satuan, 0 ekuitas janggal, 1 jumlah saham melompat (PER dan PBV-nya dikosongkan) |
 | Catatan agen riset | 🔵 catatan | agen belum menyala (secret ANTHROPIC_API_KEY belum dipasang) |
 | Isi halaman sama dengan datanya | 🟢 lulus | 11 pasar terbaca balik dari dist/ |
@@ -28,21 +28,22 @@ Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting.
 | IDX | 2026-12-29 | 61 | – | 8 | 2026-12-29 19:01 |
 | Australia | 2026-12-29 | 68 | – | 1 | 2026-12-29 18:57 |
 | Hong Kong | 2026-12-29 | 68 | – | 1 | 2026-12-29 19:00 |
-| India | 2026-12-29 | 69 | – | 4 | 2026-12-29 19:01 |
-| Inggris | 2026-12-29 | 77 | – | 1 | 2026-12-29 18:59 |
+| India | 2026-12-29 | 69 | – | 4 | 2026-12-30 02:15 |
+| Inggris | 2026-12-29 | 77 | – | 1 | 2026-12-30 02:14 |
 | Jepang | 2026-12-29 | 72 | – | – | 2026-12-29 19:02 |
-| Jerman | 2026-12-29 | 67 | – | – | 2026-12-29 18:59 |
-| Kanada | 2026-12-24 | 72 | – | – | 2026-12-29 18:58 |
-| Kripto | 2026-12-28 | 28 | – | 2 | 2026-12-29 16:46 |
+| Jerman | 2026-12-29 | 67 | – | – | 2026-12-30 02:14 |
+| Kanada | 2026-12-29 | 72 | – | – | 2026-12-30 02:13 |
+| Kripto | 2026-12-28 | 28 | – | 2 | 2026-12-30 02:15 |
 | Singapura | 2026-12-29 | 41 | – | – | 2026-12-29 19:03 |
-| USA | 2026-12-28 | 103 | – | 2 | 2026-12-29 19:04 |
+| USA | 2026-12-29 | 103 | – | 2 | 2026-12-30 02:16 |
 
 ## Hari bursa kosong, 14 hari terakhir
 
 - IDX, 2026-12-24: tidak ada di seri mana pun, padahal 8 dari 9 pasar lain buka; libur bursa, atau hilang di sumbernya
-- Australia, 2026-12-28: tidak ada di seri mana pun, padahal 7 dari 8 pasar lain buka; libur bursa, atau hilang di sumbernya
-- Inggris, 2026-12-28: tidak ada di seri mana pun, padahal 7 dari 8 pasar lain buka; libur bursa, atau hilang di sumbernya
+- Australia, 2026-12-28: tidak ada di seri mana pun, padahal 7 dari 9 pasar lain buka; libur bursa, atau hilang di sumbernya
+- Inggris, 2026-12-28: tidak ada di seri mana pun, padahal 7 dari 9 pasar lain buka; libur bursa, atau hilang di sumbernya
 - Jerman, 2026-12-24: tidak ada di seri mana pun, padahal 8 dari 9 pasar lain buka; libur bursa, atau hilang di sumbernya
+- Kanada, 2026-12-28: tidak ada di seri mana pun, padahal 7 dari 9 pasar lain buka; libur bursa, atau hilang di sumbernya
 
 ## Dividen yang belum tercatat atau melompat
 
@@ -59,7 +60,6 @@ Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting.
 - NCKL (IDX): jumlah rutin 12 bulan 2.4× tahun sebelumnya; ada dividen khusus yang tidak bertanda?
 - JPFA (IDX): jumlah rutin 12 bulan 3.3× tahun sebelumnya; ada dividen khusus yang tidak bertanda?
 - AJBU (Singapura): jumlah rutin 12 bulan 2.2× tahun sebelumnya; ada dividen khusus yang tidak bertanda?
-- GE (USA): jumlah rutin 12 bulan 2.1× tahun sebelumnya; ada dividen khusus yang tidak bertanda?
 - MRO (Inggris): nominal sebelum 2016-01-28 tampaknya belum disesuaikan
 
 ## Laporan keuangan
