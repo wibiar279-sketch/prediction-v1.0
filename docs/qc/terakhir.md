@@ -1,12 +1,12 @@
 # Hasil robot QC data
 
-Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting. Data terbaru di sini diambil 2026-12-30 18:41 UTC.
+Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting. Data terbaru di sini diambil 2026-12-31 02:00 UTC.
 
 **10 lulus, 4 catatan, 0 awas, 0 gagal.** “Catatan” = wajar, tetapi hanya manusia yang bisa memastikan. “Awas” = tidak wajar, halaman tetap terbit. “Gagal” = alur ditandai gagal.
 
 | Pemeriksaan | Hasil | Keterangan |
 |---|---|---|
-| Umur data | 🟢 lulus | penutupan paling tua 1 hari (Kanada) |
+| Umur data | 🟢 lulus | penutupan paling tua 2 hari (Kripto) |
 | Indeks dan sahamnya sampai hari yang sama | 🟢 lulus | semua seri mengikuti indeksnya |
 | Hari bursa kosong, 14 hari terakhir | 🔵 catatan | 5 hari tanpa penutupan di satu pasar; cocokkan dengan kalender libur bursanya |
 | Kelengkapan daftar | 🟢 lulus | 726 saham dan koin di 11 pasar |
@@ -28,14 +28,14 @@ Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting.
 | IDX | 2026-12-30 | 61 | – | 8 | 2026-12-30 18:38 |
 | Australia | 2026-12-30 | 68 | – | 1 | 2026-12-30 18:35 |
 | Hong Kong | 2026-12-30 | 68 | – | 1 | 2026-12-30 18:37 |
-| India | 2026-12-30 | 69 | – | 4 | 2026-12-30 18:39 |
-| Inggris | 2026-12-30 | 77 | – | 1 | 2026-12-30 18:37 |
-| Jepang | 2026-12-30 | 72 | – | – | 2026-12-30 18:39 |
-| Jerman | 2026-12-30 | 67 | – | – | 2026-12-30 18:36 |
-| Kanada | 2026-12-29 | 72 | – | – | 2026-12-30 18:35 |
-| Kripto | 2026-12-29 | 28 | – | 2 | 2026-12-30 16:29 |
+| India | 2026-12-30 | 69 | – | 4 | 2026-12-31 01:58 |
+| Inggris | 2026-12-30 | 77 | – | 1 | 2026-12-31 01:57 |
+| Jepang | 2026-12-30 | 72 | – | – | 2026-12-31 01:59 |
+| Jerman | 2026-12-30 | 67 | – | – | 2026-12-31 01:56 |
+| Kanada | 2026-12-30 | 72 | – | – | 2026-12-31 01:55 |
+| Kripto | 2026-12-29 | 28 | – | 2 | 2026-12-31 01:59 |
 | Singapura | 2026-12-30 | 41 | – | – | 2026-12-30 18:40 |
-| USA | 2026-12-29 | 103 | – | 2 | 2026-12-30 18:41 |
+| USA | 2026-12-30 | 103 | – | 2 | 2026-12-31 02:00 |
 
 ## Hari bursa kosong, 14 hari terakhir
 
