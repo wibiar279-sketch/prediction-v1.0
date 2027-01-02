@@ -1,12 +1,12 @@
 # Hasil robot QC data
 
-Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting. Data terbaru di sini diambil 2027-01-01 19:03 UTC.
+Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting. Data terbaru di sini diambil 2027-01-02 02:18 UTC.
 
 **10 lulus, 4 catatan, 0 awas, 0 gagal.** “Catatan” = wajar, tetapi hanya manusia yang bisa memastikan. “Awas” = tidak wajar, halaman tetap terbit. “Gagal” = alur ditandai gagal.
 
 | Pemeriksaan | Hasil | Keterangan |
 |---|---|---|
-| Umur data | 🟢 lulus | penutupan paling tua 2 hari (IDX) |
+| Umur data | 🟢 lulus | penutupan paling tua 3 hari (IDX) |
 | Indeks dan sahamnya sampai hari yang sama | 🟢 lulus | semua seri mengikuti indeksnya |
 | Hari bursa kosong, 14 hari terakhir | 🔵 catatan | 5 hari tanpa penutupan di satu pasar; cocokkan dengan kalender libur bursanya |
 | Kelengkapan daftar | 🟢 lulus | 726 saham dan koin di 11 pasar |
@@ -26,16 +26,16 @@ Ditulis otomatis tiap kali data berubah (`tools/qc/data.mjs`); jangan disunting.
 | Pasar | Penutupan terakhir | Seri | Gagal diambil | Bertanda mutu | Diambil (UTC) |
 |---|---|---|---|---|---|
 | IDX | 2026-12-30 | 61 | – | 8 | 2027-01-01 19:00 |
-| Australia | 2026-12-31 | 68 | – | 1 | 2027-01-01 18:57 |
-| Hong Kong | 2026-12-31 | 68 | – | 1 | 2027-01-01 19:00 |
-| India | 2027-01-01 | 69 | – | 4 | 2027-01-01 19:01 |
-| Inggris | 2026-12-31 | 77 | – | 1 | 2027-01-01 18:59 |
-| Jepang | 2026-12-30 | 72 | – | – | 2027-01-01 02:11 |
-| Jerman | 2026-12-30 | 67 | – | – | 2027-01-01 18:58 |
-| Kanada | 2026-12-31 | 72 | – | – | 2027-01-01 18:57 |
-| Kripto | 2026-12-31 | 28 | – | 2 | 2027-01-01 16:54 |
-| Singapura | 2026-12-31 | 41 | – | – | 2027-01-01 19:02 |
-| USA | 2026-12-31 | 103 | – | 2 | 2027-01-01 19:03 |
+| Australia | 2026-12-31 | 68 | – | 1 | 2027-01-02 02:12 |
+| Hong Kong | 2026-12-31 | 68 | – | 1 | 2027-01-02 02:14 |
+| India | 2027-01-01 | 69 | – | 4 | 2027-01-02 02:16 |
+| Inggris | 2026-12-31 | 77 | – | 1 | 2027-01-02 02:14 |
+| Jepang | 2026-12-30 | 72 | – | – | 2027-01-02 02:16 |
+| Jerman | 2026-12-30 | 67 | – | – | 2027-01-02 02:13 |
+| Kanada | 2026-12-31 | 72 | – | – | 2027-01-02 02:12 |
+| Kripto | 2026-12-31 | 28 | – | 2 | 2027-01-02 02:17 |
+| Singapura | 2026-12-31 | 41 | – | – | 2027-01-02 02:17 |
+| USA | 2026-12-31 | 103 | – | 2 | 2027-01-02 02:18 |
 
 ## Hari bursa kosong, 14 hari terakhir
 
